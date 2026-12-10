@@ -18,6 +18,7 @@ public static class EffectsPolicy
     private static DispatcherQueue? s_queue;
     private static bool s_overrideReduceMotion;
     private static bool s_overrideReduceTransparency;
+    private static bool s_enhancedLook;
 
     /// <summary>Windows "Animation effects" setting.</summary>
     public static bool SystemAnimationsEnabled { get; private set; } = true;
@@ -33,6 +34,13 @@ public static class EffectsPolicy
 
     /// <summary>Use opaque surfaces and no desktop backdrop. Always true in high contrast.</summary>
     public static bool ReduceTransparency => s_overrideReduceTransparency || !SystemTransparencyEnabled || HighContrast;
+
+    /// <summary>
+    /// The Enhanced glass look is chosen in Settings and the glass is actually drawn. Reduced transparency and High
+    /// Contrast turn it off with the rest of the glass layers. The look's motion (button squash and wobble) also
+    /// checks <see cref="ReduceMotion"/> itself, because every spring already does.
+    /// </summary>
+    public static bool EnhancedGlass => s_enhancedLook && !ReduceTransparency;
 
     /// <summary>Raised on the UI thread whenever any of the values above may have changed.</summary>
     public static event EventHandler? Changed;
@@ -57,11 +65,13 @@ public static class EffectsPolicy
     }
 
     /// <summary>Apply the app's Settings overrides. Call on the UI thread.</summary>
-    public static void SetOverrides(bool reduceMotion, bool reduceTransparency)
+    public static void SetOverrides(bool reduceMotion, bool reduceTransparency, bool enhancedLook = false)
     {
-        if (s_overrideReduceMotion == reduceMotion && s_overrideReduceTransparency == reduceTransparency) return;
+        if (s_overrideReduceMotion == reduceMotion && s_overrideReduceTransparency == reduceTransparency
+            && s_enhancedLook == enhancedLook) return;
         s_overrideReduceMotion = reduceMotion;
         s_overrideReduceTransparency = reduceTransparency;
+        s_enhancedLook = enhancedLook;
         Changed?.Invoke(null, EventArgs.Empty);
     }
 

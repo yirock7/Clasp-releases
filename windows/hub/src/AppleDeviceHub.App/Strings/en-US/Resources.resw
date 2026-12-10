@@ -228,6 +228,22 @@
     <value>Theme</value>
     <comment>Header above the Theme radio buttons (System / Light / Dark) in Settings &gt; General. One word.</comment>
   </data>
+  <data name="SettingsGlassLookPicker.Header" xml:space="preserve">
+    <value>Glass look</value>
+    <comment>Header above the Glass look radio buttons (Classic / Enhanced) in Settings &gt; General. Two words at most.</comment>
+  </data>
+  <data name="SettingsGlassLookClassicOption.Content" xml:space="preserve">
+    <value>Classic</value>
+    <comment>Choice (radio button) for Glass look in Settings &gt; General: the original, quieter look. One word.</comment>
+  </data>
+  <data name="SettingsGlassLookEnhancedOption.Content" xml:space="preserve">
+    <value>Enhanced</value>
+    <comment>Choice (radio button) for Glass look in Settings &gt; General: the livelier look. One word.</comment>
+  </data>
+  <data name="SettingsGlassLookNote.Text" xml:space="preserve">
+    <value>Enhanced makes buttons squash and wobble like liquid when pressed, and adds a light that follows your pointer on every panel. It stays off when reduced motion or reduced transparency is on.</value>
+    <comment>Explanation text under the Glass look choice in Settings &gt; General. Wraps over several lines; about 2 to 4 lines at ~480 px wide.</comment>
+  </data>
   <data name="SettingsReduceMotionToggle.Header" xml:space="preserve">
     <value>Reduce motion</value>
     <comment>Label of a toggle switch in Settings &gt; General. One line, up to ~50 characters visible (wraps if longer).</comment>

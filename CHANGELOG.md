@@ -2,6 +2,14 @@
 
 What changed in each version of Clasp, written for people who use it. Each version's full release (with the installer) is on the [releases page](https://github.com/yirock7/Clasp-releases/releases).
 
+## 0.7.0
+
+A new look option for Clasp's glass.
+
+### New
+
+- **Glass look: Classic or Enhanced.** In Settings > General you can now pick **Enhanced**: buttons squash and wobble like a drop of liquid when you press them, their highlight is wider, and every glass panel gets the light that follows your pointer. **Classic**, the look Clasp has always had, stays the default. The change applies straight away, without a restart, and Enhanced stays off when reduced motion, reduced transparency or High Contrast is on.
+
 ## 0.6.1
 
 A fix for the "Last seen" time, plus behind-the-scenes clean-up.

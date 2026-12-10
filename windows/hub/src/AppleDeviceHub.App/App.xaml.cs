@@ -202,7 +202,7 @@ public partial class App : Application
         _queue = DispatcherQueue.GetForCurrentThread();
         EffectsPolicy.Initialize(_queue);
         _settings = HubSettingsStore.Load(HubSettingsStore.DefaultPath, LocalLog.Write);
-        EffectsPolicy.SetOverrides(_settings.ReduceMotion, _settings.ReduceTransparency);
+        EffectsPolicy.SetOverrides(_settings.ReduceMotion, _settings.ReduceTransparency, _settings.GlassLook == GlassLook.Enhanced);
         _settings.PropertyChanged += OnSettingChanged;
 
         // A command launch trusts nothing but the command: every other argument is ignored.
@@ -624,7 +624,8 @@ public partial class App : Application
         {
             case nameof(HubSettings.ReduceMotion):
             case nameof(HubSettings.ReduceTransparency):
-                EffectsPolicy.SetOverrides(_settings.ReduceMotion, _settings.ReduceTransparency);
+            case nameof(HubSettings.GlassLook):
+                EffectsPolicy.SetOverrides(_settings.ReduceMotion, _settings.ReduceTransparency, _settings.GlassLook == GlassLook.Enhanced);
                 break;
             case nameof(HubSettings.Theme):
                 ApplyTheme();

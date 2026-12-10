@@ -74,6 +74,14 @@
                             <RadioButton x:Uid="SettingsThemeLightOption" />
                             <RadioButton x:Uid="SettingsThemeDarkOption" />
                         </RadioButtons>
+                        <RadioButtons x:Uid="SettingsGlassLookPicker"
+                                      MaxColumns="2"
+                                      SelectedIndex="{x:Bind Settings.GlassLookIndex, Mode=TwoWay}">
+                            <RadioButton x:Uid="SettingsGlassLookClassicOption" />
+                            <RadioButton x:Uid="SettingsGlassLookEnhancedOption" />
+                        </RadioButtons>
+                        <TextBlock x:Uid="SettingsGlassLookNote"
+                                   Style="{StaticResource GlassCaptionTextStyle}" TextWrapping="WrapWholeWords" />
                         <ToggleSwitch x:Uid="SettingsReduceMotionToggle"
                                       Style="{StaticResource GlassToggleStyle}"
                                       IsOn="{x:Bind Settings.ReduceMotion, Mode=TwoWay}" />

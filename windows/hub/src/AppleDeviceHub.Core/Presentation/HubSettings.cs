@@ -33,6 +33,7 @@ public sealed class HubSettings : ObservableObject
     private AppTheme _theme;
     private bool _reduceMotion;
     private bool _reduceTransparency;
+    private GlassLook _glassLook = GlassLook.Classic;
     private bool _autoShowCaseCard = true;
     private int _caseCardSeconds = 6;
     private bool _pauseMediaOnEarRemoval;
@@ -432,6 +433,20 @@ public sealed class HubSettings : ObservableObject
 
     public bool ReduceMotion { get => _reduceMotion; set => Set(ref _reduceMotion, value); }
     public bool ReduceTransparency { get => _reduceTransparency; set => Set(ref _reduceTransparency, value); }
+
+    /// <summary>Classic (the shipped look) or Enhanced (livelier buttons and rim light). Default Classic.</summary>
+    public GlassLook GlassLook
+    {
+        get => _glassLook;
+        set { if (Set(ref _glassLook, value)) Raise(nameof(GlassLookIndex)); }
+    }
+
+    /// <summary>Classic, Enhanced as 0, 1 (for RadioButtons SelectedIndex).</summary>
+    public int GlassLookIndex
+    {
+        get => (int)_glassLook;
+        set => GlassLook = (GlassLook)Math.Clamp(value, 0, 1);
+    }
     public bool AutoShowCaseCard { get => _autoShowCaseCard; set => Set(ref _autoShowCaseCard, value); }
 
     /// <summary>
@@ -468,7 +483,7 @@ public static partial class HubSettingsStore
         bool PerAppOutputEnabled = false, string? PerAppRulesText = "", string? PhoneAudioDeviceId = "",
         string? UpdateCheckFrequency = null, DateTimeOffset? LastUpdateCheckAt = null,
         bool NearbyDefaultOnApplied = false, bool? WelcomeCompleted = null,
-        Dictionary<string, string>? ArtworkColorways = null);
+        Dictionary<string, string>? ArtworkColorways = null, string? GlassLook = null);
 
     /// <summary>Compile-time JSON metadata for <see cref="Dto"/>, so settings still load and save when the
     /// published app is trimmed (reflection-based serialization is switched off in trimmed builds).</summary>
@@ -582,6 +597,7 @@ public static partial class HubSettingsStore
             settings.PerAppRulesText = dto.PerAppRulesText ?? "";
             settings.PhoneAudioDeviceId = dto.PhoneAudioDeviceId ?? "";
             settings.LoadArtworkColorways(dto.ArtworkColorways);
+            settings.GlassLook = ParseEnum(dto.GlassLook, GlassLook.Classic);
             settings.UpdateCheckFrequency = ParseEnum(dto.UpdateCheckFrequency, UpdateCheckFrequency.NotAsked);
             settings.LastUpdateCheckAt = dto.LastUpdateCheckAt;
             // A file with no WelcomeCompleted key was written by an older version: the guide counts as already seen.
@@ -644,7 +660,8 @@ public static partial class HubSettingsStore
                 settings.PerAppOutputEnabled, settings.PerAppRulesText, settings.PhoneAudioDeviceId,
                 settings.UpdateCheckFrequency.ToString(), settings.LastUpdateCheckAt,
                 settings.NearbyDefaultOnApplied, settings.WelcomeCompleted,
-                new Dictionary<string, string>(settings.ArtworkColorways, StringComparer.Ordinal));
+                new Dictionary<string, string>(settings.ArtworkColorways, StringComparer.Ordinal),
+                settings.GlassLook.ToString());
             KeepBackup(path);
             var temp = path + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(dto, SettingsJson.Default.Dto));
