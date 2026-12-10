@@ -150,7 +150,14 @@ public partial class GlassSurface : ContentControl
         if (_rim is not null) Motion.AnimateOpacity(_rim, 0f, TimeSpan.Zero);
     }
 
-    private void OnEffectsChanged(object? sender, EventArgs e) => UpdateMaterial(false);
+    private void OnEffectsChanged(object? sender, EventArgs e)
+    {
+        UpdateMaterial(false);
+        UpdateTrackingHandlers(); // the Enhanced look can turn the pointer rim on or off for every surface
+    }
+
+    /// <summary>The rim follows the pointer when the surface asks for it, or on every surface in the Enhanced look.</summary>
+    private bool RimTracking => TracksPointerLight || EffectsPolicy.EnhancedGlass;
 
     private void UpdateMaterial(bool useTransitions)
     {
@@ -199,7 +206,7 @@ public partial class GlassSurface : ContentControl
     /// <summary>Attach the pointer handlers only while the property is true and the surface is loaded.</summary>
     private void UpdateTrackingHandlers()
     {
-        bool wanted = TracksPointerLight && _isLoaded;
+        bool wanted = RimTracking && _isLoaded;
         if (wanted == _handlersAttached) return;
 
         if (wanted)
@@ -297,7 +304,7 @@ public partial class GlassSurface : ContentControl
         var batch = c.CreateScopedBatch(CompositionBatchTypes.Animation);
         var k = c.CreateScalarKeyFrameAnimation();
         k.InsertKeyFrame(0.35f, 1f, Motion.EaseOut(c));
-        k.InsertKeyFrame(1f, _pointerOver && TracksPointerLight ? 1f : 0f, Motion.EaseIn(c));
+        k.InsertKeyFrame(1f, _pointerOver && RimTracking ? 1f : 0f, Motion.EaseIn(c));
         k.Duration = GlintDuration;
         visual.StartAnimation("Opacity", k);
         batch.End();
@@ -307,7 +314,7 @@ public partial class GlassSurface : ContentControl
             _glinting = false;
             if (_rim is null) return;
             // Settle on the pointer state as it is now (it may have changed during the glint).
-            bool lit = _pointerOver && TracksPointerLight && CanShowRim;
+            bool lit = _pointerOver && RimTracking && CanShowRim;
             if (lit) SetRimGeometry(_lastPointer, RimPoolRadius, RimPoolRadius);
             Motion.AnimateOpacity(_rim, lit ? 1f : 0f, MotionTokens.Hover);
         };

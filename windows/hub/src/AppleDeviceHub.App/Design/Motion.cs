@@ -45,6 +45,17 @@ public static class MotionTokens
     public static readonly TimeSpan ReleaseSpringPeriod = TimeSpan.FromMilliseconds(80);
     public const float ReleaseDamping = 0.55f;
 
+    /// <summary>
+    /// Enhanced look only (Settings &gt; Glass look), buttons only: a pressed button squashes (wider and flatter, like a
+    /// drop of liquid under a finger) and on release wobbles a few times before it settles. Lower damping = more wobble.
+    /// </summary>
+    public static readonly Vector2 LiquidPressScale = new(1.05f, 0.92f);
+    public static readonly TimeSpan LiquidReleasePeriod = TimeSpan.FromMilliseconds(100);
+    public const float LiquidReleaseDamping = 0.34f;
+
+    /// <summary>Enhanced look: the button's pointer highlight is this many times wider than in the Classic look.</summary>
+    public const double LiquidLightWiden = 1.35;
+
     /// <summary>Toggle knob travel spring: overshoots a little and settles.</summary>
     public static readonly TimeSpan KnobSpringPeriod = TimeSpan.FromMilliseconds(65); // owner range 50-70 ms
     public const float KnobSpringDamping = 0.65f;                                      // owner range 0.6-0.7
@@ -387,7 +398,7 @@ public static class Motion
     /// captures the pointer, and a hold must survive the pointer leaving. Touch never hovers.</para>
     /// Prefer the XAML attached property <see cref="GlassMotion.PressFeedbackProperty"/>.
     /// </summary>
-    public static PressFeedbackState AttachPressFeedback(UIElement element, PressFeedbackChanged? onChanged = null)
+    public static PressFeedbackState AttachPressFeedback(UIElement element, PressFeedbackChanged? onChanged = null, bool liquid = false)
     {
         var state = new PressFeedbackState();
 
@@ -398,16 +409,27 @@ public static class Motion
         {
             if (changed)
             {
+                // Read at each press, so switching the look in Settings applies to the next press without a restart.
+                bool jelly = liquid && EffectsPolicy.EnhancedGlass;
                 switch (state.Target)
                 {
+                    case PressTarget.Pressed when jelly:
+                        AnimateScale(element, MotionTokens.LiquidPressScale, MotionTokens.PressSpringPeriod, spring: true, damping: MotionTokens.PressSpringDamping);
+                        break;
                     case PressTarget.Pressed:
                         AnimateScale(element, MotionTokens.PressScale, MotionTokens.PressSpringPeriod, spring: true, damping: MotionTokens.PressSpringDamping);
+                        break;
+                    case PressTarget.Hover when state.Spring && jelly:
+                        AnimateScale(element, new Vector2(MotionTokens.HoverScale), MotionTokens.LiquidReleasePeriod, spring: true, damping: MotionTokens.LiquidReleaseDamping);
                         break;
                     case PressTarget.Hover when state.Spring:
                         AnimateScale(element, MotionTokens.HoverScale, MotionTokens.ReleaseSpringPeriod, spring: true, damping: MotionTokens.ReleaseDamping);
                         break;
                     case PressTarget.Hover:
                         AnimateScale(element, MotionTokens.HoverScale, MotionTokens.Hover);
+                        break;
+                    case PressTarget.Rest when state.Spring && jelly:
+                        AnimateScale(element, Vector2.One, MotionTokens.LiquidReleasePeriod, spring: true, damping: MotionTokens.LiquidReleaseDamping);
                         break;
                     case PressTarget.Rest when state.Spring:
                         AnimateScale(element, 1f, MotionTokens.ReleaseSpringPeriod, spring: true, damping: MotionTokens.ReleaseDamping);

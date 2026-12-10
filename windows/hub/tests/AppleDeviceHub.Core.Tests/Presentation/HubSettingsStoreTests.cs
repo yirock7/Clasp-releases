@@ -33,6 +33,29 @@ public class HubSettingsStoreTests
     }
 
     [Fact]
+    public void The_glass_look_defaults_to_classic_and_survives_a_save_and_load()
+    {
+        var folder = NewFolder();
+        try
+        {
+            var path = Path.Combine(folder, "settings.json");
+            Assert.Equal(GlassLook.Classic, new HubSettings().GlassLook);
+
+            // An older file with no GlassLook key (and one with an unknown value) loads as Classic.
+            File.WriteAllText(path, "{ \"Theme\": 1, \"ReduceMotion\": false, \"ReduceTransparency\": false, \"AutoShowCaseCard\": true, \"CaseCardSeconds\": 6 }");
+            Assert.Equal(GlassLook.Classic, HubSettingsStore.Load(path).GlassLook);
+            File.WriteAllText(path, "{ \"Theme\": 1, \"ReduceMotion\": false, \"ReduceTransparency\": false, \"AutoShowCaseCard\": true, \"CaseCardSeconds\": 6, \"GlassLook\": \"Sparkly\" }");
+            Assert.Equal(GlassLook.Classic, HubSettingsStore.Load(path).GlassLook);
+
+            var settings = new HubSettings { GlassLook = GlassLook.Enhanced };
+            Assert.Equal(1, settings.GlassLookIndex);
+            Assert.True(HubSettingsStore.Save(settings, path));
+            Assert.Equal(GlassLook.Enhanced, HubSettingsStore.Load(path).GlassLook);
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
     public void A_brand_new_install_has_not_seen_the_welcome_guide()
     {
         var folder = NewFolder();
