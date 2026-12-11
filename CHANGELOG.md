@@ -2,6 +2,19 @@
 
 What changed in each version of Clasp, written for people who use it. Each version's full release (with the installer) is on the [releases page](https://github.com/yirock7/Clasp-releases/releases).
 
+## 0.8.0
+
+A calmer window edge, and the livelier glass look by default.
+
+### Changed
+
+- **The window edge is now a thin, soft outline** in the app icon's colours, which slowly drift around the window. It replaces the wider coloured glow, which could be distracting. It stays still when reduced motion is on.
+- **Enhanced is now the default glass look**: buttons squash and wobble like liquid when pressed, and a light follows your pointer on every panel. Everyone starts on Enhanced after updating, because 0.7.0 couldn't tell a chosen Classic from the old default; pick **Classic** in Settings > General if you prefer it, and that choice now sticks.
+
+### New
+
+- **Colour the window edge** in Settings > General. Turn it off for the plain glass edge, without any colour.
+
 ## 0.7.0
 
 A new look option for Clasp's glass.

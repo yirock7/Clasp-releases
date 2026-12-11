@@ -82,6 +82,11 @@
                         </RadioButtons>
                         <TextBlock x:Uid="SettingsGlassLookNote"
                                    Style="{StaticResource GlassCaptionTextStyle}" TextWrapping="WrapWholeWords" />
+                        <ToggleSwitch x:Uid="SettingsColoredEdgeToggle"
+                                      Style="{StaticResource GlassToggleStyle}"
+                                      IsOn="{x:Bind Settings.ColoredWindowEdge, Mode=TwoWay}" />
+                        <TextBlock x:Uid="SettingsColoredEdgeNote"
+                                   Style="{StaticResource GlassCaptionTextStyle}" TextWrapping="WrapWholeWords" />
                         <ToggleSwitch x:Uid="SettingsReduceMotionToggle"
                                       Style="{StaticResource GlassToggleStyle}"
                                       IsOn="{x:Bind Settings.ReduceMotion, Mode=TwoWay}" />

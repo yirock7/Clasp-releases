@@ -241,8 +241,16 @@
     <comment>Choice (radio button) for Glass look in Settings &gt; General: the livelier look. One word.</comment>
   </data>
   <data name="SettingsGlassLookNote.Text" xml:space="preserve">
-    <value>Enhanced makes buttons squash and wobble like liquid when pressed, and adds a light that follows your pointer on every panel. It stays off when reduced motion or reduced transparency is on.</value>
+    <value>Enhanced makes buttons squash and wobble like liquid when pressed, and adds a light that follows your pointer on every panel. Classic is quieter. Enhanced stays off when reduced motion or reduced transparency is on.</value>
     <comment>Explanation text under the Glass look choice in Settings &gt; General. Wraps over several lines; about 2 to 4 lines at ~480 px wide.</comment>
+  </data>
+  <data name="SettingsColoredEdgeToggle.Header" xml:space="preserve">
+    <value>Colour the window edge</value>
+    <comment>Label of a toggle switch in Settings &gt; General. On: a thin outline in the app icon's colours, slowly drifting, around each Clasp window. Off: just the plain glass edge. One line, up to ~50 characters visible.</comment>
+  </data>
+  <data name="SettingsColoredEdgeNote.Text" xml:space="preserve">
+    <value>A thin outline in the app icon's colours that slowly drifts around Clasp's windows. Turn this off for the plain glass edge.</value>
+    <comment>Explanation text under the "Colour the window edge" toggle in Settings &gt; General. Wraps over about 2 lines at ~480 px wide.</comment>
   </data>
   <data name="SettingsReduceMotionToggle.Header" xml:space="preserve">
     <value>Reduce motion</value>

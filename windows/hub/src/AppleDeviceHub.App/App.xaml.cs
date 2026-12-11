@@ -202,7 +202,7 @@ public partial class App : Application
         _queue = DispatcherQueue.GetForCurrentThread();
         EffectsPolicy.Initialize(_queue);
         _settings = HubSettingsStore.Load(HubSettingsStore.DefaultPath, LocalLog.Write);
-        EffectsPolicy.SetOverrides(_settings.ReduceMotion, _settings.ReduceTransparency, _settings.GlassLook == GlassLook.Enhanced);
+        ApplyEffectsOverrides();
         _settings.PropertyChanged += OnSettingChanged;
 
         // A command launch trusts nothing but the command: every other argument is ignored.
@@ -616,6 +616,13 @@ public partial class App : Application
         else _tray?.SetTooltip(TooltipText());
     }
 
+    /// <summary>Push the look settings (reduce motion and transparency, glass look, window edge colour) to the design layer.</summary>
+    private void ApplyEffectsOverrides()
+    {
+        EffectsPolicy.SetOverrides(_settings.ReduceMotion, _settings.ReduceTransparency,
+            _settings.GlassLook == GlassLook.Enhanced, _settings.ColoredWindowEdge);
+    }
+
     private void OnSettingChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (_isQuitting) return;
@@ -625,7 +632,8 @@ public partial class App : Application
             case nameof(HubSettings.ReduceMotion):
             case nameof(HubSettings.ReduceTransparency):
             case nameof(HubSettings.GlassLook):
-                EffectsPolicy.SetOverrides(_settings.ReduceMotion, _settings.ReduceTransparency, _settings.GlassLook == GlassLook.Enhanced);
+            case nameof(HubSettings.ColoredWindowEdge):
+                ApplyEffectsOverrides();
                 break;
             case nameof(HubSettings.Theme):
                 ApplyTheme();
