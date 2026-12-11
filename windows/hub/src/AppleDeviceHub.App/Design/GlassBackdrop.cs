@@ -171,7 +171,10 @@ public sealed partial class GlassBackdrop : SystemBackdrop
     {
         if (_controller is null) return;
 
-        // The Thin acrylic recipe, no colour tint, and a light luminosity layer (0.28 Dark / 0.20 Light; it was 0.40 / 0.30 until 0.1.17).
+        // The Thin acrylic recipe and a light luminosity layer (0.28 Dark; it was 0.40 until 0.1.17). Light needs more body
+        // than Dark: at 0.20 with no tint (0.1.17 to 0.8.0), a Light window over dark apps behind it showed them through as
+        // murky grey, which washed out the light panels and made dark text look soft. Light now uses 0.82 luminosity and a
+        // faint white tint, so a Light window reads light whatever is behind it; the blur still shows colour through.
         // The luminosity layer is what keeps text readable over very bright or very dark
         // desktops (it pulls the brightness behind the glass toward the theme without hiding
         // its colour); the XAML surfaces add only a thin veil on top. Earlier values (tint
@@ -179,8 +182,8 @@ public sealed partial class GlassBackdrop : SystemBackdrop
         bool dark = theme == SystemBackdropTheme.Dark;
         _controller.Kind = DesktopAcrylicKind.Thin;
         _controller.TintColor = dark ? Color.FromArgb(0xFF, 0x10, 0x12, 0x17) : Color.FromArgb(0xFF, 0xF7, 0xF9, 0xFC);
-        _controller.TintOpacity = 0f;
-        _controller.LuminosityOpacity = dark ? 0.28f : 0.20f;
+        _controller.TintOpacity = dark ? 0f : 0.22f;
+        _controller.LuminosityOpacity = dark ? 0.28f : 0.82f;
         _controller.FallbackColor = dark ? Color.FromArgb(0xFF, 0x1E, 0x21, 0x26) : Color.FromArgb(0xFF, 0xF2, 0xF4, 0xF7);
     }
 
