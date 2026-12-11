@@ -2,6 +2,12 @@
 
 What changed in each version of Clasp, written for people who use it. Each version's full release (with the installer) is on the [releases page](https://github.com/yirock7/Clasp-releases/releases).
 
+## 0.8.1
+
+### Fixed
+
+- **Light theme looks crisp again.** The window glass in Light theme was so clear that dark apps behind Clasp showed through as murky grey, which washed out the panels and made text look soft. Light windows now stay light whatever is behind them. Dark theme is unchanged.
+
 ## 0.8.0
 
 A calmer window edge, and the livelier glass look by default.
