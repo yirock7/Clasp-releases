@@ -33,24 +33,47 @@ public class HubSettingsStoreTests
     }
 
     [Fact]
-    public void The_glass_look_defaults_to_classic_and_survives_a_save_and_load()
+    public void The_glass_look_defaults_to_enhanced_and_survives_a_save_and_load()
     {
         var folder = NewFolder();
         try
         {
             var path = Path.Combine(folder, "settings.json");
-            Assert.Equal(GlassLook.Classic, new HubSettings().GlassLook);
+            Assert.Equal(GlassLook.Enhanced, new HubSettings().GlassLook);
 
-            // An older file with no GlassLook key (and one with an unknown value) loads as Classic.
-            File.WriteAllText(path, "{ \"Theme\": 1, \"ReduceMotion\": false, \"ReduceTransparency\": false, \"AutoShowCaseCard\": true, \"CaseCardSeconds\": 6 }");
-            Assert.Equal(GlassLook.Classic, HubSettingsStore.Load(path).GlassLook);
-            File.WriteAllText(path, "{ \"Theme\": 1, \"ReduceMotion\": false, \"ReduceTransparency\": false, \"AutoShowCaseCard\": true, \"CaseCardSeconds\": 6, \"GlassLook\": \"Sparkly\" }");
-            Assert.Equal(GlassLook.Classic, HubSettingsStore.Load(path).GlassLook);
-
-            var settings = new HubSettings { GlassLook = GlassLook.Enhanced };
-            Assert.Equal(1, settings.GlassLookIndex);
-            Assert.True(HubSettingsStore.Save(settings, path));
+            // A file with no choice, an unknown value, or 0.7.0's "GlassLook": "Classic" (saved for everyone, chosen or
+            // not) all load as the new Enhanced default.
+            const string Base = "{ \"Theme\": 1, \"ReduceMotion\": false, \"ReduceTransparency\": false, \"AutoShowCaseCard\": true, \"CaseCardSeconds\": 6";
+            File.WriteAllText(path, Base + " }");
             Assert.Equal(GlassLook.Enhanced, HubSettingsStore.Load(path).GlassLook);
+            File.WriteAllText(path, Base + ", \"GlassLookChoice\": \"Sparkly\" }");
+            Assert.Equal(GlassLook.Enhanced, HubSettingsStore.Load(path).GlassLook);
+            File.WriteAllText(path, Base + ", \"GlassLook\": \"Classic\" }");
+            Assert.Equal(GlassLook.Enhanced, HubSettingsStore.Load(path).GlassLook);
+
+            // Picking Classic now sticks.
+            var settings = new HubSettings { GlassLook = GlassLook.Classic };
+            Assert.Equal(0, settings.GlassLookIndex);
+            Assert.True(HubSettingsStore.Save(settings, path));
+            Assert.Equal(GlassLook.Classic, HubSettingsStore.Load(path).GlassLook);
+        }
+        finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Fact]
+    public void The_window_edge_is_coloured_by_default_and_turning_it_off_survives_a_save_and_load()
+    {
+        var folder = NewFolder();
+        try
+        {
+            var path = Path.Combine(folder, "settings.json");
+            Assert.True(new HubSettings().ColoredWindowEdge);
+
+            File.WriteAllText(path, "{ \"Theme\": 1, \"ReduceMotion\": false, \"ReduceTransparency\": false, \"AutoShowCaseCard\": true, \"CaseCardSeconds\": 6 }");
+            Assert.True(HubSettingsStore.Load(path).ColoredWindowEdge);
+
+            Assert.True(HubSettingsStore.Save(new HubSettings { ColoredWindowEdge = false }, path));
+            Assert.False(HubSettingsStore.Load(path).ColoredWindowEdge);
         }
         finally { Directory.Delete(folder, recursive: true); }
     }

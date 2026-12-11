@@ -30,7 +30,7 @@ Click the tray icon and a small panel opens with the battery level of each earbu
 - **Play and pause.** Optionally, it presses Play when your AirPods connect and pause when they leave. It can also pause when you take them out of your ears. That last one is an estimate from nearby signals, so it can lag or miss a change, and it is off by default.
 - **Battery history.** A chart for the last 24 hours or 7 days. If you only use your AirPods with this PC now and then, the long gaps shrink so the times you did use them stay readable.
 - **Heads-up notices.** Optionally, it tells you when the battery is low, when you open the case, or when your AirPods have moved to another device.
-- **A look that matches the icon.** The flyout, Settings and welcome guide have a soft coloured glass edge, which is off in High Contrast and when transparency effects are off. If you want more life in the glass, **Settings > General > Glass look > Enhanced** makes buttons squash and wobble like liquid when pressed and adds a light that follows your pointer on every panel. Classic, the default, keeps the quieter look.
+- **A look that matches the icon.** The flyout, Settings and welcome guide have a thin, soft outline in the icon's colours that slowly drifts around the window. You can turn the colour off in **Settings > General** for a plain glass edge, and it is off in High Contrast and when transparency effects are off. Buttons squash and wobble like liquid when pressed, and a light follows your pointer on every panel; **Settings > General > Glass look > Classic** gives you the quieter look instead.
 - **Your actual model.** Each of the 21 supported AirPods and Beats models has its own picture. If your model comes in more than one finish, **Settings > AirPods > Device color** lets you pick yours.
 - **Pair from Clasp.** The welcome guide lists AirPods and Beats that are in pairing mode, each with a **Pair** button, then connects the ones you pick. It also shows the right button presses to put your model into pairing mode, and a last page sets your main options before you finish.
 
@@ -78,7 +78,7 @@ Download the latest `Clasp-X.Y.Z-win-x64-setup.exe` from the [releases page](htt
 
 ```powershell
 cd $env:USERPROFILE\Downloads
-Invoke-WebRequest https://raw.githubusercontent.com/yirock7/Clasp-releases/clasp-v0.7.0/windows/hub/tools/Verify-ClaspInstaller.ps1 -OutFile Verify-ClaspInstaller.ps1
+Invoke-WebRequest https://raw.githubusercontent.com/yirock7/Clasp-releases/clasp-v0.8.0/windows/hub/tools/Verify-ClaspInstaller.ps1 -OutFile Verify-ClaspInstaller.ps1
 powershell -ExecutionPolicy Bypass -File .\Verify-ClaspInstaller.ps1 -Installer .\Clasp-X.Y.Z-win-x64-setup.exe
 ```
 

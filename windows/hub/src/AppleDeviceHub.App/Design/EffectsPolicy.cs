@@ -19,6 +19,7 @@ public static class EffectsPolicy
     private static bool s_overrideReduceMotion;
     private static bool s_overrideReduceTransparency;
     private static bool s_enhancedLook;
+    private static bool s_coloredEdge = true;
 
     /// <summary>Windows "Animation effects" setting.</summary>
     public static bool SystemAnimationsEnabled { get; private set; } = true;
@@ -41,6 +42,9 @@ public static class EffectsPolicy
     /// checks <see cref="ReduceMotion"/> itself, because every spring already does.
     /// </summary>
     public static bool EnhancedGlass => s_enhancedLook && !ReduceTransparency;
+
+    /// <summary>The coloured glow around windows is on (Settings &gt; General); off, windows keep their plain glass edge.</summary>
+    public static bool ColoredWindowEdge => s_coloredEdge;
 
     /// <summary>Raised on the UI thread whenever any of the values above may have changed.</summary>
     public static event EventHandler? Changed;
@@ -65,10 +69,11 @@ public static class EffectsPolicy
     }
 
     /// <summary>Apply the app's Settings overrides. Call on the UI thread.</summary>
-    public static void SetOverrides(bool reduceMotion, bool reduceTransparency, bool enhancedLook = false)
+    public static void SetOverrides(bool reduceMotion, bool reduceTransparency, bool enhancedLook = false, bool coloredEdge = true)
     {
         if (s_overrideReduceMotion == reduceMotion && s_overrideReduceTransparency == reduceTransparency
-            && s_enhancedLook == enhancedLook) return;
+            && s_enhancedLook == enhancedLook && s_coloredEdge == coloredEdge) return;
+        s_coloredEdge = coloredEdge;
         s_overrideReduceMotion = reduceMotion;
         s_overrideReduceTransparency = reduceTransparency;
         s_enhancedLook = enhancedLook;
