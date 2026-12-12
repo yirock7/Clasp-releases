@@ -24,7 +24,7 @@ public enum AppTheme
 /// </summary>
 public sealed class HubSettings : ObservableObject
 {
-    /// <summary>Volume the "set volume on connect" slider starts at when first switched on (as MagicPods).</summary>
+    /// <summary>Volume the "set volume on connect" slider starts at when first switched on.</summary>
     public const int DefaultConnectVolumePercent = 25;
 
     /// <summary>Low-battery notification level used until the user chooses another (0 = off).</summary>
@@ -342,7 +342,7 @@ public sealed class HubSettings : ObservableObject
     /// <summary>Route specific apps to specific outputs through an undocumented Windows interface. Off by default.</summary>
     public bool PerAppOutputEnabled { get => _perAppOutputEnabled; set => Set(ref _perAppOutputEnabled, value); }
 
-    /// <summary>One rule per line, for example <c>spotify.exe=airpods</c> (see <c>PerAppRuleText</c>).</summary>
+    /// <summary>One rule per line, for example <c>player.exe=airpods</c> (see <c>PerAppRuleText</c>).</summary>
     public string PerAppRulesText { get => _perAppRulesText; set => Set(ref _perAppRulesText, value ?? ""); }
 
     // ----- Phone audio -----

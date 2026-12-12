@@ -3,7 +3,7 @@
     from our BTHENUM parent, and tear down the connection on removal.
 --*/
 
-#include "NTPodsAAP.h"
+#include "ClaspAAP.h"
 
 // BTHENUM documents this internal IOCTL's output in AssociatedIrp.SystemBuffer,
 // despite its METHOD_NEITHER encoding. Format that exact kernel-only contract;
@@ -72,7 +72,7 @@ LpEvtDevicePrepareHardware(
 
     status = LpQueryBoundAddress(ctx);
     if (!NT_SUCCESS(status)) {
-        KdPrint(("NTPodsAAP: authoritative BTHENUM identity unavailable 0x%08X\n", status));
+        KdPrint(("ClaspAAP: authoritative BTHENUM identity unavailable 0x%08X\n", status));
         return status;
     }
 
@@ -90,13 +90,13 @@ LpEvtDevicePrepareHardware(
         NULL);
 
     if (!NT_SUCCESS(status)) {
-        KdPrint(("NTPodsAAP: QueryInterface(PROFILE_DRIVER_INTERFACE) failed 0x%08X\n", status));
+        KdPrint(("ClaspAAP: QueryInterface(PROFILE_DRIVER_INTERFACE) failed 0x%08X\n", status));
         ctx->HasBthInterface = FALSE;
         return status; // fatal: without it we cannot allocate/submit BRBs
     }
 
     ctx->HasBthInterface = TRUE;
-    KdPrint(("NTPodsAAP: acquired BTH profile interface\n"));
+    KdPrint(("ClaspAAP: acquired BTH profile interface\n"));
 
     return STATUS_SUCCESS;
 }
@@ -113,7 +113,7 @@ LpEvtDevicePrepareHardware(
 // reference is what pins the whole Bluetooth branch: measured 2026-08-31,
 // `pnputil /restart-device` answered "System reboot is needed to complete
 // configuration operations!" for our devnode AND for the Intel radio above it,
-// with the NTPodsAAP service already STOPPED. Nothing short of a reboot
+// with the ClaspAAP service already STOPPED. Nothing short of a reboot
 // cleared it.
 //
 // Statuses are logged rather than discarded, so the debug build shows whether
@@ -129,7 +129,7 @@ LpEvtDeviceSelfManagedIoSuspend(
 
     if (ctx->State != LpDisconnected || ctx->ChannelHandle != NULL) {
         status = LpDisconnect(ctx);
-        KdPrint(("NTPodsAAP: suspend: LpDisconnect = 0x%08X\n", status));
+        KdPrint(("ClaspAAP: suspend: LpDisconnect = 0x%08X\n", status));
     }
 
     return STATUS_SUCCESS;
@@ -166,7 +166,7 @@ LpEvtDeviceReleaseHardware(
         ctx->BthInterface.Interface.InterfaceDereference(
             ctx->BthInterface.Interface.Context);
         ctx->HasBthInterface = FALSE;
-        KdPrint(("NTPodsAAP: BTH interface dereferenced\n"));
+        KdPrint(("ClaspAAP: BTH interface dereferenced\n"));
     }
     ctx->BoundAddress = 0;
     return STATUS_SUCCESS;
@@ -190,7 +190,7 @@ LpEvtDeviceContextCleanup(
     }
 
     if (ctx->HasBthInterface) {
-        KdPrint(("NTPodsAAP: cleanup: interface still held - dereferencing\n"));
+        KdPrint(("ClaspAAP: cleanup: interface still held - dereferencing\n"));
         ctx->BthInterface.Interface.InterfaceDereference(
             ctx->BthInterface.Interface.Context);
         ctx->HasBthInterface = FALSE;

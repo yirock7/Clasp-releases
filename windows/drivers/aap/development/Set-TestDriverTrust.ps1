@@ -60,7 +60,7 @@ function Read-TestCertificateManifest([string]$Path, [bool]$ForImport, [string]$
     if ([int]$json.schema_version -ne 1 -or [string]$json.status -cne 'TEST_ONLY_SIGNED_PACKAGE' -or [string]$json.trust -cne 'TestOnly' -or [string]$json.microsoft_signature -cne 'NOT_PRESENT') {
         throw 'Refusing trust changes: manifest is not schema 1 TEST_ONLY_SIGNED_PACKAGE with TestOnly trust and no Microsoft signature.'
     }
-    if ([string]$json.target.hardware_id -ine 'BTHENUM\{74EC2172-0BAD-4D01-8F77-997B2BE0722A}' -or [string]$json.target.service -cne 'NTPodsAAP') {
+    if ([string]$json.target.hardware_id -ine 'BTHENUM\{74EC2172-0BAD-4D01-8F77-997B2BE0722A}' -or [string]$json.target.service -cne 'ClaspAAP') {
         throw 'Refusing trust changes: manifest target is not the restricted AAP hardware ID and service.'
     }
     if ($null -eq $json.certificate -or -not $json.certificate.public_certificate_file -or -not $json.certificate.public_certificate_sha256 -or -not $json.certificate.thumbprint) {
@@ -96,7 +96,7 @@ function Assert-TestPackageFiles([object]$Info) {
     # Memory-only verification: every package file is read once and hashed against the manifest.
     # The verified bytes are kept in $Info so the snapshot is written from them (no second read).
     $manifest = $Info.manifest
-    $expectedNames = @('NTPodsAAP.inf','NTPodsAAP.sys','ntpodsaap.cat','NTPodsAAP.pdb')
+    $expectedNames = @('ClaspAAP.inf','ClaspAAP.sys','claspaap.cat','ClaspAAP.pdb')
     if ([string]$manifest.package_directory -cne 'ClaspAAP') { throw 'Trust import is limited to the reviewed ClaspAAP package directory.' }
     $packageDirectory = Resolve-ManifestChild $Info.root ([string]$manifest.package_directory) 'Package directory'
     if (-not (Test-Path -LiteralPath $packageDirectory -PathType Container)) { throw 'Reviewed package directory is missing.' }
@@ -128,7 +128,7 @@ function Assert-TestPackageFiles([object]$Info) {
     foreach ($alias in @('cat_generation','sys_signature','cat_signature')) {
         if (-not $manifest.validation.PSObject.Properties[$alias] -or [string]$manifest.validation.$alias -cne 'PASS') { throw "Reviewed manifest validation '$alias' is not PASS." }
     }
-    foreach ($fileName in @('NTPodsAAP.inf','NTPodsAAP.sys')) {
+    foreach ($fileName in @('ClaspAAP.inf','ClaspAAP.sys')) {
         if (-not $manifest.validation.catalog_member_files.PSObject.Properties[$fileName] -or [string]$manifest.validation.catalog_member_files.$fileName -cne 'PASS') { throw "Reviewed catalog membership for $fileName is not PASS." }
     }
     if ([string]$manifest.validation.signer_chain_trust -cne 'NOT_IMPORTED' -or [string]$manifest.validation.microsoft_signature -cne 'NOT_PRESENT' -or [string]$manifest.validation.hardware -cne 'NOT_RUN') { throw 'Manifest validation trust/hardware claims are outside the reviewed test-only contract.' }
@@ -141,7 +141,7 @@ function Assert-TestPackageFiles([object]$Info) {
 
 function Assert-PackageSignatures([string]$Directory, [object]$Info) {
     # Authenticode needs real paths, so this runs against the verified snapshot copies.
-    foreach ($fileName in @('NTPodsAAP.sys','ntpodsaap.cat')) {
+    foreach ($fileName in @('ClaspAAP.sys','claspaap.cat')) {
         $signature = Get-AuthenticodeSignature -LiteralPath (Join-Path $Directory $fileName) -ErrorAction Stop
         $signatureThumbprint = if ($signature.SignerCertificate) { $signature.SignerCertificate.Thumbprint.ToUpperInvariant() } else { $null }
         if ($signatureThumbprint -cne $Info.thumbprint -or [string]$signature.Status -notin @('UnknownError','Valid')) { throw "Package signature identity/status is not the reviewed exact test signer for $fileName." }

@@ -1,7 +1,7 @@
 ;/*++
-; NTPodsAAP.inf
+; ClaspAAP.inf
 ;
-; Installs the NTPods AAP L2CAP profile driver as the function driver for the
+; Installs the Clasp AAP L2CAP profile driver as the function driver for the
 ; Apple Accessory Protocol service the AirPods advertise:
 ;     BTHENUM\{74ec2172-0bad-4d01-8f77-997b2be0722a}
 ;--*/
@@ -11,7 +11,7 @@ Signature   = "$WINDOWS NT$"
 Class       = Bluetooth
 ClassGuid   = {e0cbf06c-cd8b-4647-bb8a-263b43f0f974}
 Provider    = %ProviderString%
-CatalogFile = NTPodsAAP.cat
+CatalogFile = ClaspAAP.cat
 DriverVer   = 10/15/2026,1.1.0.0
 PnpLockdown = 1
 
@@ -22,48 +22,48 @@ DefaultDestDir = 13
 1 = %DiskId1%,,,""
 
 [SourceDisksFiles]
-NTPodsAAP.sys = 1,,
+ClaspAAP.sys = 1,,
 
 [Manufacturer]
-%ManufacturerString% = NTPodsAAP,NTamd64.10.0.1..16299
+%ManufacturerString% = ClaspAAP,NTamd64.10.0.1..16299
 
-[NTPodsAAP.NTamd64.10.0.1..16299]
-%DeviceDesc% = NTPodsAAP_Inst, BTHENUM\{74ec2172-0bad-4d01-8f77-997b2be0722a}
+[ClaspAAP.NTamd64.10.0.1..16299]
+%DeviceDesc% = ClaspAAP_Inst, BTHENUM\{74ec2172-0bad-4d01-8f77-997b2be0722a}
 
-[NTPodsAAP_Inst.NT]
+[ClaspAAP_Inst.NT]
 CopyFiles = DriverStore_Dir
 
 [DriverStore_Dir]
-NTPodsAAP.sys
+ClaspAAP.sys
 
-[NTPodsAAP_Inst.NT.Services]
-AddService = NTPodsAAP,%SPSVCINST_ASSOCSERVICE%, NTPodsAAP_Service_Inst
+[ClaspAAP_Inst.NT.Services]
+AddService = ClaspAAP,%SPSVCINST_ASSOCSERVICE%, ClaspAAP_Service_Inst
 
-[NTPodsAAP_Inst.NT.HW]
-AddReg = NTPodsAAP_DeviceSecurity
+[ClaspAAP_Inst.NT.HW]
+AddReg = ClaspAAP_DeviceSecurity
 
-[NTPodsAAP_DeviceSecurity]
+[ClaspAAP_DeviceSecurity]
 ; Fail closed. A future explicitly authorized installer may grant the selected
 ; owner's SID access on the selected devnode without modifying this signed INF.
 HKR,,Security,0x00000000,"D:P(A;;GA;;;SY)(A;;GA;;;BA)"
 
-[NTPodsAAP_Service_Inst]
+[ClaspAAP_Service_Inst]
 DisplayName   = %ServiceDesc%
 ServiceType   = 1              ; SERVICE_KERNEL_DRIVER
 StartType     = 3              ; SERVICE_DEMAND_START
 ErrorControl  = 1              ; SERVICE_ERROR_NORMAL
-ServiceBinary = %13%\NTPodsAAP.sys
+ServiceBinary = %13%\ClaspAAP.sys
 
-[NTPodsAAP_Inst.NT.Wdf]
-KmdfService = NTPodsAAP, NTPodsAAP_wdfsect
+[ClaspAAP_Inst.NT.Wdf]
+KmdfService = ClaspAAP, ClaspAAP_wdfsect
 
-[NTPodsAAP_wdfsect]
+[ClaspAAP_wdfsect]
 KmdfLibraryVersion = 1.15
 
 [Strings]
 SPSVCINST_ASSOCSERVICE = 0x00000002
-ProviderString     = "NTPods"
-ManufacturerString = "NTPods"
-DiskId1            = "NTPodsAAP Installation Disk"
-DeviceDesc         = "NTPods AAP (AirPods)"
-ServiceDesc        = "NTPods AAP L2CAP driver for AirPods"
+ProviderString     = "Clasp"
+ManufacturerString = "Clasp"
+DiskId1            = "ClaspAAP Installation Disk"
+DeviceDesc         = "Clasp AAP (AirPods)"
+ServiceDesc        = "Clasp AAP L2CAP driver for AirPods"

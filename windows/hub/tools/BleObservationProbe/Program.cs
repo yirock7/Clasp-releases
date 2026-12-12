@@ -3,7 +3,7 @@
 // created and no folder is written. With it, it listens passively (no scan requests) for Apple
 // manufacturer data for at most 120 s and saves sightings plus a summary to a per-run folder
 // outside the repository. It never pairs, connects, opens GATT or writes to any device.
-// Decoded layout = UPSTREAM ASSUMPTION (LibrePods 4589176, linux/ble/blemanager.cpp, GPL-3.0).
+// See THIRD-PARTY-NOTICES.md for the assumed broadcast layout.
 //
 // Exit codes: 0 = finished (timer) or stopped by user; 1 = unexpected error;
 //             2 = refused (bad arguments or unusable results folder; nothing started, nothing written);
@@ -326,8 +326,7 @@ static void PrintScope()
         What a live run listens to
           - PASSIVE listening only (no scan requests) for Bluetooth LE advertisements carrying Apple
             manufacturer data (company 0x004C), for at most {ProbeArguments.MaxSeconds} seconds.
-          - Proximity-pairing messages (type 0x07) are decoded with the UPSTREAM-ASSUMED layout from
-            LibrePods 4589176 (linux/ble/blemanager.cpp, GPL-3.0). Nothing is verified for Pro 3.
+          - Proximity-pairing messages (type 0x07) use an estimated layout. Check it against your device.
           - Every other Apple message type is counted by type, not decoded.
 
         What it records, and where

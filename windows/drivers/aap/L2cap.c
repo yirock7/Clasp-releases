@@ -3,7 +3,7 @@
     Blocks (BRBs) submitted to the stack via IOCTL_INTERNAL_BTH_SUBMIT_BRB.
 --*/
 
-#include "NTPodsAAP.h"
+#include "ClaspAAP.h"
 
 //
 // Submit a BRB synchronously to the Bluetooth stack (our parent I/O target).
@@ -104,8 +104,7 @@ LpConnect(
 
     brb->BtAddress    = Address;
     brb->Psm          = Psm;
-    // Authenticated + encrypted, like the AACP socket upstream android/rewrite opens
-    // (auth=true, encrypt=true). An earlier attempt with CF_LINK_ENCRYPTED alone hit
+    // Require both authentication and encryption. An earlier attempt with CF_LINK_ENCRYPTED alone hit
     // a re-authentication the controller rejected (HCI 0x27); with both flags on a
     // freshly paired link the open succeeds (2026-09-29). This is the configuration
     // heart rate was verified with — whether HR strictly needs these flags (vs only
@@ -113,12 +112,12 @@ LpConnect(
     brb->ChannelFlags = CF_ROLE_EITHER | CF_LINK_AUTHENTICATED | CF_LINK_ENCRYPTED;
 
     // HEART RATE (2026-09-29): advertise an incoming MTU of 1691 in our Configure
-    // Request, like Android (Fluoride) and Bumble do. With Flags == 0 the stack sent
+    // Request. With Flags == 0 the stack sent
     // no MTU option, so the channel ran at the 672-byte default — and the AirPods
     // only publish the RTBuddy services whose descriptor fits the MTU: devmotion6
     // (~521 B) and activity (~573 B) made it, HEARTRATE/HEARTRATEv2 (~920 B) never
     // did, so svc 19 answered kIOReturnBadArgument and no BPM ever arrived. On the
-    // same PC under Bumble with MTU 1691 the buds pushed the HR descriptors at once
+    // same PC with MTU 1691 the buds pushed the HR descriptors at once
     // and streamed BPM. The daemon's receive buffer is 8 KiB, so 1691 fits.
     //
     // bthport semantics (verified on the air, HCI ETW 2026-09-29): ConfigIn is the
@@ -128,7 +127,7 @@ LpConnect(
     brb->ConfigOut.Flags         = 0;
     brb->ConfigIn.Flags          = CFG_MTU;
     brb->ConfigIn.Mtu.Min        = 672;  // L2CAP default; accept down to it
-    brb->ConfigIn.Mtu.Preferred  = 1691; // what Android/Bumble request
+    brb->ConfigIn.Mtu.Preferred  = 1691; // fits heart-rate descriptors
     brb->ConfigIn.Mtu.Max        = 1691;
     brb->IncomingQueueDepth = 10; // MS-recommended default
 
@@ -169,7 +168,7 @@ LpConnect(
             if (!alreadyClosed) (VOID)LpDisconnect(Ctx);
             status = STATUS_DEVICE_NOT_CONNECTED;
         } else {
-            KdPrint(("NTPodsAAP: L2CAP connected (handle=%p)\n", brb->ChannelHandle));
+            KdPrint(("ClaspAAP: L2CAP connected (handle=%p)\n", brb->ChannelHandle));
         }
         // This personal-release profile is AAP only; it never opens ATT.
     } else {
@@ -179,7 +178,7 @@ LpConnect(
         Ctx->RemoteAddress = 0;
         Ctx->Psm = 0;
         WdfSpinLockRelease(Ctx->Lock);
-        KdPrint(("NTPodsAAP: L2CAP connect failed 0x%08X\n", status));
+        KdPrint(("ClaspAAP: L2CAP connect failed 0x%08X\n", status));
     }
 
     Ctx->BthInterface.BthFreeBrb((PBRB)brb);
@@ -234,7 +233,7 @@ LpDisconnect(
         }
         WdfSpinLockRelease(Ctx->Lock);
     }
-    KdPrint(("NTPodsAAP: close completed 0x%08X\n", status));
+    KdPrint(("ClaspAAP: close completed 0x%08X\n", status));
     return status;
 }
 
@@ -358,7 +357,7 @@ LpIndicationCallback(
             ctx->Psm = 0;
         }
         WdfSpinLockRelease(ctx->Lock);
-        KdPrint(("NTPodsAAP: remote disconnected the channel\n"));
+        KdPrint(("ClaspAAP: remote disconnected the channel\n"));
         break;
     default:
         break;

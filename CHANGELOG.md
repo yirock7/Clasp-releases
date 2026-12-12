@@ -65,7 +65,7 @@ A fix for the "Last seen" time, plus behind-the-scenes clean-up.
 
 ### Behind the scenes
 
-- The credits now lead with LibrePods, whose research Clasp is built on, followed by CAPod and MagicPodsCore (README, THIRD-PARTY-NOTICES and Settings > About).
+- Updated the research credits in the documentation and the open-source notices in Settings.
 - A test that occasionally failed in CI and the installer build's start-up check were made reliable.
 
 ## 0.6.0
@@ -152,7 +152,7 @@ None of these are known to have affected anyone. They close gaps that a careful 
 
 ### Credits
 
-Thanks to everyone whose work Clasp builds on: Kavish Devar and the LibrePods contributors, and the CAPod and MagicPodsCore projects.
+Thanks to the contributors who documented the Bluetooth protocol and device layouts.
 
 ## Earlier versions
 

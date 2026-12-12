@@ -5,8 +5,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace AppleDeviceHub.Core.Tests.Ble;
 
-// ATTRIBUTION: the Studio Pro, Max and Solo Buds status, pods and flags/case bytes come from the public test suites of
-// CAPod (https://github.com/d4rken-org/capod) and MagicPodsCore (https://github.com/steam3d/MagicPodsCore), both GPL-3.0,
+// Studio Pro, Max and Solo Buds use reference status and battery bytes (see THIRD-PARTY-NOTICES.md),
 // padded to a full 27-byte frame. The Max USB-C frame and the second-pair levels are synthetic. None of these models has
 // been tested on hardware for this project.
 

@@ -70,7 +70,7 @@ public class SequenceFixtureTests
             }
         }
 
-        var transport = new NtpodsDaemonTransport(FakeEngine.Options(engine, EngineSessionMode.Control));
+        var transport = new ClaspEngineTransport(FakeEngine.Options(engine, EngineSessionMode.Control));
         var time = new FakeTimeProvider(DateTimeOffset.UtcNow);
         await using var vm = new HubViewModel(transport, EngineFixtures.DeviceId, Dispatch, time: time);
         await vm.StartAsync();

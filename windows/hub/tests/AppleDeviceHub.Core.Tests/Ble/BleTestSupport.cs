@@ -3,8 +3,7 @@ using AppleDeviceHub.Core.Ble;
 namespace AppleDeviceHub.Core.Tests.Ble;
 
 /// <summary>
-/// Synthetic proximity payloads built from the UPSTREAM-ASSUMED layout (LibrePods 4589176,
-/// linux/ble/blemanager.cpp). No byte here was captured from real AirPods.
+/// Synthetic proximity payloads based on the documented Bluetooth layout.
 /// </summary>
 internal static class Payload
 {

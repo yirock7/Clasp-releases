@@ -47,8 +47,7 @@ public sealed record CommandResult(Guid CommandId, CommandOutcome Outcome, DataO
 public sealed record TransportInfo(string Name, DataOrigin Origin, string ContractVersion, string Description);
 
 /// <summary>
-/// The boundary between the desktop UI and an AirPods engine. Phase one ships only the demo
-/// implementation; a future NTPods-daemon adapter implements the same interface.
+/// Shared boundary for Bluetooth observation, Demo and the optional Clasp engine.
 /// </summary>
 public interface IAirPodsTransport : IAsyncDisposable
 {

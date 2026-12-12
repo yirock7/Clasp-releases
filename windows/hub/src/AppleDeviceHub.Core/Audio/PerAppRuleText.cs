@@ -4,7 +4,7 @@ namespace AppleDeviceHub.Core.Audio;
 
 /// <summary>
 /// Stores rules as plain text, one per line, so a single string setting can hold them:
-/// "spotify.exe=airpods", "game.exe=speakers:ENDPOINTID", "chrome.exe=default". Blank lines and
+/// "player.exe=airpods", "game.exe=speakers:ENDPOINTID", "browser.exe=default". Blank lines and
 /// lines starting with '#' are ignored; malformed lines are skipped and reported.
 /// </summary>
 public static class PerAppRuleText

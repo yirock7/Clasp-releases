@@ -6,8 +6,8 @@ namespace AppleDeviceHub.Core.Tests.Media;
 public class EarMediaPolicyTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 10, 15, 12, 0, 0, TimeSpan.Zero);
-    private static readonly MediaSnapshot Playing = new("spotify#1", MediaPlayback.Playing);
-    private static readonly MediaSnapshot Paused = new("spotify#1", MediaPlayback.Paused);
+    private static readonly MediaSnapshot Playing = new("player#1", MediaPlayback.Playing);
+    private static readonly MediaSnapshot Paused = new("player#1", MediaPlayback.Paused);
 
     private const PodPlacement In = PodPlacement.InEar;
     private const PodPlacement Out = PodPlacement.OutOfEar;
@@ -64,7 +64,7 @@ public class EarMediaPolicyTests
         p.OnDeviceState(State(In, In), Playing, false, T0);
         var action = p.OnDeviceState(State(Out, Case), Playing, false, T0);
         Assert.Equal(EarMediaActionKind.Pause, action.Kind);
-        Assert.Equal("spotify#1", action.SessionId);
+        Assert.Equal("player#1", action.SessionId);
     }
 
     [Fact]
@@ -94,7 +94,7 @@ public class EarMediaPolicyTests
     {
         var p = Enabled();
         p.OnDeviceState(State(In, In), Playing, false, T0);
-        Assert.Equal(EarMediaActionKind.None, p.OnDeviceState(State(Out, Out), new("spotify#1", playback), false, T0).Kind);
+        Assert.Equal(EarMediaActionKind.None, p.OnDeviceState(State(Out, Out), new("player#1", playback), false, T0).Kind);
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public class EarMediaPolicyTests
         var p = PausedByClasp();
         var action = p.OnDeviceState(State(In, Out, at: T0.AddMinutes(1)), Paused, false, T0.AddMinutes(1));
         Assert.Equal(EarMediaActionKind.Resume, action.Kind);
-        Assert.Equal("spotify#1", action.SessionId);
+        Assert.Equal("player#1", action.SessionId);
         Assert.False(p.HasPendingResume);
     }
 

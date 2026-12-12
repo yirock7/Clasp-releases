@@ -18,7 +18,7 @@
     <MinimumVisualStudioVersion>12.0</MinimumVisualStudioVersion>
     <Configuration>Release</Configuration>
     <Platform Condition="'$(Platform)' == ''">x64</Platform>
-    <RootNamespace>NTPodsAAP</RootNamespace>
+    <RootNamespace>ClaspAAP</RootNamespace>
     <WindowsTargetPlatformVersion>$(LatestTargetPlatformVersion)</WindowsTargetPlatformVersion>
   </PropertyGroup>
 
@@ -87,10 +87,10 @@
   </ItemDefinitionGroup>
 
   <ItemGroup>
-    <Inf Include="NTPodsAAP.inf" />
+    <Inf Include="ClaspAAP.inf" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="NTPodsAAP.h" />
+    <ClInclude Include="ClaspAAP.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Driver.c" />

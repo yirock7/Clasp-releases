@@ -12,8 +12,7 @@ public sealed record EarOutputSwitchRequest(
     AudioOutputRole Role, string EndpointId, string ExpectedCurrentEndpointId, bool SwitchBack);
 
 /// <summary>
-/// Optional "when both AirPods are out of my ears, play through this speaker instead" (MagicPods'
-/// auto switch sound output), driven only by gated, stable broadcast ear evidence
+/// Optional "when both AirPods are out of my ears, play through this speaker instead", driven only by gated, stable broadcast ear evidence
 /// (<see cref="BroadcastEarResult"/>). Off while the speaker id is empty.
 /// <para>
 /// Rules: it switches only a role whose default is currently the AirPods, only on a transition from

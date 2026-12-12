@@ -57,9 +57,9 @@ public class PerAppRoutingPolicyTests
 
     private static readonly PerAppRule[] Rules =
     [
-        new("Spotify.exe", PerAppTargetKind.AirPods),
+        new("Player.exe", PerAppTargetKind.AirPods),
         new("game", PerAppTargetKind.Speakers, Speakers),
-        new("chrome.exe", PerAppTargetKind.Default),
+        new("browser.exe", PerAppTargetKind.Default),
     ];
 
     [Fact]
@@ -67,7 +67,7 @@ public class PerAppRoutingPolicyTests
     {
         var (policy, _) = Make();
         Assert.Empty(policy.Configure(false, Rules, Pods));
-        Assert.Empty(policy.OnProcessStarted(new(10, "spotify.exe")));
+        Assert.Empty(policy.OnProcessStarted(new(10, "player.exe")));
         Assert.Empty(policy.OnAirPodsChanged(Pods));
     }
 
@@ -76,7 +76,7 @@ public class PerAppRoutingPolicyTests
     {
         var (policy, _) = Make();
         policy.Configure(true, Rules, Pods);
-        var action = Assert.Single(policy.OnProcessStarted(new(10, "SPOTIFY.EXE")));
+        var action = Assert.Single(policy.OnProcessStarted(new(10, "PLAYER.EXE")));
         Assert.Equal(PerAppActionKind.SetOutput, action.Kind);
         Assert.Equal(Pods, action.EndpointId);
     }
@@ -95,7 +95,7 @@ public class PerAppRoutingPolicyTests
     {
         var (policy, _) = Make();
         policy.Configure(true, Rules, null);
-        Assert.Empty(policy.OnProcessStarted(new(10, "spotify.exe")));
+        Assert.Empty(policy.OnProcessStarted(new(10, "player.exe")));
         Assert.Equal(0, policy.AppliedCount);
     }
 
@@ -104,15 +104,15 @@ public class PerAppRoutingPolicyTests
     {
         var (policy, _) = Make();
         policy.Configure(true, Rules, Pods);
-        Assert.Single(policy.OnProcessStarted(new(10, "spotify.exe")));
-        Assert.Empty(policy.OnProcessStarted(new(10, "spotify.exe")));
+        Assert.Single(policy.OnProcessStarted(new(10, "player.exe")));
+        Assert.Empty(policy.OnProcessStarted(new(10, "player.exe")));
     }
 
     [Fact]
     public void Disconnect_resets_airpods_apps_but_not_speaker_apps_and_reconnect_reapplies()
     {
         var (policy, processes) = Make();
-        processes.Running.Add(new(10, "spotify.exe"));
+        processes.Running.Add(new(10, "player.exe"));
         processes.Running.Add(new(11, "game.exe"));
         var initial = policy.Configure(true, Rules, Pods);
         Assert.Equal(2, initial.Count);
@@ -132,7 +132,7 @@ public class PerAppRoutingPolicyTests
     public void Changed_airpods_endpoint_id_is_reapplied()
     {
         var (policy, processes) = Make();
-        processes.Running.Add(new(10, "spotify.exe"));
+        processes.Running.Add(new(10, "player.exe"));
         policy.Configure(true, Rules, Pods);
         var action = Assert.Single(policy.OnAirPodsChanged("{0.0.0.00000000}.{cccc}"));
         Assert.Equal("{0.0.0.00000000}.{cccc}", action.EndpointId);
@@ -143,18 +143,18 @@ public class PerAppRoutingPolicyTests
     {
         var (policy, _) = Make();
         policy.Configure(true, Rules, Pods);
-        var clear = Assert.Single(policy.OnProcessStarted(new(20, "chrome.exe")));
+        var clear = Assert.Single(policy.OnProcessStarted(new(20, "browser.exe")));
         Assert.Equal(PerAppActionKind.ClearOutput, clear.Kind);
         policy.CompleteClear(clear, succeeded: true);
-        Assert.Empty(policy.OnProcessStarted(new(20, "chrome.exe")));
+        Assert.Empty(policy.OnProcessStarted(new(20, "browser.exe")));
     }
 
     [Fact]
     public void Disabling_clears_only_what_was_routed()
     {
         var (policy, processes) = Make();
-        processes.Running.Add(new(10, "spotify.exe"));
-        processes.Running.Add(new(20, "chrome.exe"));
+        processes.Running.Add(new(10, "player.exe"));
+        processes.Running.Add(new(20, "browser.exe"));
         ConfirmSets(policy, policy.Configure(true, Rules, Pods));
         var actions = policy.Configure(false, null, Pods);
         var clear = Assert.Single(actions);
@@ -168,7 +168,7 @@ public class PerAppRoutingPolicyTests
     public void Removing_a_rule_resets_the_app_it_had_routed()
     {
         var (policy, processes) = Make();
-        processes.Running.Add(new(10, "spotify.exe"));
+        processes.Running.Add(new(10, "player.exe"));
         ConfirmSets(policy, policy.Configure(true, Rules, Pods));
         var actions = policy.Configure(true, [new("game", PerAppTargetKind.Speakers, Speakers)], Pods);
         Assert.Equal(PerAppActionKind.ClearOutput, Assert.Single(actions).Kind);
@@ -182,16 +182,16 @@ public class PerAppRoutingPolicyTests
     public void Coordinator_retries_failed_clears_until_windows_confirms(string scenario)
     {
         var (policy, processes) = Make();
-        if (scenario != "default") processes.Running.Add(new(10, "spotify.exe"));
+        if (scenario != "default") processes.Running.Add(new(10, "player.exe"));
         var routing = new FakeRouting();
         var coordinator = new PerAppRoutingCoordinator(policy, routing);
         coordinator.Configure(true, Rules, Pods);
-        if (scenario == "default") processes.Running.Add(new(10, "chrome.exe"));
+        if (scenario == "default") processes.Running.Add(new(10, "browser.exe"));
 
         routing.FailClear = true;
         IReadOnlyList<PerAppActionOutcome> failed = scenario switch
         {
-            "default" => coordinator.OnProcessStarted(new(10, "chrome.exe")),
+            "default" => coordinator.OnProcessStarted(new(10, "browser.exe")),
             "disconnect" => coordinator.OnAirPodsChanged(null),
             "rule-removal" => coordinator.Configure(true, [new("game", PerAppTargetKind.Speakers, Speakers)], Pods),
             "disable" => coordinator.Configure(false, null, Pods),
@@ -202,7 +202,7 @@ public class PerAppRoutingPolicyTests
         routing.FailClear = false;
         IReadOnlyList<PerAppActionOutcome> retry = scenario switch
         {
-            "default" => coordinator.OnProcessStarted(new(10, "chrome.exe")),
+            "default" => coordinator.OnProcessStarted(new(10, "browser.exe")),
             "disconnect" => coordinator.OnAirPodsChanged(null),
             "rule-removal" => coordinator.Configure(true, [new("game", PerAppTargetKind.Speakers, Speakers)], Pods),
             "disable" => coordinator.Configure(false, null, Pods),
@@ -212,7 +212,7 @@ public class PerAppRoutingPolicyTests
         Assert.Equal(scenario == "default" ? 1 : 0, policy.AppliedCount);
         Assert.Empty(scenario switch
         {
-            "default" => coordinator.OnProcessStarted(new(10, "chrome.exe")),
+            "default" => coordinator.OnProcessStarted(new(10, "browser.exe")),
             "disconnect" => coordinator.OnAirPodsChanged(null),
             "rule-removal" => coordinator.Configure(true, [new("game", PerAppTargetKind.Speakers, Speakers)], Pods),
             "disable" => coordinator.Configure(false, null, Pods),
@@ -224,9 +224,9 @@ public class PerAppRoutingPolicyTests
     public void Rule_changed_to_speakers_moves_the_running_app()
     {
         var (policy, processes) = Make();
-        processes.Running.Add(new(10, "spotify.exe"));
+        processes.Running.Add(new(10, "player.exe"));
         policy.Configure(true, Rules, Pods);
-        var actions = policy.Configure(true, [new("spotify.exe", PerAppTargetKind.Speakers, Speakers)], Pods);
+        var actions = policy.Configure(true, [new("player.exe", PerAppTargetKind.Speakers, Speakers)], Pods);
         Assert.Equal(Speakers, Assert.Single(actions).EndpointId);
     }
 
@@ -235,9 +235,9 @@ public class PerAppRoutingPolicyTests
     {
         var (policy, _) = Make();
         policy.Configure(true, Rules, Pods);
-        policy.OnProcessStarted(new(10, "spotify.exe"));
+        policy.OnProcessStarted(new(10, "player.exe"));
         policy.OnProcessExited(10);
-        Assert.Single(policy.OnProcessStarted(new(10, "spotify.exe")));
+        Assert.Single(policy.OnProcessStarted(new(10, "player.exe")));
     }
 
     [Fact]
@@ -261,11 +261,11 @@ public class PerAppRoutingPolicyTests
     public void Coordinator_does_nothing_when_unsupported()
     {
         var (policy, processes) = Make();
-        processes.Running.Add(new(10, "spotify.exe"));
+        processes.Running.Add(new(10, "player.exe"));
         var routing = new FakeRouting(supported: false);
         var coordinator = new PerAppRoutingCoordinator(policy, routing);
         Assert.Empty(coordinator.Configure(true, Rules, Pods));
-        Assert.Empty(coordinator.OnProcessStarted(new(10, "spotify.exe")));
+        Assert.Empty(coordinator.OnProcessStarted(new(10, "player.exe")));
         Assert.Empty(routing.Calls);
     }
 
@@ -273,7 +273,7 @@ public class PerAppRoutingPolicyTests
     public void Coordinator_applies_actions_and_converts_exceptions_to_results()
     {
         var (policy, processes) = Make();
-        processes.Running.Add(new(10, "spotify.exe"));
+        processes.Running.Add(new(10, "player.exe"));
         var routing = new FakeRouting();
         var coordinator = new PerAppRoutingCoordinator(policy, routing);
         var outcomes = coordinator.Configure(true, Rules, Pods);
@@ -281,11 +281,11 @@ public class PerAppRoutingPolicyTests
         Assert.Equal([$"set 10 {Pods}"], routing.Calls);
 
         routing.Throw = true;
-        var failed = Assert.Single(coordinator.OnProcessStarted(new(30, "spotify.exe")));
+        var failed = Assert.Single(coordinator.OnProcessStarted(new(30, "player.exe")));
         Assert.Equal(PerAppRoutingStatus.Failed, failed.Result.Status);
         routing.Throw = false;
-        Assert.True(Assert.Single(coordinator.OnProcessStarted(new(30, "spotify.exe"))).Result.Succeeded);
-        Assert.Empty(coordinator.OnProcessStarted(new(30, "spotify.exe")));
+        Assert.True(Assert.Single(coordinator.OnProcessStarted(new(30, "player.exe"))).Result.Succeeded);
+        Assert.Empty(coordinator.OnProcessStarted(new(30, "player.exe")));
     }
 
     [Fact]
@@ -297,15 +297,15 @@ public class PerAppRoutingPolicyTests
         coordinator.Configure(true, Rules, Pods);
 
         routing.FailSet = true;
-        var failed = Assert.Single(coordinator.OnProcessStarted(new(30, "spotify.exe")));
+        var failed = Assert.Single(coordinator.OnProcessStarted(new(30, "player.exe")));
         Assert.Equal(PerAppRoutingStatus.Failed, failed.Result.Status);
         Assert.Equal(0, policy.AppliedCount);
 
         routing.FailSet = false;
-        var retried = Assert.Single(coordinator.OnProcessStarted(new(30, "spotify.exe")));
+        var retried = Assert.Single(coordinator.OnProcessStarted(new(30, "player.exe")));
         Assert.True(retried.Result.Succeeded);
         Assert.Equal(1, policy.AppliedCount);
-        Assert.Empty(coordinator.OnProcessStarted(new(30, "spotify.exe")));
+        Assert.Empty(coordinator.OnProcessStarted(new(30, "player.exe")));
     }
 
     [Fact]
@@ -323,7 +323,7 @@ public class PerAppRoutingPolicyTests
     public void Rule_text_parses_formats_and_reports_bad_lines()
     {
         var rules = PerAppRuleText.Parse(
-            "# comment\nspotify.exe=airpods\r\ngame.exe = speakers:" + Speakers + "\nchrome=default\nbad line\nx.exe=speakers:\n..\\evil.exe=airpods\n",
+            "# comment\nplayer.exe=airpods\r\ngame.exe = speakers:" + Speakers + "\nbrowser=default\nbad line\nx.exe=speakers:\n..\\evil.exe=airpods\n",
             out var rejected);
         Assert.Equal(3, rules.Count);
         Assert.Equal(PerAppTargetKind.Speakers, rules[1].Target);

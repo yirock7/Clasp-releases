@@ -586,7 +586,7 @@
   </data>
   <data name="WinPlayback_Action_Play" xml:space="preserve">
     <value>Play</value>
-    <comment>Name of the Play action, inserted into media-control messages such as "Play request sent to Spotify." One word.</comment>
+    <comment>Name of the Play action, inserted into media-control messages such as "Play request sent to Player." One word.</comment>
   </data>
   <data name="WinPlayback_Action_Pause" xml:space="preserve">
     <value>Pause</value>
@@ -614,7 +614,7 @@
   </data>
   <data name="WinPlayback_Controlling" xml:space="preserve">
     <value>Controlling {0} through Windows media controls.</value>
-    <comment>Playback status line while a media player is being controlled. {0} = player app name, e.g. "Spotify". One or two lines.</comment>
+    <comment>Playback status line while a media player is being controlled. {0} = player app name, e.g. "Player". One or two lines.</comment>
   </data>
   <data name="WinPlayback_CouldNotReadControls" xml:space="preserve">
     <value>Windows could not read playback controls for {0}.</value>
@@ -650,7 +650,7 @@
   </data>
   <data name="WinPlayback_RequestSent" xml:space="preserve">
     <value>{0} request sent to {1}.</value>
-    <comment>Playback status line after a media request was sent. {0} = action name from WinPlayback_Action_* (e.g. "Next"); {1} = player app name, e.g. "Spotify".</comment>
+    <comment>Playback status line after a media request was sent. {0} = action name from WinPlayback_Action_* (e.g. "Next"); {1} = player app name, e.g. "Player".</comment>
   </data>
   <data name="WinPlayback_CouldNotComplete" xml:space="preserve">
     <value>Windows could not complete the media request.</value>
@@ -2813,8 +2813,8 @@
     <comment>Settings &gt; AirPods: explanation under the microphone drop-down when 'Always off' is chosen. Wraps over 2 to 3 lines.</comment>
   </data>
   <data name="Settings_Handsfree_Description_Smart" xml:space="preserve">
-    <value>Best sound quality normally. The AirPods microphone turns on only while an app like Teams or Zoom uses a microphone.</value>
-    <comment>Settings &gt; AirPods: explanation under the microphone drop-down when 'Smart' is chosen. Teams and Zoom are product names. Wraps over 2 to 3 lines.</comment>
+    <value>Best sound quality normally. The AirPods microphone turns on only while a calling app uses the microphone.</value>
+    <comment>Settings &gt; AirPods: explanation under the microphone drop-down when 'Smart' is chosen. Wraps over 2 to 3 lines.</comment>
   </data>
   <data name="Settings_PerApp_IgnoredRules_One" xml:space="preserve">
     <value>1 line was ignored. Use the form app.exe=airpods.</value>
@@ -2843,10 +2843,6 @@
   <data name="Settings_Licenses_Line_Source" xml:space="preserve">
     <value>The source code is at https://github.com/yirock7/Clasp-releases, and the full list of third-party components is in THIRD-PARTY-NOTICES.md there.</value>
     <comment>Paragraph in the open-source licenses dialog. The URL and the file name THIRD-PARTY-NOTICES.md must stay unchanged. Wraps over 2 to 3 lines.</comment>
-  </data>
-  <data name="Settings_Licenses_Line_NtPods" xml:space="preserve">
-    <value>Clasp is built on the research of LibrePods (Kavish Devar and contributors), with model data from CAPod and MagicPodsCore. Some code in the optional engine and driver comes from NTPods (GPL-3.0).</value>
-    <comment>Credit paragraph in the open-source licenses dialog. LibrePods, CAPod, MagicPodsCore and NTPods are project names; Kavish Devar is a person. Keep GPL-3.0 as is. Wraps over 3 to 4 lines at ~500 px.</comment>
   </data>
   <data name="Settings_Licenses_Line_WindowsAppSdk" xml:space="preserve">
     <value>Windows App SDK and WinUI 3 (Microsoft). Distributed under the Microsoft Software License Terms for the Windows App SDK package.</value>

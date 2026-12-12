@@ -1,9 +1,9 @@
 /*++
     Ioctl.c - user-mode bridge. Translates DeviceIoControl calls from the
-    NTPods app into L2CAP operations.
+    Clasp engine into L2CAP operations.
 --*/
 
-#include "NTPodsAAP.h"
+#include "ClaspAAP.h"
 
 //
 // The app closed its handle (clean exit OR crash -> the OS closes it for us).
@@ -18,7 +18,7 @@ LpEvtFileClose(
     PDEVICE_CONTEXT ctx = DeviceGetContext(WdfFileObjectGetDevice(FileObject));
 
     if (ctx->State != LpDisconnected || ctx->ChannelHandle != NULL) {
-        KdPrint(("NTPodsAAP: app handle closed -> releasing L2CAP channel\n"));
+        KdPrint(("ClaspAAP: app handle closed -> releasing L2CAP channel\n"));
         LpDisconnect(ctx);
     }
 }

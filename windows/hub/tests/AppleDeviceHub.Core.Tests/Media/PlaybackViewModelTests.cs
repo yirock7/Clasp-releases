@@ -70,8 +70,8 @@ public sealed class PlaybackViewModelTests
     [Fact]
     public async Task A_routine_status_is_marked_and_a_command_result_is_not()
     {
-        var routine = new PlaybackSnapshot("s", "Spotify", "Song", MediaPlayback.Playing, true, true, true, true,
-            "Controlling Spotify through Windows media controls.", StatusIsRoutine: true);
+        var routine = new PlaybackSnapshot("s", "Player", "Song", MediaPlayback.Playing, true, true, true, true,
+            "Controlling Player through Windows media controls.", StatusIsRoutine: true);
         await using var viewModel = new PlaybackViewModel(new FakePlaybackController(routine), action => action());
 
         Assert.True(viewModel.StatusIsRoutine);
@@ -86,8 +86,8 @@ public sealed class PlaybackViewModelTests
     {
         await using var noPlayer = new PlaybackViewModel(new FakePlaybackController(PlaybackSnapshot.NoPlayer), action => action());
         await using var unavailable = new PlaybackViewModel(null, action => action());
-        var failed = new PlaybackSnapshot("s", "Spotify", null, MediaPlayback.Unknown, false, false, false, false,
-            "Windows could not read playback controls for Spotify.");
+        var failed = new PlaybackSnapshot("s", "Player", null, MediaPlayback.Unknown, false, false, false, false,
+            "Windows could not read playback controls for Player.");
         await using var failedRead = new PlaybackViewModel(new FakePlaybackController(failed), action => action());
 
         Assert.False(noPlayer.StatusIsRoutine);

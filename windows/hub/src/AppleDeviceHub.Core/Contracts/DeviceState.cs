@@ -8,7 +8,7 @@ public readonly record struct BatteryComponent(Observation<int> Level, Observati
     public static BatteryComponent Unknown => default;
 
     /// <summary>
-    /// Build a component from raw transport values. Levels outside 0..100 (including NTPods'
+    /// Build a component from raw transport values. Levels outside 0..100 (including the
     /// 0xFF "absent" sentinel) become Unknown. A charging flag is only kept when the level is
     /// known, because "not charging" means nothing for a part that is not reporting.
     /// </summary>
@@ -59,7 +59,7 @@ public sealed record LinkState(
     }
 }
 
-/// <summary>Listening modes. Numeric values match NTPods' <c>anc</c> byte (1..4).</summary>
+/// <summary>Listening modes. Numeric values match the <c>anc</c> byte (1..4).</summary>
 public enum ListeningMode
 {
     Off = 1,

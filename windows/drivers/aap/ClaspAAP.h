@@ -1,19 +1,18 @@
 /*++
-    NTPodsAAP - open-source KMDF Bluetooth L2CAP profile driver for the
+    ClaspAAP - open-source KMDF Bluetooth L2CAP profile driver for the
     Apple Accessory Protocol (AAP) on Windows.
 
     Binds to the AAP SDP service the AirPods advertise
     (BTHENUM\{74ec2172-0bad-4d01-8f77-997b2be0722a}), opens an L2CAP channel to
     PSM 0x1001 in kernel mode (which user-mode Winsock cannot), and bridges it
-    to user space via DeviceIoControl. The NTPods app talks to this driver
+    to user space via DeviceIoControl. The Clasp engine talks to this driver
     through the IOCTL contract below.
 
-    Architecture reference: Microsoft bthecho sample + nefarius/BthPS3.
-    License: same as NTPods.
+    License: GPL-3.0. See THIRD-PARTY-NOTICES.md for source and copyright.
 --*/
 
-#ifndef _NTPODSAAP_H_
-#define _NTPODSAAP_H_
+#ifndef _CLASPAAP_H_
+#define _CLASPAAP_H_
 
 #include <ntddk.h>
 #include <wdf.h>
@@ -28,22 +27,22 @@
 #define LP_RECV_TIMEOUT_MS   5000
 
 //
-// User-mode device interface: the NTPods app enumerates this GUID to find
+// User-mode device interface: the Clasp engine enumerates this GUID to find
 // the driver, then opens it and issues the IOCTLs below.
 // {C0FFEE00-1337-4A5B-9E6F-A1B2C3D4E5F6}
 //
-DEFINE_GUID(GUID_DEVINTERFACE_NTPODSAAP,
+DEFINE_GUID(GUID_DEVINTERFACE_CLASPAAP,
     0xc0ffee00, 0x1337, 0x4a5b, 0x9e, 0x6f, 0xa1, 0xb2, 0xc3, 0xd4, 0xe5, 0xf6);
 
-#define FILE_DEVICE_NTPODS   0x8000
-#define IOCTL_LP_CONNECT     CTL_CODE(FILE_DEVICE_NTPODS, 0x800, METHOD_BUFFERED, FILE_ANY_ACCESS)
-#define IOCTL_LP_DISCONNECT  CTL_CODE(FILE_DEVICE_NTPODS, 0x801, METHOD_BUFFERED, FILE_ANY_ACCESS)
-#define IOCTL_LP_SEND        CTL_CODE(FILE_DEVICE_NTPODS, 0x802, METHOD_BUFFERED, FILE_ANY_ACCESS)
-#define IOCTL_LP_RECEIVE     CTL_CODE(FILE_DEVICE_NTPODS, 0x803, METHOD_BUFFERED, FILE_ANY_ACCESS)
-#define IOCTL_LP_GET_STATUS  CTL_CODE(FILE_DEVICE_NTPODS, 0x804, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define FILE_DEVICE_CLASP   0x8000
+#define IOCTL_LP_CONNECT     CTL_CODE(FILE_DEVICE_CLASP, 0x800, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_LP_DISCONNECT  CTL_CODE(FILE_DEVICE_CLASP, 0x801, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_LP_SEND        CTL_CODE(FILE_DEVICE_CLASP, 0x802, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_LP_RECEIVE     CTL_CODE(FILE_DEVICE_CLASP, 0x803, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_LP_GET_STATUS  CTL_CODE(FILE_DEVICE_CLASP, 0x804, METHOD_BUFFERED, FILE_ANY_ACCESS)
 // Legacy ATT codes remain reserved in the ABI, and return STATUS_NOT_SUPPORTED.
-#define IOCTL_LP_ATT_SEND    CTL_CODE(FILE_DEVICE_NTPODS, 0x805, METHOD_BUFFERED, FILE_ANY_ACCESS)
-#define IOCTL_LP_ATT_RECEIVE CTL_CODE(FILE_DEVICE_NTPODS, 0x806, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_LP_ATT_SEND    CTL_CODE(FILE_DEVICE_CLASP, 0x805, METHOD_BUFFERED, FILE_ANY_ACCESS)
+#define IOCTL_LP_ATT_RECEIVE CTL_CODE(FILE_DEVICE_CLASP, 0x806, METHOD_BUFFERED, FILE_ANY_ACCESS)
 
 typedef enum _LP_STATE {
     LpDisconnected = 0,
@@ -134,7 +133,7 @@ EVT_WDF_OBJECT_CONTEXT_CLEANUP    LpEvtDeviceContextCleanup;
 
 EVT_WDF_IO_QUEUE_IO_DEVICE_CONTROL LpEvtIoDeviceControl;
 
-// Fires when the NTPods app closes its handle to our device interface -> we
+// Fires when the Clasp engine closes its handle to our device interface -> we
 // tear down the L2CAP channel so it doesn't leak (which left Windows unable to
 // disconnect the AirPods until a manual disconnect/reboot).
 EVT_WDF_FILE_CLOSE                 LpEvtFileClose;
@@ -151,4 +150,4 @@ _Function_class_(PFNBTHPORT_INDICATION_CALLBACK)
 VOID LpIndicationCallback(_In_opt_ PVOID Context, _In_ INDICATION_CODE Indication,
                           _In_ PINDICATION_PARAMETERS Parameters);
 
-#endif // _NTPODSAAP_H_
+#endif // _CLASPAAP_H_

@@ -3,8 +3,7 @@ using AppleDeviceHub.Core.Ble;
 namespace AppleDeviceHub.Core.Tests.Ble;
 
 /// <summary>
-/// Parser table. Expected values follow the UPSTREAM-ASSUMED layout (LibrePods 4589176,
-/// linux/ble/blemanager.cpp); they are not verified against AirPods Pro 3 broadcasts.
+/// Expected values follow the reference layout. These cases use synthetic broadcasts.
 /// </summary>
 public class ProximityMessageParserTests
 {

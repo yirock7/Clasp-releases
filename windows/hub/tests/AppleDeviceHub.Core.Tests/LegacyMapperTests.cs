@@ -1,22 +1,20 @@
 using AppleDeviceHub.Core.Contracts;
 using AppleDeviceHub.Core.Interop;
-using NTPods.WinUI.Ipc;
+using AppleDeviceHub.Core.Interop.Legacy;
 
 namespace AppleDeviceHub.Core.Tests;
 
 /// <summary>
-/// Feeds NDJSON lines in the upstream daemon's wire format through the upstream parser
-/// (linked unchanged) and then through our mapper. Proves the contract can represent the
-/// engine's data; it says nothing about whether the hardware reports these values correctly.
+/// Check how archived JSON events map to Clasp device state.
 /// </summary>
-public class NtpodsMapperTests
+public class LegacyMapperTests
 {
     private static readonly DateTimeOffset T0 = new(2026, 10, 14, 12, 0, 0, TimeSpan.Zero);
 
     private static DeviceState Map(string line)
     {
         var ev = Assert.IsType<DaemonEvent.State>(Wire.ParseEvent(line));
-        return NtpodsSnapshotMapper.ToDeviceState(ev.Snapshot, "selected", 1, T0);
+        return LegacySnapshotMapper.ToDeviceState(ev.Snapshot, "selected", 1, T0);
     }
 
     [Fact]

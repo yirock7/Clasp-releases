@@ -91,8 +91,8 @@ try {
     foreach ($path in $includePaths) { $compileArgs += '/external:I' + $path }
     foreach ($name in @('Driver.c','Device.c','L2cap.c','Ioctl.c')) { $compileArgs += Join-Path $PSScriptRoot $name }
     Invoke-Checked $cl $compileArgs
-    $driverBinary = Join-Path $packageDir 'NTPodsAAP.sys'
-    $pdb = Join-Path $packageDir 'NTPodsAAP.pdb'
+    $driverBinary = Join-Path $packageDir 'ClaspAAP.sys'
+    $pdb = Join-Path $packageDir 'ClaspAAP.pdb'
     $linkArgs = @('/nologo','/DRIVER','/SUBSYSTEM:NATIVE,10.00','/ENTRY:FxDriverEntry','/MACHINE:X64','/NODEFAULTLIB',
         '/INCREMENTAL:NO','/RELEASE','/DYNAMICBASE','/NXCOMPAT','/GUARD:CF','/INTEGRITYCHECK','/DEBUG:FULL','/Brepro',
         ('/OUT:' + $driverBinary),('/PDB:' + $pdb),
@@ -101,9 +101,9 @@ try {
         'ntoskrnl.lib','hal.lib','wmilib.lib','wdmsec.lib','BufferOverflowFastFailK.lib','WdfDriverEntry.lib','WdfLdr.lib')
     foreach ($name in @('Driver','Device','L2cap','Ioctl')) { $linkArgs += Join-Path $objectDir ($name + '.obj') }
     Invoke-Checked $link $linkArgs
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'NTPodsAAP.inf') -Destination $packageDir
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'ClaspAAP.inf') -Destination $packageDir
     $infverif = Join-Path $wdk 'tools\10.0.28000.0\x64\infverif.exe'
-    Invoke-Checked $infverif @('/w','/v',(Join-Path $packageDir 'NTPodsAAP.inf'))
+    Invoke-Checked $infverif @('/w','/v',(Join-Path $packageDir 'ClaspAAP.inf'))
     $inf2cat = Join-Path $wdk 'bin\10.0.28000.0\x86\Inf2Cat.exe'
     Invoke-Checked $inf2cat @(('/driver:' + $packageDir),'/os:10_GE_X64','/uselocaltime','/verbose')
     $afterHashes = Get-SourceHashes

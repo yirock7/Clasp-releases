@@ -25,7 +25,6 @@ public enum KeepAliveRendererState
 /// on the worker thread (or the caller's thread for Stopped): subscribers must marshal to the UI
 /// thread. A removed or invalidated device (AUDCLNT_E_DEVICE_INVALIDATED and any other native
 /// failure) stops the stream and reports Failed with a message; it never throws out of the worker.
-/// This is believed to match MagicPods' silence-playback approach, which is not confirmed.
 /// </remarks>
 public sealed partial class KeepAliveRenderer : IDisposable
 {

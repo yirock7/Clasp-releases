@@ -22,7 +22,7 @@ public class ObservationAndBatteryTests
     }
 
     [Theory]
-    [InlineData(255)] // NTPods' "absent" sentinel
+    [InlineData(255)] // "absent" sentinel
     [InlineData(101)]
     [InlineData(-1)]
     [InlineData(null)]
@@ -181,10 +181,11 @@ public class TransportSelectionTests
     }
 
     [Fact]
-    public void Refuses_the_hardware_engine_instead_of_launching_it()
+    public void Retired_transport_is_rejected_without_starting_an_engine()
     {
-        var choice = TransportSelection.FromArgs(["--transport=ntpods"]);
-        Assert.Equal(TransportKind.NtpodsDaemon, choice.Kind);
+        var choice = TransportSelection.FromArgs(["--transport=retired"]);
+        Assert.Null(choice.Hardware);
+        Assert.False(choice.IsDemo);
         Assert.False(choice.IsAvailable);
     }
 

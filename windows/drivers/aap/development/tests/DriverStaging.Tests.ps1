@@ -62,10 +62,10 @@ Describe 'DriverStaging helpers' {
         It 'rejects a snapshot file replaced after validation' {
             $snapshot = New-StagingSnapshot
             $original = [Text.Encoding]::UTF8.GetBytes('reviewed package bytes')
-            [void](Add-SnapshotFile $snapshot 'NTPodsAAP.inf' $original (Get-BytesSha256 $original))
+            [void](Add-SnapshotFile $snapshot 'ClaspAAP.inf' $original (Get-BytesSha256 $original))
             { Assert-SnapshotIntact $snapshot 'test step' } | Should Not Throw
 
-            [IO.File]::WriteAllBytes((Join-Path $snapshot.directory 'NTPodsAAP.inf'), [Text.Encoding]::UTF8.GetBytes('attacker replacement'))
+            [IO.File]::WriteAllBytes((Join-Path $snapshot.directory 'ClaspAAP.inf'), [Text.Encoding]::UTF8.GetBytes('attacker replacement'))
             { Assert-SnapshotIntact $snapshot 'pnputil /add-driver' } | Should Throw 'changed after validation'
             Remove-StagingSnapshot $snapshot
         }
@@ -73,7 +73,7 @@ Describe 'DriverStaging helpers' {
         It 'rejects an extra file planted in the snapshot' {
             $snapshot = New-StagingSnapshot
             $original = [Text.Encoding]::UTF8.GetBytes('reviewed package bytes')
-            [void](Add-SnapshotFile $snapshot 'NTPodsAAP.inf' $original (Get-BytesSha256 $original))
+            [void](Add-SnapshotFile $snapshot 'ClaspAAP.inf' $original (Get-BytesSha256 $original))
             [IO.File]::WriteAllBytes((Join-Path $snapshot.directory 'evil.dll'), [byte[]](1, 2, 3))
             { Assert-SnapshotIntact $snapshot 'test step' } | Should Throw 'unexpected file count'
             Remove-StagingSnapshot $snapshot
@@ -82,7 +82,7 @@ Describe 'DriverStaging helpers' {
         It 'refuses to snapshot bytes that do not match the manifest hash' {
             $snapshot = New-StagingSnapshot
             $bytes = [Text.Encoding]::UTF8.GetBytes('not the reviewed file')
-            { Add-SnapshotFile $snapshot 'NTPodsAAP.sys' $bytes ('0' * 64) } | Should Throw 'do not match the manifest hash'
+            { Add-SnapshotFile $snapshot 'ClaspAAP.sys' $bytes ('0' * 64) } | Should Throw 'do not match the manifest hash'
             Remove-StagingSnapshot $snapshot
         }
 

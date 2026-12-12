@@ -4,9 +4,7 @@ using AppleDeviceHub.Core.Connection;
 
 namespace AppleDeviceHub.Core.Tests.Ble;
 
-// ATTRIBUTION: most status, pods and flags/case bytes below (data[5] to data[7]) come from the public
-// test suites of CAPod (https://github.com/d4rken-org/capod) and MagicPodsCore
-// (https://github.com/steam3d/MagicPodsCore), both GPL-3.0, padded here to a full 27-byte frame with
+// Reference bytes at offsets 5 to 7 (see THIRD-PARTY-NOTICES.md) are padded to 27 bytes with
 // colour and connection bytes. Some frames are synthetic variations written for this project, not
 // taken from those suites: the Max not-worn frame (status 0x42), the Studio Buds+ frame, the unlisted-id
 // frames and the Max USB-C variants. None of these models has been tested on hardware for this project.

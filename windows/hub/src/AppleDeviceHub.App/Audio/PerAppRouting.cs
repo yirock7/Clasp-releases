@@ -13,8 +13,7 @@ namespace AppleDeviceHub.App.Audio;
 /// The factory is activated with RoGetActivationFactory("Windows.Media.Internal.AudioPolicyConfig").
 /// Two interface ids are known for the same method layout: ab3d4648-e242-459f-b02f-541c70306324
 /// (Windows 10 21H2 and later, Windows 11) and 2a59116d-6c4f-45e0-a74f-707e3fef9258 (older Windows
-/// 10). Both are tried, newest first; E_NOINTERFACE simply moves to the next. The layout is described
-/// by the open-source EarTrumpet project (interface shape only; no code is copied). Instead of a
+/// 10). Both are tried, newest first; E_NOINTERFACE simply moves to the next. Instead of a
 /// COM interop declaration the vtable is called directly: after IUnknown and IInspectable (six slots)
 /// come 19 unused methods, then Set (slot 25), Get (26) and ClearAll (27, never called here). IsSupported
 /// activates the factory and performs one read-only Get for this process; if that does not succeed the

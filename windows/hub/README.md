@@ -17,6 +17,6 @@ For what Clasp does and how it handles your data, read the [main README](../../R
 
 ## Attribution and licence
 
-Clasp is built on the research of LibrePods (https://github.com/kavishdevar/librepods) by Kavish Devar and contributors, with model data from CAPod and MagicPodsCore; see [THIRD-PARTY-NOTICES.md](../../THIRD-PARTY-NOTICES.md). New code here is GPL-3.0-or-later. The artwork is original, and no upstream product images are used.
+Clasp code is licensed under GPL-3.0-or-later. The artwork is original. See [third-party notices](../../THIRD-PARTY-NOTICES.md) for research sources, code credits and licences.
 
 Not affiliated with or endorsed by Apple. "AirPods", "iPhone", and "Apple Watch" are Apple trademarks, used only to describe compatibility.

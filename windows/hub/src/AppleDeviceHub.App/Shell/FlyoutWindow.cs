@@ -10,8 +10,7 @@ namespace AppleDeviceHub.App.Shell;
 
 /// <summary>
 /// The tray-anchored control panel. One instance lives for the whole session: it is shown and
-/// hidden, never closed (closing an acrylic WinUI window can crash natively; the upstream
-/// NTPods client hit the same crash in its island popup).
+/// hidden between uses. Closing an acrylic WinUI window can cause a native crash.
 /// </summary>
 internal sealed class FlyoutWindow : Window
 {

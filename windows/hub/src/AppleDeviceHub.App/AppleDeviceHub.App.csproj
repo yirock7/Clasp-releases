@@ -1,8 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Native WinUI 3 desktop shell (tray, flyout, case card, settings): .NET 10, unpackaged,
-       self-contained, x64. Moved from upstream's Windows App SDK 1.7 (out of support) to 2.5.1
-       in phase two (the upstream client, since removed, pinned 1.7). Build with `dotnet build`
+       self-contained, x64. Build with `dotnet build`
        (see docs/TOOLCHAIN.md); on 2.x the PRI task loads under the .NET SDK's MSBuild. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
