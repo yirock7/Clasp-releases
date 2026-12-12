@@ -2660,6 +2660,10 @@
     <value>Status unavailable</value>
     <comment>Flyout header connection line when no status can be determined. One line, about 20 characters.</comment>
   </data>
+  <data name="Demo_Speakers" xml:space="preserve">
+    <value>Speakers</value>
+    <comment>Simulated Windows output when the sample headphones are disconnected.</comment>
+  </data>
   <data name="Flyout_Output_CurrentWindows" xml:space="preserve">
     <value>Current Windows output</value>
     <comment>Flyout Sound output name when Windows has an output but reports no name. One line, trimmed with an ellipsis.</comment>
@@ -2881,7 +2885,7 @@
     <comment>Settings &gt; AirPods: text under the Nearby detection toggle when the feature cannot run. One line.</comment>
   </data>
   <data name="Settings_Audio_Unavailable_Demo" xml:space="preserve">
-    <value>Sound output controls aren't available in demo mode.</value>
+    <value>Demo volume is simulated. Your Windows sound settings stay unchanged.</value>
     <comment>Settings &gt; Sound: shown instead of the sound output controls while Clasp runs in demo mode. Wraps to 2 lines.</comment>
   </data>
   <data name="Settings_Audio_Unavailable_Unreachable" xml:space="preserve">

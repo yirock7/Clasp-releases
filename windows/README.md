@@ -1,13 +1,12 @@
 # Windows sources
 
-This folder holds everything Clasp ships or may ship on Windows. The shipped product is
-**`hub/`** only; the rest is optional or future work.
+Start in [hub](hub/README.md) to work on the Windows 11 app. Follow the [build guide](../docs/BUILDING.md) to run it with sample readings or your own headphones. The regular installer works without the experimental driver or a separate background engine.
 
 | Folder | What it is | Status |
 |---|---|---|
 | [`hub`](hub) | The Clasp app (WinUI 3), its Core library, tests, the per-user installer and tools. | Shipped. Start with [`hub/README.md`](hub/README.md) and the repository [README](../README.md). |
 | [`daemon`](daemon) | `clasp-engine`, the restricted Rust engine the app can talk to over a versioned, identity-checked pipe. | Optional hardware engine; not started by the app. See [`protocol/clasp-engine-v1`](protocol/clasp-engine-v1). |
-| [`drivers/aap`](drivers/aap) | Clasp's optional AAP L2CAP kernel driver source. | Source only. It must be built from source, is optional, and is not needed for normal use of Clasp. Future driver path. |
+| [`drivers/aap`](drivers/aap) | Clasp's optional AAP L2CAP kernel driver source. | Unsigned research code. Excluded from the installer. |
 | [`protocol`](protocol) | The `clasp-engine` wire protocol and fixtures shared by the engine and the app. | In use. |
 | [`docs`](docs) | AAP protocol research notes. | Reference. |
 

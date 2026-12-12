@@ -10,7 +10,7 @@ AACP (Apple Accessory Communication Protocol) uses various opcodes to define dif
 | 0x0001       | Accessory   | Unknown                                                            |
 | 0x0004       | Host        | Battery report                          |
 | 0x0006       | Host        | Ear detection                     |
-| 0x0009       | Both        | [Control commands](/docs/control_commands.md)                      |
+| 0x0009       | Both        | [Control commands](control_commands.md)                      |
 | 0x000D       | Accessory   | Audio source req                          |
 | 0x000E       | Host        | Audio source resp                         |
 | 0x000F       | Accessory   | Notification register            |
@@ -20,7 +20,7 @@ AACP (Apple Accessory Communication Protocol) uses various opcodes to define dif
 | 0x0017       | Both        | Multiple things - undocumented                                     |
 | 0x0019       | Host        | Stem press                                  |
 | 0x001B       | Accessory   | Timestamp                                    |
-| 0x001D       | Host        | [Device Information](/docs/device-info.md)                         |
+| 0x001D       | Host        | [Device Information](device-info.md)                         |
 | 0x001E       | Accessory   | Rename device                                   |
 | 0x0022       | Accessory   | Unknown                                                            |
 | 0x0029       | Accessory   | Host capabilities (?) |

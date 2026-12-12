@@ -283,7 +283,10 @@ public sealed partial class FlyoutView : UserControl
         ? _viewModel.DeviceName
         : Connection?.SelectedDeviceName ?? "AirPods";
 
-    public bool ShowPairedConnection => _viewModel?.IsDemo != true && Connection is not null;
+    private bool DriverFreeDemo => _viewModel?.Demo is { Scenario.DriverFree: true };
+    public bool ShowWindowsSections => DriverFreeDemo || _viewModel?.IsDemo != true;
+    public bool ShowListeningControls => !DriverFreeDemo && _viewModel?.IsConnected == true;
+    public bool ShowPairedConnection => DriverFreeDemo || (_viewModel?.IsDemo != true && Connection is not null);
     public bool HeaderIsConnected => _viewModel?.IsDemo == true ? _viewModel.IsConnected : Connection?.IsConnected == true;
     public bool HeaderIsConnecting => _viewModel?.IsDemo == true ? _viewModel.IsConnecting : Connection?.IsConnecting == true;
 
@@ -296,14 +299,14 @@ public sealed partial class FlyoutView : UserControl
         _ => Strings.Flyout_Connection_CantCheck,
     };
 
-    public string PairedConnectionDetailText => Connection switch
+    public string PairedConnectionDetailText => DriverFreeDemo ? "" : Connection switch
     {
         { DetailText: not null } connection => connection.DetailText,
         { IsConnected: true } => "",
         _ => Strings.Flyout_Connection_ChooseInSettings,
     };
-    public bool CanConnectPairedDevice => Connection is { } connection && (connection.CanConnect || connection.CanDisconnect);
-    public bool PairedConnectIsPending => Connection is { } pending && (pending.IsConnecting || pending.IsDisconnecting);
+    public bool CanConnectPairedDevice => DriverFreeDemo ? _viewModel!.IsConnectActionEnabled : Connection is { } connection && (connection.CanConnect || connection.CanDisconnect);
+    public bool PairedConnectIsPending => DriverFreeDemo ? _viewModel!.IsConnecting || _viewModel.IsDisconnectPending : Connection is { } pending && (pending.IsConnecting || pending.IsDisconnecting);
     public BatteryItemViewModel? WindowsBatteryItem => Connection?.WindowsBattery;
     public bool ShowNearbyRings => _viewModel is { } vm && (vm.Left.IsKnown || vm.Right.IsKnown || vm.Case.IsKnown || vm.Single.IsKnown);
     public bool ShowWindowsRing => !ShowNearbyRings && Connection?.WindowsBattery.IsKnown == true;
@@ -325,6 +328,7 @@ public sealed partial class FlyoutView : UserControl
     {
         get
         {
+            if (DriverFreeDemo) return ShowNearbyRings ? Strings.Flyout_BatterySource_NearbyEstimate : Strings.Flyout_BatterySource_AppearsWhenReported;
             if (ShowNearbyRings)
                 return _viewModel!.NearbyIdentityConfidence.IsLikely() ? Strings.Flyout_BatterySource_NearbyEstimate : Strings.Flyout_BatterySource_NearbyEstimateMaybeOther;
             if (ShowWindowsRing) return Strings.Flyout_BatterySource_ReportedByWindows;
@@ -338,7 +342,7 @@ public sealed partial class FlyoutView : UserControl
         }
     }
 
-    public string BatterySourceHelp => ShowNearbyRings
+    public string BatterySourceHelp => DriverFreeDemo ? _viewModel!.DataSourceText : ShowNearbyRings
             ? OtherDeviceHelpText
         : ShowBatteryHint && !NearbyDetectionOn
             ? Strings.Flyout_BatterySource_HelpEnableHandsfree
@@ -356,12 +360,12 @@ public sealed partial class FlyoutView : UserControl
         && (Connection?.NeedsPairing == true || vm.IsBroadcastAmbiguous);
 
     /// <summary>Start/Stop is gone for nearby detection (Settings owns it); Demo and other transports keep their button.</summary>
-    public bool ShowConnectButton => _viewModel is { IsBroadcastObservation: false };
+    public bool ShowConnectButton => !DriverFreeDemo && _viewModel is { IsBroadcastObservation: false };
 
     /// <summary>The divider above the footer, only when something sits below it.</summary>
     public bool ShowFooterDivider => ShowConnectButton || ShowBroadcastSection
-        || _viewModel?.IsConnected == true || !string.IsNullOrEmpty(ConnectionHintText);
-    public string PairedConnectText => Connection switch
+        || ShowListeningControls || !string.IsNullOrEmpty(ConnectionHintText);
+    public string PairedConnectText => DriverFreeDemo ? _viewModel!.ConnectActionText : Connection switch
     {
         { IsDisconnecting: true } => Strings.Flyout_Connect_Disconnecting,
         { IsConnecting: true } => Strings.Flyout_Connect_Connecting,
@@ -388,7 +392,7 @@ public sealed partial class FlyoutView : UserControl
         get
         {
             if (_viewModel is not { } vm) return "";
-            if (vm.IsDemo) return vm.ConnectionHint;
+            if (vm.IsDemo && !DriverFreeDemo) return vm.ConnectionHint;
             return "";
         }
     }
@@ -553,7 +557,7 @@ public sealed partial class FlyoutView : UserControl
     /// </summary>
     public void FocusFirstControl(FocusState state = FocusState.Programmatic)
     {
-        if (ModeSelector.FocusSelection())
+        if (ShowListeningControls && ModeSelector.FocusSelection())
         {
             // The selector focuses programmatically; promote it so a keyboard user sees the ring.
             if (state == FocusState.Keyboard && XamlRoot is { } root && FocusManager.GetFocusedElement(root) is Control focused)
@@ -725,6 +729,8 @@ public sealed partial class FlyoutView : UserControl
             or nameof(HubViewModel.ConnectionHeadline)
             or nameof(HubViewModel.IsConnected)
             or nameof(HubViewModel.IsConnecting)
+            or nameof(HubViewModel.IsConnectActionEnabled)
+            or nameof(HubViewModel.IsDisconnectPending)
             or nameof(HubViewModel.IsBroadcastObservation)
             or nameof(HubViewModel.IsObserving)
             or nameof(HubViewModel.HasBroadcastSources)
@@ -1194,6 +1200,7 @@ public sealed partial class FlyoutView : UserControl
 
     private async void OnPairedConnectClick(object sender, RoutedEventArgs e)
     {
+        if (DriverFreeDemo) { OnConnectClick(sender, e); return; }
         if (Connection is not { } connection) return;
         try
         {

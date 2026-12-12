@@ -8,6 +8,44 @@ namespace AppleDeviceHub.Core.Tests;
 public class DemoTransportTests
 {
     [Fact]
+    public async Task Driver_free_demo_connects_audio_without_private_controls()
+    {
+        await using var demo = new DemoAirPodsTransport(new DemoScenario
+        {
+            DriverFree = true, ConnectionStepDelay = TimeSpan.Zero, CommandLatency = TimeSpan.Zero,
+        });
+        await demo.StartAsync();
+        var state = demo.Current!;
+        Assert.Equal(DataOrigin.Demo, state.Origin);
+        Assert.True(state.Link.AudioConnected.Value);
+        Assert.False(state.Link.ProtocolSession.Value);
+        Assert.Equal(ConnectionSummary.Connected, state.Link.Summarize());
+        Assert.Empty(state.Listening.Supported);
+        Assert.False(state.Listening.Actual.HasValue);
+        Assert.False(state.ConversationAwareness.HasValue);
+        Assert.False(state.AdaptiveStrength.HasValue);
+        Assert.False(state.Supports(DeviceCapabilities.ListeningModes));
+        var result = await demo.SendAsync(new SetListeningModeCommand(Guid.NewGuid(), ListeningMode.Adaptive));
+        Assert.Equal(CommandOutcome.Unsupported, result.Outcome);
+    }
+
+    [Fact]
+    public void Preview_volume_is_local_to_each_output_and_rejects_stale_writes()
+    {
+        using var audio = new AppleDeviceHub.Core.Audio.DemoAudioOutputController("Sample headphones");
+        var speakers = Assert.Single(audio.Read().Endpoints);
+        var volume = audio.ReadVolume(speakers.Id);
+        audio.SetConnected(true);
+        var headphones = Assert.Single(audio.Read().Endpoints);
+        Assert.Equal("Sample headphones", headphones.Name);
+        Assert.False(audio.TrySetVolume(speakers.Id, 0).Applied);
+        Assert.True(audio.TrySetVolume(headphones.Id, 0.6f).Applied);
+        Assert.Equal(0.6f, audio.ReadVolume(headphones.Id));
+        audio.SetConnected(false);
+        Assert.Equal(volume, audio.ReadVolume(speakers.Id));
+    }
+
+    [Fact]
     public async Task Case_open_story_reports_nearby_then_connecting_then_connected_all_marked_demo()
     {
         var states = new List<DeviceState>();
