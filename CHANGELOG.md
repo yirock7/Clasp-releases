@@ -2,7 +2,7 @@
 
 [Download the latest installer](https://github.com/yirock7/Clasp-releases/releases/latest) or [see how to update](docs/INSTALLING-AND-UPDATING.md#updating). We withdrew 0.9.0 after reports of a crash when opening the tray panel.
 
-## Unreleased
+## 0.9.2
 
 - Demo now opens with the driver-free panel and a simulated volume slider. Developers can still preview listening controls with `--demo-controls`.
 - The [guides](docs/README.md) show what happens before a battery reading arrives and how to build the app from source.
