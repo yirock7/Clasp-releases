@@ -17,7 +17,7 @@ Download the installer and its `.sig` file from the Releases page into the same 
 
 ```powershell
 cd $env:USERPROFILE\Downloads
-Invoke-WebRequest https://raw.githubusercontent.com/yirock7/Clasp-releases/clasp-v0.9.0/windows/hub/tools/Verify-ClaspInstaller.ps1 -OutFile Verify-ClaspInstaller.ps1
+Invoke-WebRequest https://raw.githubusercontent.com/yirock7/Clasp-releases/clasp-v0.9.1/windows/hub/tools/Verify-ClaspInstaller.ps1 -OutFile Verify-ClaspInstaller.ps1
 powershell -ExecutionPolicy Bypass -File .\Verify-ClaspInstaller.ps1 -Installer .\Clasp-X.Y.Z-win-x64-setup.exe
 ```
 
@@ -43,6 +43,8 @@ Once the signature check says OK, Windows will still show a "Windows protected y
 Run the setup file. It installs under `%LOCALAPPDATA%\Programs\Clasp` and needs no administrator rights. It adds a Start Menu shortcut, offers an optional desktop shortcut, and offers **Start Clasp when I sign in** (selected on a first install, and changeable later in Settings).
 
 ## Updating
+
+**If 0.9.0 closes when you open the tray panel**, download [the latest installer](https://github.com/yirock7/Clasp-releases/releases/latest) and its matching `.sig` file. [Check the download](#check-the-download-first), then run Setup over your current installation. Your settings and battery history stay in place. You can skip uninstalling or pairing your devices again.
 
 Open **Settings > About > Check now** to look for an update. You can also choose daily, weekly or monthly checks. Starting with 0.9.0, Clasp skips GitHub prereleases. Choose **Update** to download the installer. Clasp verifies its signature against the built-in release key before running it and reopens in the tray. If the signature check fails, Clasp stops the update.
 
