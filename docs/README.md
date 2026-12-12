@@ -23,6 +23,6 @@ Maintainers can find the [installer checks](../windows/hub/installer/README.md),
 
 ## Research archive
 
-The [Windows research notes](../windows/docs/README.md) cover experimental work outside the standard app. The following Apple control protocol references come from [LibrePods](https://github.com/kavishdevar/librepods).
+The [Windows research notes](../windows/docs/README.md) cover experimental work outside the standard app. See the [third-party notices](../THIRD-PARTY-NOTICES.md) for the sources of the archived protocol references.
 
 [AAP definitions](AAP%20Definitions.md) · [Opcodes](opcodes.md) · [Control commands](control_commands.md) · [Device information](device-info.md)

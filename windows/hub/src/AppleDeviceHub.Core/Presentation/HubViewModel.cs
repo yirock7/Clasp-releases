@@ -719,8 +719,8 @@ public sealed class HubViewModel : ObservableObject, IAsyncDisposable
     /// "Observation session: changes disabled"), or "" when modes can be changed.
     /// </summary>
     public string ModeReadOnlyText => IsDemo || !AreControlsAvailable || _state is null ? ""
-        : IsControlSessionOnly && _hardwareModeUncertain ? NtpodsDaemonTransport.UncertainModeWriteReason
-        : IsControlSessionOnly && !ActualMode.HasValue ? NtpodsDaemonTransport.ModeNotReportedReason
+        : IsControlSessionOnly && _hardwareModeUncertain ? ClaspEngineTransport.UncertainModeWriteReason
+        : IsControlSessionOnly && !ActualMode.HasValue ? ClaspEngineTransport.ModeNotReportedReason
         : _state.Listening.Supported.Count > 0 ? ""
         : _status?.ReadOnlyReason ?? Strings.Hub_Mode_ReadOnlyFallback;
 
@@ -773,7 +773,7 @@ public sealed class HubViewModel : ObservableObject, IAsyncDisposable
         get
         {
             if (IsDemo || !IsControlSessionOnly || !AreControlsAvailable || _state is null || !IsConversationAwarenessSupported) return "";
-            if (_hardwareAwarenessUncertain) return NtpodsDaemonTransport.UncertainAwarenessWriteReason;
+            if (_hardwareAwarenessUncertain) return ClaspEngineTransport.UncertainAwarenessWriteReason;
             if (IsConversationAwarenessPending || _hardwareAwarenessWireInFlight) return "";
             return _status?.ConversationAwarenessReadOnlyReason ?? "";
         }

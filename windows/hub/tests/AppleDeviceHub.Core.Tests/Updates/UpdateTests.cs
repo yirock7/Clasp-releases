@@ -77,7 +77,7 @@ public sealed class UpdateTests
             "assets": [
               { "name": "Clasp-0.1.3-win-x64-setup.exe", "size": 18000000, "browser_download_url": "https://github.com/yirock7/Clasp-releases/releases/download/clasp-v0.1.3/Clasp-0.1.3-win-x64-setup.exe" }
             ] },
-          { "tag_name": "ntpods-v9.9.9", "draft": false, "assets": [] },
+          { "tag_name": "unrelated-v9.9.9", "draft": false, "assets": [] },
           { "tag_name": "clasp-v9.0.0", "draft": false, "html_url": "https://evil.example/x",
             "assets": [
               { "name": "Clasp-9.0.0-win-x64-setup.exe", "size": 5, "browser_download_url": "https://evil.example/Clasp-9.0.0-win-x64-setup.exe" },

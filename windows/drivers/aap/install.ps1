@@ -1,5 +1,5 @@
 <#
-    install.ps1 - test-sign, trust and install the NTPodsAAP driver.
+    install.ps1 - test-sign, trust and install the ClaspAAP driver.
 
     RUN AS ADMINISTRATOR, and only AFTER you have:
       1. Backed up your BitLocker recovery key.
@@ -7,7 +7,7 @@
       3. Disabled Secure Boot in your firmware/BIOS.
       4. Enabled test signing:  bcdedit /set testsigning on   (then rebooted).
 
-    Pass the folder that holds NTPodsAAP.sys + NTPodsAAP.inf (+ .cat).
+    Pass the folder that holds ClaspAAP.sys + ClaspAAP.inf (+ .cat).
     Example:  .\install.ps1 -PackageDir "C:\path\to\package"
 #>
 param(
@@ -16,16 +16,16 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$sys = Join-Path $PackageDir 'NTPodsAAP.sys'
-$cat = Join-Path $PackageDir 'ntpodsaap.cat'
-$inf = Join-Path $PackageDir 'NTPodsAAP.inf'
+$sys = Join-Path $PackageDir 'ClaspAAP.sys'
+$cat = Join-Path $PackageDir 'claspaap.cat'
+$inf = Join-Path $PackageDir 'ClaspAAP.inf'
 foreach ($f in @($sys, $cat, $inf)) {
     if (-not (Test-Path $f)) { throw "Missing $f" }
 }
 
 Write-Host "==> Creating test code-signing certificate..."
 $cert = New-SelfSignedCertificate -Type CodeSigningCert `
-    -Subject "CN=NTPods Test Cert" `
+    -Subject "CN=Clasp Test Cert" `
     -CertStoreLocation Cert:\LocalMachine\My `
     -KeyUsage DigitalSignature -KeyExportPolicy Exportable
 
@@ -51,11 +51,11 @@ if ($LASTEXITCODE -ne 0) { throw "inf2cat failed ($LASTEXITCODE)" }
 
 & $signtool sign /v /fd SHA256 /sm /s My /sha1 $cert.Thumbprint $cat
 
-Write-Host "==> Removing any previously installed NTPodsAAP package..."
+Write-Host "==> Removing any previously installed ClaspAAP package..."
 $oem = $null
 pnputil /enum-drivers | ForEach-Object {
     if ($_ -match 'Published Name\s*:\s*(oem\d+\.inf)') { $oem = $matches[1] }
-    if ($_ -match 'Original Name\s*:\s*NTPodsAAP\.inf' -and $oem) {
+    if ($_ -match 'Original Name\s*:\s*ClaspAAP\.inf' -and $oem) {
         Write-Host "    deleting $oem"
         pnputil /delete-driver $oem /uninstall /force | Out-Null
     }
@@ -66,4 +66,4 @@ pnputil /add-driver $inf /install
 
 Write-Host "`n==> Done. Check binding with:"
 Write-Host '    pnputil /enum-devices /class Bluetooth'
-Write-Host '    (look for the {74ec2172-...} AAP service now driven by NTPodsAAP)'
+Write-Host '    (look for the {74ec2172-...} AAP service now driven by ClaspAAP)'

@@ -12,10 +12,7 @@ Pro 3 through a few positions, and saves what it hears to a folder on your PC.
 - It stops by itself after the number of seconds you give (at most 120), or when you press Ctrl+C.
 - Without the authorisation flag it only prints its scope and exits. It does not touch Bluetooth
   and does not create any folder.
-- It decodes the "proximity pairing" broadcast (type 0x07) using a layout taken from the LibrePods
-  project (commit `4589176f7b7943a6091d5c6907c74f441bcf7780`, `linux/ble/blemanager.cpp`,
-  GPL-3.0). That layout has **not** been checked on AirPods Pro 3. LibrePods lists no Pro 3 model
-  id, so Pro 3 is expected to show up as "Unrecognised AirPods-family model (id 0x....)".
+- It decodes proximity pairing broadcasts (type 0x07) using the model catalogue. Some fields are estimates.
   Other Apple message types are counted, not decoded.
 
 ## Before you start
@@ -104,7 +101,7 @@ They can show:
 
 - which model id the AirPods broadcast, how often, and how many addresses they use;
 - whether the decoded battery, in-case, in-ear and lid values move in step with what you did, which
-  supports (or contradicts) the LibrePods layout for this device and firmware.
+  supports (or contradicts) the assumed layout for this device and firmware.
 
 They cannot show:
 

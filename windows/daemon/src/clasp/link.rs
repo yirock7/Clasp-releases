@@ -1,7 +1,7 @@
 //! The AAP link abstraction. The session code only sees `AapLink`, so tests run
 //! against `fake::FakeLink` and never open a driver or touch the radio.
 //!
-//! `DriverLink` is the real NTPodsAAP kernel-driver link. It opens ONE interface by
+//! `DriverLink` is the real ClaspAAP kernel-driver link. It opens ONE interface by
 //! its exact path (the one identity verification picked), never "the first
 //! interface". The IOCTL codes and layouts match `windows/drivers/aap`.
 

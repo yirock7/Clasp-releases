@@ -67,13 +67,13 @@ public class HardwareModeSafetyTests
         Assert.True(racedTimeout.IsUncertain);
     }
 
-    private static async Task ObserveMode(FakeEngine engine, NtpodsDaemonTransport transport, string mode, long sessionId = 1)
+    private static async Task ObserveMode(FakeEngine engine, ClaspEngineTransport transport, string mode, long sessionId = 1)
     {
         await engine.SendAsync(FakeEngine.Observation(sessionId, "2026-10-15T18:04:05.000Z", new JsonObject { ["listening_mode"] = mode }));
         await transport.StartAsync(); // pipe barrier, not hardware I/O
     }
 
-    private static async Task Open(NtpodsDaemonTransport transport)
+    private static async Task Open(ClaspEngineTransport transport)
     {
         await transport.StartAsync();
         Assert.Equal(CommandOutcome.Acknowledged, (await transport.SendAsync(new ConnectCommand(Guid.NewGuid()))).Outcome);
@@ -85,7 +85,7 @@ public class HardwareModeSafetyTests
     {
         await using var engine = new FakeEngine();
         engine.AcceptSessions();
-        await using var transport = new NtpodsDaemonTransport(FakeEngine.Options(engine));
+        await using var transport = new ClaspEngineTransport(FakeEngine.Options(engine));
         await Open(transport);
 
         Assert.Empty(transport.Current!.Listening.Supported);
@@ -105,7 +105,7 @@ public class HardwareModeSafetyTests
     {
         await using var engine = new FakeEngine();
         engine.AcceptSessions();
-        await using var transport = new NtpodsDaemonTransport(FakeEngine.Options(engine));
+        await using var transport = new ClaspEngineTransport(FakeEngine.Options(engine));
         await Open(transport);
         await ObserveMode(engine, transport, "noise_cancellation");
         var accept = engine.OnRequest!;
@@ -135,7 +135,7 @@ public class HardwareModeSafetyTests
         await using var engine = new FakeEngine();
         engine.AcceptSessions();
         var options = FakeEngine.Options(engine) with { RequestTimeout = TimeSpan.FromMilliseconds(150) };
-        await using var transport = new NtpodsDaemonTransport(options);
+        await using var transport = new ClaspEngineTransport(options);
         await Open(transport);
         await ObserveMode(engine, transport, "noise_cancellation");
         var accept = engine.OnRequest!;
@@ -169,7 +169,7 @@ public class HardwareModeSafetyTests
         await using var engine = new FakeEngine();
         engine.AcceptSessions();
         var options = FakeEngine.Options(engine) with { RequestTimeout = TimeSpan.FromSeconds(10) };
-        await using var transport = new NtpodsDaemonTransport(options, time);
+        await using var transport = new ClaspEngineTransport(options, time);
         var uiGate = new object();
         await using var vm = new HubViewModel(transport, EngineFixtures.DeviceId, action => { lock (uiGate) action(); }, time: time);
         await Open(transport);
@@ -206,7 +206,7 @@ public class HardwareModeSafetyTests
     {
         await using var engine = new FakeEngine();
         engine.AcceptSessions();
-        await using var transport = new NtpodsDaemonTransport(FakeEngine.Options(engine));
+        await using var transport = new ClaspEngineTransport(FakeEngine.Options(engine));
         await Open(transport);
         await ObserveMode(engine, transport, "noise_cancellation");
         var accept = engine.OnRequest!;
@@ -216,7 +216,7 @@ public class HardwareModeSafetyTests
         await TestSupport.WaitUntil(() => engine.Received.Any(m => (string?)m["type"] == "set_listening_mode"));
         cancel.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
-        Assert.Equal(NtpodsDaemonTransport.UncertainModeWriteReason, transport.ReadOnlyReason);
+        Assert.Equal(ClaspEngineTransport.UncertainModeWriteReason, transport.ReadOnlyReason);
         Assert.Equal(CommandOutcome.Rejected,
             (await transport.SendAsync(new SetListeningModeCommand(Guid.NewGuid(), ListeningMode.Adaptive))).Outcome);
         Assert.Single(engine.Received, m => (string?)m["type"] == "set_listening_mode");
@@ -227,7 +227,7 @@ public class HardwareModeSafetyTests
     {
         await using var engine = new FakeEngine();
         engine.AcceptSessions();
-        await using var transport = new NtpodsDaemonTransport(FakeEngine.Options(engine));
+        await using var transport = new ClaspEngineTransport(FakeEngine.Options(engine));
         await Open(transport);
         await ObserveMode(engine, transport, "noise_cancellation");
         var accept = engine.OnRequest!;

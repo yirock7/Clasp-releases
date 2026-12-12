@@ -1,8 +1,8 @@
 /* Pure target guard, shared by the kernel and offline compiled tests.
  * Call BEFORE inspecting or changing any active channel.
  */
-#ifndef NTPODS_AAP_GUARDS_H
-#define NTPODS_AAP_GUARDS_H
+#ifndef CLASP_AAP_GUARDS_H
+#define CLASP_AAP_GUARDS_H
 #define LP_AAP_PSM 0x1001u
 #define LP_MAX_TRANSFER_BYTES 8192u
 #define LP_MAX_RECV_TIMEOUT_MS 5000u

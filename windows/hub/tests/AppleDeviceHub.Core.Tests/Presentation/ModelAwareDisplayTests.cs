@@ -6,7 +6,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace AppleDeviceHub.Core.Tests.Presentation;
 
-// ATTRIBUTION: the Max frame (62 04 80) comes from the public test suites of CAPod and MagicPodsCore (see ModelLayoutTransportTests).
+// See THIRD-PARTY-NOTICES.md for the Max frame (62 04 80).
 
 /// <summary>The view model, tray badge and picker text follow the device's battery layout and noun.</summary>
 public sealed class ModelAwareDisplayTests

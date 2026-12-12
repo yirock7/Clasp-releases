@@ -158,7 +158,7 @@ public sealed record ConnectionActionPlan(
 }
 
 /// <summary>
-/// Pure decision logic for connection-triggered actions (MagicPods-style auto play, auto pause,
+/// Pure decision logic for connection-triggered actions (auto play, auto pause,
 /// default volume and switch output). Time comes from the <c>now</c> argument; the policy does no
 /// I/O and is not thread-safe (call it from one thread or lock externally).
 /// </summary>

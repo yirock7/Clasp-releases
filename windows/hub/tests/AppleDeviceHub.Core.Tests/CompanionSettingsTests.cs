@@ -204,7 +204,7 @@ public sealed class CompanionSettingsTests : IDisposable
             StemNextAction = StemAction.Previous,
             StemPreviousAction = StemAction.None,
             PerAppOutputEnabled = true,
-            PerAppRulesText = "spotify.exe=airpods\r\ngame.exe=default",
+            PerAppRulesText = "player.exe=airpods\r\ngame.exe=default",
             PhoneAudioDeviceId = "phone-1",
         };
         foreach (var command in Enum.GetValues<ClaspCommand>()) s.SetHotkey(command, "Ctrl+Alt+" + (char)('A' + (int)command));
@@ -230,7 +230,7 @@ public sealed class CompanionSettingsTests : IDisposable
         Assert.Equal(StemAction.Previous, loaded.StemNextAction);
         Assert.Equal(StemAction.None, loaded.StemPreviousAction);
         Assert.True(loaded.PerAppOutputEnabled);
-        Assert.Equal("spotify.exe=airpods\r\ngame.exe=default", loaded.PerAppRulesText);
+        Assert.Equal("player.exe=airpods\r\ngame.exe=default", loaded.PerAppRulesText);
         Assert.Equal("phone-1", loaded.PhoneAudioDeviceId);
         foreach (var command in Enum.GetValues<ClaspCommand>())
             Assert.Equal("Ctrl+Alt+" + (char)('A' + (int)command), loaded.GetHotkey(command));

@@ -92,6 +92,6 @@ I’m [yirock7](https://github.com/yirock7). I built Clasp because I wanted to c
 
 ## Credits and licence
 
-Clasp is available under the [GNU GPL v3](LICENSE), without warranty. The artwork is original. Thanks to [LibrePods](https://github.com/kavishdevar/librepods), [CAPod](https://github.com/d4rken-org/capod) and [MagicPodsCore](https://github.com/steam3d/MagicPodsCore) for protocol research and model information. [Third-party credits and licences](THIRD-PARTY-NOTICES.md)
+Clasp is available under the [GNU GPL v3](LICENSE), without warranty. The artwork is original. [Third-party credits and licences](THIRD-PARTY-NOTICES.md)
 
 Clasp is independent of Apple and Beats. Product names and trademarks belong to their respective owners.

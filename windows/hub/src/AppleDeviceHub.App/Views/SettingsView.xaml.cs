@@ -178,7 +178,7 @@ public sealed partial class SettingsView : UserControl
 
     private void OnShowWelcomeClick(object sender, RoutedEventArgs e) => WelcomeRequested?.Invoke(this, EventArgs.Empty);
 
-    /// <summary>About > Open-source licenses: Clasp's own licence plus the notices for NTPods and the shipped dependencies.</summary>
+    /// <summary>About > Open-source licenses: Clasp's own licence plus third-party notices.</summary>
     private async void OnOpenSourceLicensesClick(object sender, RoutedEventArgs e)
     {
         try
@@ -211,8 +211,7 @@ public sealed partial class SettingsView : UserControl
             Line("© 2026 yirock7");
 
             Heading(Strings.Settings_Licenses_Heading_ThirdParty);
-            Line(Strings.Settings_Licenses_Line_NtPods);
-            Link("github.com/arctumn/ntpods", "https://github.com/arctumn/ntpods");
+            Link("THIRD-PARTY-NOTICES.md", "https://github.com/yirock7/Clasp-releases/blob/main/THIRD-PARTY-NOTICES.md");
             Line(Strings.Settings_Licenses_Line_WindowsAppSdk);
             Link("github.com/microsoft/WindowsAppSDK", "https://github.com/microsoft/WindowsAppSDK");
             Line(Strings.Settings_Licenses_Line_DotNetRuntime);

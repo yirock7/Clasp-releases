@@ -514,7 +514,7 @@ public partial class App : Application
         }
         else if (choice is { IsAvailable: true, Hardware: { } options })
         {
-            transport = new NtpodsDaemonTransport(options);
+            transport = new ClaspEngineTransport(options);
             deviceId = options.DeviceId;
             LocalLog.Write($"Hardware requested: {EngineWire.SessionModeName(options.SessionMode)} session for {options.DeviceId}"
                 + (options.EngineSha256 is null ? " (no hash pinned)." : " (SHA-256 pinned)."));

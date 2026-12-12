@@ -312,7 +312,7 @@ internal sealed class ScriptedHardwareTransport : IAirPodsTransport, IHardwareTr
     public Func<DeviceCommand, CommandResult> OnSend { get; set; }
         = c => new CommandResult(c.CommandId, CommandOutcome.Acknowledged, DataOrigin.Hardware);
 
-    public TransportInfo Info { get; } = new(NtpodsDaemonTransport.EngineName, DataOrigin.Hardware, HubContract.Version, "test");
+    public TransportInfo Info { get; } = new(ClaspEngineTransport.EngineName, DataOrigin.Hardware, HubContract.Version, "test");
 
     public DeviceState? Current { get; private set; }
 
@@ -320,12 +320,12 @@ internal sealed class ScriptedHardwareTransport : IAirPodsTransport, IHardwareTr
 
     public string SourceText { get; set; } = "Hardware: Clasp engine, observe session";
 
-    public string? ReadOnlyReason { get; set; } = NtpodsDaemonTransport.ObserveReadOnlyReason;
+    public string? ReadOnlyReason { get; set; } = ClaspEngineTransport.ObserveReadOnlyReason;
 
     public string? ConversationAwarenessReadOnlyReason { get; set; }
 
     /// <summary>Capabilities of the published states (default: what the real hardware transport claims).</summary>
-    public DeviceCapabilities Capabilities { get; set; } = NtpodsDaemonTransport.HardwareCapabilities;
+    public DeviceCapabilities Capabilities { get; set; } = ClaspEngineTransport.HardwareCapabilities;
 
     public event EventHandler<DeviceState>? StateChanged;
 

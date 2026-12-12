@@ -1,17 +1,14 @@
 using AppleDeviceHub.Core.Contracts;
-using Upstream = NTPods.WinUI.Ipc;
+using Legacy = AppleDeviceHub.Core.Interop.Legacy;
 
 namespace AppleDeviceHub.Core.Interop;
 
 /// <summary>
-/// Translates NTPods' daemon <c>Snapshot</c> (upstream wire format, copied unchanged from
-/// the removed legacy client into Interop/Upstream/NtpodsMessages.cs) into this project's contract. This checks that
-/// the contract can represent the real engine's data. It is NOT wired to a running daemon in
-/// phase one, and a successful mapping is not evidence that any hardware feature works.
+/// Maps archived snapshots into Clasp device state for compatibility tests.
 /// </summary>
-public static class NtpodsSnapshotMapper
+public static class LegacySnapshotMapper
 {
-    private static readonly IReadOnlyList<ListeningMode> NtpodsModes = new[]
+    private static readonly IReadOnlyList<ListeningMode> SupportedModes = new[]
     {
         ListeningMode.Off, ListeningMode.Transparency, ListeningMode.Adaptive, ListeningMode.NoiseCancellation,
     };
@@ -20,13 +17,13 @@ public static class NtpodsSnapshotMapper
     /// <param name="deviceId">The app-level id of the device the user selected.</param>
     /// <param name="sequence">Strictly increasing per adapter instance.</param>
     /// <param name="receivedAt">When this process received the snapshot.</param>
-    public static DeviceState ToDeviceState(Upstream.Snapshot snapshot, string deviceId, long sequence, DateTimeOffset receivedAt)
+    public static DeviceState ToDeviceState(Legacy.Snapshot snapshot, string deviceId, long sequence, DateTimeOffset receivedAt)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
         var now = receivedAt;
-        var b = snapshot.Battery ?? new Upstream.Battery();
+        var b = snapshot.Battery ?? new Legacy.Battery();
 
-        // Upstream "connected" means the daemon holds an AAP session. "link_stale" means that
+        // Legacy "connected" means the daemon holds an AAP session. "link_stale" means that
         // session went silent, so it is reported as not-up rather than trusted.
         var session = Observation<bool>.At(snapshot.Connected && !snapshot.LinkStale, now);
 
@@ -57,7 +54,7 @@ public static class NtpodsSnapshotMapper
             Capabilities: DeviceCapabilities.Battery | DeviceCapabilities.ListeningModes | DeviceCapabilities.ConversationAwareness,
             Link: link,
             Battery: battery,
-            Listening: new ListeningState(actual, NtpodsModes),
+            Listening: new ListeningState(actual, SupportedModes),
             ConversationAwareness: live ? Observation<bool>.At(snapshot.ConversationalAwareness, now) : Observation<bool>.Unknown,
             AdaptiveStrength: Observation<int>.Unknown);
     }

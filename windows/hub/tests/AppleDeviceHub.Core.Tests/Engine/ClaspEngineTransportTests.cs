@@ -10,27 +10,27 @@ namespace AppleDeviceHub.Core.Tests.Engine;
 /// The hardware transport against an in-process fake engine pipe (unique name per test). No real
 /// engine, driver or radio is used.
 /// </summary>
-public class NtpodsDaemonTransportTests
+public class ClaspEngineTransportTests
 {
     private static readonly TimeSpan Prompt = TimeSpan.FromSeconds(2);
     private static readonly string[] HelloThenList = ["hello", "list_devices"];
     private static readonly string[] HelloOnly = ["hello"];
 
-    private static async Task<(FakeEngine Engine, NtpodsDaemonTransport Transport)> StartedAsync(
+    private static async Task<(FakeEngine Engine, ClaspEngineTransport Transport)> StartedAsync(
         EngineSessionMode mode = EngineSessionMode.Control, Action<FakeEngine>? setup = null)
     {
         var engine = new FakeEngine();
         engine.AcceptSessions();
         setup?.Invoke(engine);
-        var transport = new NtpodsDaemonTransport(FakeEngine.Options(engine, mode));
+        var transport = new ClaspEngineTransport(FakeEngine.Options(engine, mode));
         await transport.StartAsync();
         return (engine, transport);
     }
 
-    private static Task<CommandResult> Connect(NtpodsDaemonTransport t) => t.SendAsync(new ConnectCommand(Guid.NewGuid()));
+    private static Task<CommandResult> Connect(ClaspEngineTransport t) => t.SendAsync(new ConnectCommand(Guid.NewGuid()));
 
     /// <summary>A list_devices round trip: once it returns, every earlier engine message has been processed.</summary>
-    private static Task Flush(NtpodsDaemonTransport t) => t.StartAsync();
+    private static Task Flush(ClaspEngineTransport t) => t.StartAsync();
 
     // ---- Handshake and identity -----------------------------------------------------------
 
@@ -51,7 +51,7 @@ public class NtpodsDaemonTransportTests
 
         var state = Assert.IsType<DeviceState>(t.Current);
         Assert.Equal(DataOrigin.Hardware, state.Origin);
-        Assert.Equal(NtpodsDaemonTransport.HardwareCapabilities, state.Capabilities);
+        Assert.Equal(ClaspEngineTransport.HardwareCapabilities, state.Capabilities);
         Assert.False(state.Supports(DeviceCapabilities.ConversationAwareness));
         Assert.False(state.Supports(DeviceCapabilities.AdaptiveStrength));
         Assert.False(state.Supports(DeviceCapabilities.CaseLidEvents));
@@ -74,7 +74,7 @@ public class NtpodsDaemonTransportTests
             await engine.SendAsync(EngineFixtures.Message("error_incompatible_version"));
             engine.DropClient();
         };
-        await using var t = new NtpodsDaemonTransport(FakeEngine.Options(engine));
+        await using var t = new ClaspEngineTransport(FakeEngine.Options(engine));
         await t.StartAsync();
 
         Assert.Contains("Incompatible engine protocol version", t.UnavailableReason);
@@ -92,7 +92,7 @@ public class NtpodsDaemonTransportTests
             ack["major"] = 2;
             await engine.SendAsync(ack);
         };
-        await using var t = new NtpodsDaemonTransport(FakeEngine.Options(engine));
+        await using var t = new ClaspEngineTransport(FakeEngine.Options(engine));
         await t.StartAsync();
 
         Assert.Contains("Incompatible engine protocol", t.UnavailableReason);
@@ -104,7 +104,7 @@ public class NtpodsDaemonTransportTests
     {
         await using var engine = new FakeEngine();
         var notTheEngine = Path.Combine(Path.GetTempPath(), "clasp-engine-elsewhere", "clasp-engine.exe");
-        await using var t = new NtpodsDaemonTransport(FakeEngine.Options(engine, enginePath: notTheEngine));
+        await using var t = new ClaspEngineTransport(FakeEngine.Options(engine, enginePath: notTheEngine));
         await t.StartAsync();
 
         Assert.StartsWith("Engine identity check failed", t.UnavailableReason);
@@ -120,7 +120,7 @@ public class NtpodsDaemonTransportTests
         using (var file = File.OpenRead(Environment.ProcessPath!)) actual = Convert.ToHexString(SHA256.HashData(file));
 
         await using (var engine = new FakeEngine())
-        await using (var t = new NtpodsDaemonTransport(FakeEngine.Options(engine, sha: actual.ToLowerInvariant())))
+        await using (var t = new ClaspEngineTransport(FakeEngine.Options(engine, sha: actual.ToLowerInvariant())))
         {
             await t.StartAsync();
             Assert.Null(t.UnavailableReason);
@@ -128,7 +128,7 @@ public class NtpodsDaemonTransportTests
         }
 
         await using (var engine = new FakeEngine())
-        await using (var t = new NtpodsDaemonTransport(FakeEngine.Options(engine, sha: new string('0', 64))))
+        await using (var t = new ClaspEngineTransport(FakeEngine.Options(engine, sha: new string('0', 64))))
         {
             await t.StartAsync();
             Assert.Contains("SHA-256 does not match", t.UnavailableReason);
@@ -145,7 +145,7 @@ public class NtpodsDaemonTransportTests
             PipeName = "Clasp.Engine.Test.absent." + Guid.NewGuid().ToString("N"),
             ConnectTimeout = TimeSpan.FromMilliseconds(200),
         };
-        await using var t = new NtpodsDaemonTransport(options);
+        await using var t = new ClaspEngineTransport(options);
         await t.StartAsync();
         Assert.Contains("not running", t.UnavailableReason);
         Assert.Null(t.Current);
@@ -157,7 +157,7 @@ public class NtpodsDaemonTransportTests
     public async Task Invalid_options_are_refused_before_any_connection()
     {
         var options = new ClaspEngineOptions("clasp-engine.exe", null, EngineFixtures.DeviceId, EngineSessionMode.Observe);
-        await using var t = new NtpodsDaemonTransport(options);
+        await using var t = new ClaspEngineTransport(options);
         await t.StartAsync();
         Assert.Contains("--engine-path", t.UnavailableReason);
     }
@@ -243,8 +243,8 @@ public class NtpodsDaemonTransportTests
 
         var result = await t.SendAsync(new SetListeningModeCommand(Guid.NewGuid(), ListeningMode.Transparency));
         Assert.Equal(CommandOutcome.Unsupported, result.Outcome);
-        Assert.Equal(NtpodsDaemonTransport.ObserveReadOnlyReason, result.Detail);
-        Assert.Equal(NtpodsDaemonTransport.ObserveReadOnlyReason, t.ReadOnlyReason);
+        Assert.Equal(ClaspEngineTransport.ObserveReadOnlyReason, result.Detail);
+        Assert.Equal(ClaspEngineTransport.ObserveReadOnlyReason, t.ReadOnlyReason);
         Assert.DoesNotContain(engine.Received, m => (string?)m["type"] == "set_listening_mode");
     }
 
@@ -300,7 +300,7 @@ public class NtpodsDaemonTransportTests
 
     // ---- Observations -----------------------------------------------------------------------------
 
-    private static async Task<(FakeEngine, NtpodsDaemonTransport)> OpenSessionAsync()
+    private static async Task<(FakeEngine, ClaspEngineTransport)> OpenSessionAsync()
     {
         var (engine, t) = await StartedAsync();
         await Connect(t);
@@ -419,7 +419,7 @@ public class NtpodsDaemonTransportTests
         var engine = new FakeEngine();
         engine.AcceptSessions();
         await using var _ = engine;
-        await using var t = new NtpodsDaemonTransport(FakeEngine.Options(engine));
+        await using var t = new ClaspEngineTransport(FakeEngine.Options(engine));
         var sequences = new List<long>();
         t.StateChanged += (_, s) => { lock (sequences) sequences.Add(s.Sequence); };
         await t.StartAsync();
@@ -691,7 +691,7 @@ public class NtpodsDaemonTransportTests
 
         // The fake engine has one instance and it is serving the first client.
         var options = FakeEngine.Options(engine) with { ConnectTimeout = TimeSpan.FromMilliseconds(300) };
-        await using var second = new NtpodsDaemonTransport(options);
+        await using var second = new ClaspEngineTransport(options);
         await second.StartAsync();
         Assert.Equal("The Clasp engine is unavailable or busy with another Clasp window. Close the other window and try again.", second.UnavailableReason);
     }
@@ -708,7 +708,7 @@ public class NtpodsDaemonTransportTests
         engine.OnHello = _ => Task.CompletedTask; // never acknowledges
         var options = FakeEngine.Options(engine) with { };
         options = options with { HandshakeTimeout = TimeSpan.FromMilliseconds(300) };
-        await using var t = new NtpodsDaemonTransport(options);
+        await using var t = new ClaspEngineTransport(options);
         await t.StartAsync().WaitAsync(Prompt);
         Assert.Contains("did not answer the handshake", t.UnavailableReason);
     }

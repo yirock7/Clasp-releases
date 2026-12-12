@@ -52,7 +52,7 @@ try {
     Assert-Condition -Condition (-not (Test-Path -LiteralPath $plannedOutput)) -Message 'PlanOnly unexpectedly created its output path.'
 
     $source = Assert-SourcePackage -PackageDirectory $SourcePackageDirectory -BuildManifestPath $SourceBuildManifestPath
-    Assert-Condition -Condition ($source.package_file_sha256['NTPodsAAP.sys'] -eq '48287DB2424B299EDEE438C1FBD55AD8EE06208CC4A7D98B21E415AB26AC0A42') -Message 'Pinned source SYS hash changed.'
+    Assert-Condition -Condition ($source.package_file_sha256['ClaspAAP.sys'] -eq '48287DB2424B299EDEE438C1FBD55AD8EE06208CC4A7D98B21E415AB26AC0A42') -Message 'Pinned source SYS hash changed.'
 
     $wdkVersion = [string](Get-ObjectProperty $source.build_manifest 'wdk_version')
     $sdkVersion = [string](Get-ObjectProperty $source.build_manifest 'sdk_version')
@@ -65,13 +65,13 @@ try {
     Assert-Condition -Condition ($dependencyEvidence.tools.inf2cat.embedded_authenticode_digest -eq 'PASS') -Message 'Inf2Cat embedded signature digest did not verify.'
     Assert-Condition -Condition ($dependencyEvidence.tools.signtool.embedded_authenticode_digest -eq 'PASS') -Message 'SignTool embedded signature digest did not verify.'
 
-    $catalogPath = Join-Path $SourcePackageDirectory 'ntpodsaap.cat'
-    $sourceSysPath = Join-Path $SourcePackageDirectory 'NTPodsAAP.sys'
-    $sourceInfPath = Join-Path $SourcePackageDirectory 'NTPodsAAP.inf'
-    Assert-Condition -Condition ((Test-CatalogMember -CatalogPath $catalogPath -MemberPath $sourceSysPath).status -eq 'PASS') -Message 'The source catalog did not validate NTPodsAAP.sys.'
-    Assert-Condition -Condition ((Test-CatalogMember -CatalogPath $catalogPath -MemberPath $sourceInfPath).status -eq 'PASS') -Message 'The source catalog did not validate NTPodsAAP.inf.'
+    $catalogPath = Join-Path $SourcePackageDirectory 'claspaap.cat'
+    $sourceSysPath = Join-Path $SourcePackageDirectory 'ClaspAAP.sys'
+    $sourceInfPath = Join-Path $SourcePackageDirectory 'ClaspAAP.inf'
+    Assert-Condition -Condition ((Test-CatalogMember -CatalogPath $catalogPath -MemberPath $sourceSysPath).status -eq 'PASS') -Message 'The source catalog did not validate ClaspAAP.sys.'
+    Assert-Condition -Condition ((Test-CatalogMember -CatalogPath $catalogPath -MemberPath $sourceInfPath).status -eq 'PASS') -Message 'The source catalog did not validate ClaspAAP.inf.'
 
-    $tamperedSys = Join-Path $testRoot 'NTPodsAAP-tampered.sys'
+    $tamperedSys = Join-Path $testRoot 'ClaspAAP-tampered.sys'
     Copy-Item -LiteralPath $sourceSysPath -Destination $tamperedSys
     $tamperedSysBytes = [IO.File]::ReadAllBytes($tamperedSys)
     $tamperedSysBytes[4096] = [byte]($tamperedSysBytes[4096] -bxor 1)
@@ -101,13 +101,13 @@ try {
         $sysSigner = Test-AuthenticodeSigner -Path $SignedTestSysPath -ExpectedThumbprint $SignerThumbprint -Purpose 'Embedded SYS'
         $catSigner = Test-AuthenticodeSigner -Path $SignedTestCatalogPath -ExpectedThumbprint $SignerThumbprint -Purpose 'Catalog'
         $catCms = Test-CatalogCmsSignature -CatalogPath $SignedTestCatalogPath -ExpectedThumbprint $SignerThumbprint
-        $signedFixtureInfPath = Join-Path (Split-Path -Parent $SignedTestSysPath) 'NTPodsAAP.inf'
+        $signedFixtureInfPath = Join-Path (Split-Path -Parent $SignedTestSysPath) 'ClaspAAP.inf'
         $signedFixtureSysMembership = Test-CatalogMember -CatalogPath $SignedTestCatalogPath -MemberPath $SignedTestSysPath
         $signedFixtureInfMembership = Test-CatalogMember -CatalogPath $SignedTestCatalogPath -MemberPath $signedFixtureInfPath
         Assert-Condition -Condition ($sysSigner.native_trust_status -eq '800B0109' -and $sysSigner.embedded_authenticode_digest -eq 'PASS' -and $sysSigner.embedded_cms_signature -eq 'PASS') -Message 'Self-signed SYS did not produce the exact expected untrusted-root plus independent digest/CMS evidence.'
         Assert-Condition -Condition ($catSigner.native_trust_status -eq '800B0109' -and $catCms.status -eq 'PASS' -and $signedFixtureSysMembership.status -eq 'PASS' -and $signedFixtureInfMembership.status -eq 'PASS') -Message 'Self-signed CAT did not produce the exact expected untrusted-root, CMS, and INF/SYS member evidence.'
 
-        $tamperedCmsSys = Join-Path $testRoot 'NTPodsAAP-cms-tampered.sys'
+        $tamperedCmsSys = Join-Path $testRoot 'ClaspAAP-cms-tampered.sys'
         Copy-Item -LiteralPath $SignedTestSysPath -Destination $tamperedCmsSys
         $cmsSysBytes = [IO.File]::ReadAllBytes($tamperedCmsSys)
         $ntOffset = [BitConverter]::ToInt32($cmsSysBytes, 0x3C)

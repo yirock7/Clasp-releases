@@ -6,7 +6,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-#define _NTPODSAAP_H_
+#define _CLASPAAP_H_
 #define UNREFERENCED_PARAMETER(x) (void)(x)
 #define KdPrint(x) ((void)0)
 typedef int32_t NTSTATUS;

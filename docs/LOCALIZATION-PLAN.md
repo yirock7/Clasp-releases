@@ -227,5 +227,5 @@ to know before phases 2 to 4.
       text, ear/stem decision reasons, `LastDecision` text. `AudioOutputViewModel` `LastActionText` still shows the English
       audio role name (`Multimedia`, `Console`) via `"{Role}: {Detail}"`; localize it in phase 4 if it matters.
     - `"Clasp"` brand text, the `© 2026 …` licence line and URL link texts in Settings stay literal; the per-app rule placeholder
-      `spotify.exe=airpods` is a resource whose comment says not to translate it.
+      `player.exe=airpods` is a resource whose comment says not to translate it.
 

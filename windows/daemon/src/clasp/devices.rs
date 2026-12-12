@@ -6,7 +6,7 @@
 //! - `BluetoothFindFirstDevice` with authenticated/remembered/connected = 1,
 //!   unknown = 0 and `fIssueInquiry` = 0 lists paired devices from the cache;
 //! - `SetupDiGetClassDevsW` + `SetupDiEnumDeviceInterfaces` list every present
-//!   NTPodsAAP driver interface path (paths only; no `CreateFile`).
+//!   ClaspAAP driver interface path (paths only; no `CreateFile`).
 
 use std::io;
 use std::mem::{size_of, zeroed};
@@ -30,8 +30,8 @@ use windows_sys::Win32::System::Registry::{
 use super::identity::{DeviceSource, Inventory, PairedDevice};
 use super::util::{from_wide, wide, win_join};
 
-/// NTPodsAAP device interface class (matches `windows/drivers/aap/NTPodsAAP.h`).
-pub const GUID_DEVINTERFACE_NTPODSAAP: GUID = GUID {
+/// ClaspAAP device interface class (matches `windows/drivers/aap/ClaspAAP.h`).
+pub const GUID_DEVINTERFACE_CLASPAAP: GUID = GUID {
     data1: 0xC0FF_EE00,
     data2: 0x1337,
     data3: 0x4A5B,
@@ -165,12 +165,12 @@ fn aap_service_addresses() -> Vec<u64> {
     addrs
 }
 
-/// Every present NTPodsAAP interface path. Paths only: no handle is opened.
+/// Every present ClaspAAP interface path. Paths only: no handle is opened.
 fn driver_interface_paths() -> io::Result<Vec<String>> {
     let mut out = Vec::new();
     unsafe {
         let devinfo = SetupDiGetClassDevsW(
-            &GUID_DEVINTERFACE_NTPODSAAP,
+            &GUID_DEVINTERFACE_CLASPAAP,
             ptr::null(),
             ptr::null_mut(),
             DIGCF_PRESENT | DIGCF_DEVICEINTERFACE,
@@ -185,7 +185,7 @@ fn driver_interface_paths() -> io::Result<Vec<String>> {
             if SetupDiEnumDeviceInterfaces(
                 devinfo,
                 ptr::null(),
-                &GUID_DEVINTERFACE_NTPODSAAP,
+                &GUID_DEVINTERFACE_CLASPAAP,
                 index,
                 &mut ifdata,
             ) == 0

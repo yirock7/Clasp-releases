@@ -1,24 +1,25 @@
 # Third-party notices
 
-Clasp stands on other people's work. This page lists what it uses, where it came from, and under which licence. Clasp itself is under the [GNU General Public License v3.0](LICENSE).
+Clasp is distributed under the [GNU General Public License v3.0](LICENSE). This page separates research references and source credits from the libraries included in the Windows installer.
 
 If I have got something wrong here, please [open an issue](https://github.com/yirock7/Clasp-releases/issues/new/choose) and I will fix it.
 
-## Projects Clasp is built on
+## Research and reference material
 
-### LibrePods
+- [LibrePods](https://github.com/kavishdevar/librepods), Kavish Devar and contributors. Clasp’s Bluetooth decoder and model catalogue use the frame layout and model identifiers documented in `linux/ble/blemanager.cpp` at revision `4589176f7b7943a6091d5c6907c74f441bcf7780` (GPL-3.0). Other references include issue #617, PR #655 and a heart-rate frame shared by the maintainer on 2026-08-13.
+- The [archived protocol notes](docs/README.md#research-archive) include four reference documents from that project. Copyright (C) 2025 LibrePods contributors. The original licence notices remain in the documents.
+- [CAPod](https://github.com/d4rken-org/capod) and [MagicPodsCore](https://github.com/steam3d/MagicPodsCore), both GPL-3.0. These projects informed the model identifiers, wear rules and battery layouts. The model layout and display tests use reference bytes from their test suites alongside synthetic frames.
+- The [EarTrumpet](https://github.com/File-New-Project/EarTrumpet) project documented the Windows audio routing interface. The experimental driver also references Microsoft’s `bthecho` sample and [BthPS3](https://github.com/nefarius/BthPS3) for architecture.
 
-Clasp is built on the research of [LibrePods](https://github.com/kavishdevar/librepods) by Kavish Devar and contributors, who documented how AirPods talk over Bluetooth. The protocol notes in [`docs/`](docs/README.md) (`AAP Definitions.md`, `opcodes.md`, `control_commands.md`, `device-info.md`) come from that project.
-Licence: GPL-3.0. Copyright (C) 2025 LibrePods contributors. `docs/AAP Definitions.md` was copied from LibrePods when it carried AGPL-3.0 text, and it keeps that licence text. The AGPL-3.0 permits combining with GPL-3.0 work, and Clasp as a whole is distributed under GPL-3.0.
+## Source credits
 
-### CAPod and MagicPodsCore
+[NTPods](https://github.com/arctumn/ntpods) · Copyright arctumn and NTPods contributors · GPL-3.0
 
-I used two other open-source projects as references for facts about devices: [CAPod](https://github.com/d4rken-org/capod) and [MagicPodsCore](https://github.com/steam3d/MagicPodsCore). From them I took model identifiers and battery layouts (which Bluetooth model number is which device, and where the left, right and case values sit in a broadcast), written into Clasp's own model catalog. Both are GPL-3.0 projects: [CAPod](https://github.com/d4rken-org/capod) is GPL-3.0 and [MagicPodsCore](https://github.com/steam3d/MagicPodsCore) is GPL-3.0. Facts such as a model number are not copyrightable, and I have not copied their source code, but they deserve the credit.
+The following files retain material from that project. Clasp uses its own names for the transport and driver.
 
-## Code from NTPods
-
-[NTPods](https://github.com/arctumn/ntpods): copyright arctumn and NTPods contributors. Code from it is in `windows/hub/src/AppleDeviceHub.Core/Interop/Upstream/NtpodsMessages.cs`, `windows/daemon/src/aap.rs` and `windows/drivers/aap`.
-Licence: GPL-3.0.
+- [Legacy message definitions](windows/hub/src/AppleDeviceHub.Core/Interop/Legacy/LegacyMessages.cs) from `windows/winui/NTPods.WinUI/Ipc/Messages.cs`, adapted for snapshot compatibility tests.
+- [Reference packets and parsers](windows/daemon/src/aap.rs) used only by Rust tests.
+- [Experimental Windows driver](windows/drivers/aap/), modified for Clasp. The standard installer excludes the driver and the Rust engine.
 
 ## Tools used to build Clasp
 

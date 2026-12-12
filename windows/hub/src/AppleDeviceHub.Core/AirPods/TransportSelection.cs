@@ -6,8 +6,7 @@ public enum TransportKind
 {
     Demo = 0,
 
-    /// <summary>The legacy upstream NTPods daemon (removed from this repository). Not supported: use <see cref="Hardware"/>.</summary>
-    NtpodsDaemon = 1,
+    // Value 1 was reserved for a retired transport.
 
     /// <summary>The restricted clasp-engine over its versioned, identity-checked pipe.</summary>
     Hardware = 2,
@@ -74,10 +73,6 @@ public static class TransportSelection
         if (transport is null || transport.Equals("ble", StringComparison.OrdinalIgnoreCase))
             return new TransportChoice(TransportKind.Broadcast, true,
                 "Bluetooth LE broadcast observation: read-only, approximate, identity unconfirmed; listening starts automatically while Nearby detection is on, and can be turned off in Settings.");
-
-        if (transport.Equals("ntpods", StringComparison.OrdinalIgnoreCase))
-            return new TransportChoice(TransportKind.NtpodsDaemon, false,
-                "The upstream NTPods daemon is not supported. Use --transport=hardware with the Clasp engine.");
 
         if (!transport.Equals("hardware", StringComparison.OrdinalIgnoreCase))
             return new TransportChoice(TransportKind.Hardware, false,

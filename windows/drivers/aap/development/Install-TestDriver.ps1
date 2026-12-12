@@ -60,7 +60,7 @@ $script:ExpectedCompatibleId = 'BTHENUM\{74EC2172-0BAD-4D01-8F77-997B2BE0722A}_G
 $script:ExpectedHardwareGuid = '{74EC2172-0BAD-4D01-8F77-997B2BE0722A}'
 $script:ExpectedBluetoothAddress = $BluetoothAddress.ToUpperInvariant()
 $script:OtherAapAddress = $OtherAapAddress.ToUpperInvariant()
-$script:ServiceName = 'NTPodsAAP'
+$script:ServiceName = 'ClaspAAP'
 
 . (Join-Path $PSScriptRoot 'DriverStaging.ps1')
 
@@ -111,12 +111,12 @@ function Read-TestPackageManifest([string]$Path, [string]$ExpectedHash, [switch]
     $hashes = [ordered]@{}
     foreach ($entry in $hashEntries) {
         $name = [IO.Path]::GetFileName([string]$entry.name)
-        if ($name -cne [string]$entry.name -or $name -notin @('NTPodsAAP.inf','NTPodsAAP.sys','NTPodsAAP.cat','NTPodsAAP.pdb')) { throw "Unexpected package artifact name: $($entry.name)" }
+        if ($name -cne [string]$entry.name -or $name -notin @('ClaspAAP.inf','ClaspAAP.sys','ClaspAAP.cat','ClaspAAP.pdb')) { throw "Unexpected package artifact name: $($entry.name)" }
         if ($entry.value -notmatch '^[A-Fa-f0-9]{64}$') { throw "Invalid SHA-256 in manifest for $name." }
         if ($hashes.Contains($name)) { throw "Duplicate artifact entry: $name" }
         $hashes[$name] = $entry.value.ToUpperInvariant()
     }
-    foreach ($required in @('NTPodsAAP.inf','NTPodsAAP.sys','NTPodsAAP.cat')) { if (-not $hashes.Contains($required)) { throw "Manifest does not hash $required." } }
+    foreach ($required in @('ClaspAAP.inf','ClaspAAP.sys','ClaspAAP.cat')) { if (-not $hashes.Contains($required)) { throw "Manifest does not hash $required." } }
     $actualFiles = @(Get-ChildItem -LiteralPath $packageDir -File | ForEach-Object { $_.Name } | Sort-Object)
     $manifestFiles = @($hashes.Keys | Sort-Object)
     if (($actualFiles -join "`n") -cne ($manifestFiles -join "`n")) {
@@ -149,15 +149,15 @@ function Read-TestPackageManifest([string]$Path, [string]$ExpectedHash, [switch]
     if (($cert.SerialNumber -replace '\s','').ToUpperInvariant() -ne ([string]$manifest.certificate.serial_number -replace '\s','').ToUpperInvariant()) { throw 'Certificate serial number does not match the manifest.' }
 
     $signatureResults = [ordered]@{}
-    foreach ($fileName in @('NTPodsAAP.sys','NTPodsAAP.cat')) {
+    foreach ($fileName in @('ClaspAAP.sys','ClaspAAP.cat')) {
         $signature = Get-AuthenticodeSignature -LiteralPath (Join-Path $packageDir $fileName)
         $sigThumb = if ($signature.SignerCertificate) { $signature.SignerCertificate.Thumbprint.ToUpperInvariant() } else { $null }
         if ($sigThumb -ne $thumbprint) { throw "Embedded signer identity for $fileName does not match the manifest certificate." }
         if ($signature.Status -ne 'Valid' -and (-not $AllowUntrustedSignature -or [string]$signature.Status -cne 'UnknownError')) { throw "Authenticode verification failed for $fileName (status $($signature.Status))." }
         $signatureResults[$fileName] = [ordered]@{ status = [string]$signature.Status; thumbprint = $sigThumb; trust_chain = if ($signature.Status -eq 'Valid') { 'TRUSTED' } else { 'UNTRUSTED_TEST_CERTIFICATE' } }
     }
-    $infText = Convert-BytesToText $fileBytes['NTPodsAAP.inf']
-    if ($infText -notmatch '(?im)^\s*AddService\s*=\s*NTPodsAAP\s*,\s*%SPSVCINST_ASSOCSERVICE%\s*,\s*NTPodsAAP_Service_Inst\s*$' -or $infText -notmatch '(?im)^\s*\[\s*NTPodsAAP_Service_Inst\s*\]\s*$' -or $infText -notmatch '(?im)^\s*%DeviceDesc%\s*=\s*NTPodsAAP_Inst\s*,\s*BTHENUM\\\{74ec2172-0bad-4d01-8f77-997b2be0722a\}\s*$') { throw 'INF does not declare the expected AAP service and hardware ID.' }
+    $infText = Convert-BytesToText $fileBytes['ClaspAAP.inf']
+    if ($infText -notmatch '(?im)^\s*AddService\s*=\s*ClaspAAP\s*,\s*%SPSVCINST_ASSOCSERVICE%\s*,\s*ClaspAAP_Service_Inst\s*$' -or $infText -notmatch '(?im)^\s*\[\s*ClaspAAP_Service_Inst\s*\]\s*$' -or $infText -notmatch '(?im)^\s*%DeviceDesc%\s*=\s*ClaspAAP_Inst\s*,\s*BTHENUM\\\{74ec2172-0bad-4d01-8f77-997b2be0722a\}\s*$') { throw 'INF does not declare the expected AAP service and hardware ID.' }
     return [ordered]@{ path = $manifestFull; root = $root; sha256 = $manifestHash; package_directory = $packageDir; artifact_sha256 = $hashes; source_manifest = $sourceManifest; certificate = $cert; certificate_path = $certPath; certificate_sha256 = Get-BytesSha256 $certBytes; file_bytes = $fileBytes; thumbprint = $thumbprint; signature_results = $signatureResults; target = $manifest.target }
 }
 
@@ -352,22 +352,22 @@ function Get-DriverStoreInventory {
 }
 
 function Find-ExactPackageInStore([object]$Inventory, [object]$Package, [string]$EvidenceBasePath) {
-    $candidates = @($Inventory.packages | Where-Object { [string]$_.original_name -ieq 'NTPodsAAP.inf' -and [string]$_.provider_name -ieq 'NTPods' })
+    $candidates = @($Inventory.packages | Where-Object { [string]$_.original_name -ieq 'ClaspAAP.inf' -and [string]$_.provider_name -ieq 'Clasp' })
     $matches = New-Object System.Collections.Generic.List[object]
     foreach ($candidate in $candidates) {
         $destination = $EvidenceBasePath + '.' + [string]$candidate.published_inf
         $exportInfo = Export-DriverPackage ([string]$candidate.published_inf) $destination
-        $exportInf = Get-ChildItem -LiteralPath $destination -Filter 'NTPodsAAP.inf' -File -Recurse | Select-Object -First 1
+        $exportInf = Get-ChildItem -LiteralPath $destination -Filter 'ClaspAAP.inf' -File -Recurse | Select-Object -First 1
         if ($null -eq $exportInf) { continue }
         $exportDirectory = $exportInf.Directory.FullName
         $hashesMatch = $true
-        foreach ($name in @('NTPodsAAP.inf','NTPodsAAP.sys','NTPodsAAP.cat')) {
+        foreach ($name in @('ClaspAAP.inf','ClaspAAP.sys','ClaspAAP.cat')) {
             $path = Join-Path $exportDirectory $name
             if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Sha256 $path) -ne $Package.artifact_sha256[$name]) { $hashesMatch = $false; break }
         }
         if (-not $hashesMatch) { continue }
-        $sysSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path $exportDirectory 'NTPodsAAP.sys')
-        $catSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path $exportDirectory 'NTPodsAAP.cat')
+        $sysSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path $exportDirectory 'ClaspAAP.sys')
+        $catSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path $exportDirectory 'ClaspAAP.cat')
         if ($sysSignature.Status -eq 'Valid' -and $catSignature.Status -eq 'Valid' -and $sysSignature.SignerCertificate.Thumbprint.ToUpperInvariant() -eq $Package.thumbprint -and $catSignature.SignerCertificate.Thumbprint.ToUpperInvariant() -eq $Package.thumbprint) {
             $matches.Add([ordered]@{ published_inf = [string]$candidate.published_inf; export = $exportInfo; export_package_directory = $exportDirectory })
         }
@@ -376,10 +376,10 @@ function Find-ExactPackageInStore([object]$Inventory, [object]$Package, [string]
 }
 
 function Assert-ExportMatchesManifest([string]$ExportDirectory, [object]$Package) {
-    $exportInf = Get-ChildItem -LiteralPath $ExportDirectory -Filter 'NTPodsAAP.inf' -File -Recurse | Select-Object -First 1
-    if ($null -eq $exportInf) { throw 'Exported OEM package lacks NTPodsAAP.inf.' }
+    $exportInf = Get-ChildItem -LiteralPath $ExportDirectory -Filter 'ClaspAAP.inf' -File -Recurse | Select-Object -First 1
+    if ($null -eq $exportInf) { throw 'Exported OEM package lacks ClaspAAP.inf.' }
     $exportDir = $exportInf.Directory.FullName
-    foreach ($name in @('NTPodsAAP.inf','NTPodsAAP.sys','NTPodsAAP.cat')) {
+    foreach ($name in @('ClaspAAP.inf','ClaspAAP.sys','ClaspAAP.cat')) {
         $path = Join-Path $exportDir $name
         if (-not (Test-Path -LiteralPath $path -PathType Leaf) -or (Get-Sha256 $path) -ne $Package.artifact_sha256[$name]) { throw "Exported OEM package does not match the manifest: $name" }
     }
@@ -418,7 +418,7 @@ function New-PackageSnapshot([object]$Package) {
 }
 
 function Assert-SnapshotSignatures([object]$Snapshot, [object]$Package) {
-    foreach ($fileName in @('NTPodsAAP.sys','NTPodsAAP.cat')) {
+    foreach ($fileName in @('ClaspAAP.sys','ClaspAAP.cat')) {
         $signature = Get-AuthenticodeSignature -LiteralPath (Join-Path $Snapshot.directory $fileName)
         $sigThumb = if ($signature.SignerCertificate) { $signature.SignerCertificate.Thumbprint.ToUpperInvariant() } else { $null }
         if ($sigThumb -ne $Package.thumbprint -or $signature.Status -ne 'Valid') { throw "Snapshot signature for $fileName is not a valid signature by the exact manifest test signer (status $($signature.Status))." }
@@ -465,7 +465,7 @@ function Get-ManualBindingInstructions([string]$InfPath) {
         'Before changing it, open Properties > Details > Device instance path and confirm the full instance ID shown in this receipt; the Bluetooth address must be ' + $script:ExpectedBluetoothAddress + '.',
         'Do not select a nearby AAP Client node (a different Bluetooth address), and do not remove a Bluetooth device or pairing.',
         'Choose Update driver > Browse my computer > Let me pick > Have Disk, then select this exact INF (the staging snapshot used for pnputil was already removed): ' + $InfPath,
-        'Confirm the displayed provider is NTPods and the device is NTPods AAP (AirPods). Leave the package staged if the dialog proposes another node.',
+        'Confirm the displayed provider is Clasp and the device is Clasp AAP (AirPods). Leave the package staged if the dialog proposes another node.',
         'After Device Manager finishes, run Install-TestDriver.ps1 -Action FinalizeManualBinding with this stage receipt, its printed SHA-256 as -ExpectedReceiptHash, and the trust receipt. The script verifies the exact node/package before setting its owner ACL.',
         'After ACL finalization, restart only this selected node in Device Manager (disable then enable it) or reboot Windows before testing the normal-user application. The script does not restart the device or open a driver handle.'
     )
@@ -495,7 +495,7 @@ if ($Action -eq 'Plan') {
         target = [ordered]@{ instance_id = $TargetInstanceId; bluetooth_address = $script:ExpectedBluetoothAddress; binding_state = $device.binding_state; current_inf = $device.driver_inf_path; owner_sid = $owner }
         signer = [ordered]@{ thumbprint = $package.thumbprint; embedded_signatures = $package.signature_results }
         host_security = [ordered]@{ secure_boot = $hostState.secure_boot; hvci_vbs = $hostState.hvci_vbs; bitlocker = $hostState.bitlocker; boot_integrity = $hostState.boot_integrity; selected_device_security = $securityRead }
-        manual_binding_required = $true; planned_stage_command = 'pnputil.exe /add-driver <manifest NTPodsAAP.inf> (no /install switch)'
+        manual_binding_required = $true; planned_stage_command = 'pnputil.exe /add-driver <manifest ClaspAAP.inf> (no /install switch)'
         next_actions = @('After the owner verifies host configuration, trust only this signer with Set-TestDriverTrust.ps1.', 'Stage with -Action StagePackage -Apply and pass the resulting trust receipt.', 'Use Device Manager Have Disk on the exact instance path above.', 'Finalize with -Action FinalizeManualBinding -Apply to set and verify the selected-owner ACL.', 'Restart only this selected node or reboot Windows, then use -Action ConfirmDeviceRestart to emit a BOUND receipt. Normal-user access remains unverified until the observation test.')
     }
     $plan | ConvertTo-Json -Depth 12 | Write-Output
@@ -510,7 +510,7 @@ if ($Action -eq 'StagePackage') {
     $receiptTarget = Resolve-ReceiptLocation $ReceiptPath '-ReceiptPath'
     if (Test-Path -LiteralPath $receiptTarget) { throw 'Receipt path already exists; choose a new path.' }
     # Source INF path is only for the manual Device Manager step; pnputil is given the SNAPSHOT INF below.
-    $infPath = Join-Path $package.package_directory 'NTPodsAAP.inf'
+    $infPath = Join-Path $package.package_directory 'ClaspAAP.inf'
     $receipt = New-PackageReceiptBase $package $hostState $device $owner 'StagePackage'
     $receipt.trust = [ordered]@{ thumbprint = $package.thumbprint; local_machine_root = $true; local_machine_trusted_publisher = $true; trust_receipt_path = $trustInfo.path; trust_receipt_sha256 = $trustInfo.sha256 }
     $receipt.manual_binding = [ordered]@{ required = $true; instructions = Get-ManualBindingInstructions $infPath }
@@ -556,7 +556,7 @@ if ($Action -eq 'StagePackage') {
             # the copies, and reverify immediately before pnputil. pnputil only ever sees the snapshot INF.
             $snapshot = New-PackageSnapshot $package
             Assert-SnapshotSignatures $snapshot $package
-            $snapshotInf = Join-Path $snapshot.directory 'NTPodsAAP.inf'
+            $snapshotInf = Join-Path $snapshot.directory 'ClaspAAP.inf'
             $receipt.stage.snapshot_directory = $snapshot.directory
             $receipt.stage.snapshot_sha256 = $snapshot.files
             Assert-SnapshotIntact $snapshot 'pnputil /add-driver'
@@ -639,13 +639,13 @@ if ($Action -eq 'FinalizeManualBinding') {
     if ([string]$stageReceipt.trust.trust_receipt_path -cne $trustInfo.path -or [string]$stageReceipt.trust.trust_receipt_sha256 -cne $trustInfo.sha256) { throw 'Finalization trust receipt differs from the one recorded during exact package staging.' }
     if ($device.binding_state -cne 'BOUND' -or [string]$device.service.value -cne $script:ServiceName -or [string]$device.driver_inf_path.value -notmatch '^oem\d+\.inf$') { throw 'Manual binding is not verified on the exact AAP Server devnode.' }
     $signedDetails = $device.signed_driver_package.details
-    if ($null -eq $signedDetails -or [string]$signedDetails.InfName -ine [string]$device.driver_inf_path.value -or [string]$signedDetails.DriverProviderName -cne 'NTPods' -or [string]$signedDetails.IsSigned -ine 'True') { throw 'PnP signed-driver metadata does not prove the exact staged NTPods package.' }
+    if ($null -eq $signedDetails -or [string]$signedDetails.InfName -ine [string]$device.driver_inf_path.value -or [string]$signedDetails.DriverProviderName -cne 'Clasp' -or [string]$signedDetails.IsSigned -ine 'True') { throw 'PnP signed-driver metadata does not prove the exact staged Clasp package.' }
     $publishedInf = [string]$device.driver_inf_path.value
     $exportPath = [IO.Path]::GetTempPath() + 'AppleDeviceHub-AAP-' + [Guid]::NewGuid().ToString('N')
     $exportInfo = Export-DriverPackage $publishedInf $exportPath
     $exportPackageDirectory = Assert-ExportMatchesManifest $exportPath $package
-    $exportSysSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path $exportPackageDirectory 'NTPodsAAP.sys')
-    $exportCatSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path $exportPackageDirectory 'NTPodsAAP.cat')
+    $exportSysSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path $exportPackageDirectory 'ClaspAAP.sys')
+    $exportCatSignature = Get-AuthenticodeSignature -LiteralPath (Join-Path $exportPackageDirectory 'ClaspAAP.cat')
     if ($exportSysSignature.Status -ne 'Valid' -or $exportSysSignature.SignerCertificate.Thumbprint.ToUpperInvariant() -ne $package.thumbprint -or $exportCatSignature.Status -ne 'Valid' -or $exportCatSignature.SignerCertificate.Thumbprint.ToUpperInvariant() -ne $package.thumbprint) { throw 'Exported installed package signatures do not match the exact test signer.' }
 
     $receiptTarget = Resolve-ReceiptLocation $ReceiptPath '-ReceiptPath'
@@ -713,7 +713,7 @@ if ($Action -eq 'ConfirmDeviceRestart') {
     if ([string]$source.trust.trust_receipt_path -cne $trustInfo.path -or [string]$source.trust.trust_receipt_sha256 -cne $trustInfo.sha256) { throw 'Trust receipt differs from the one recorded during package staging/finalization.' }
     if ($device.binding_state -cne 'BOUND' -or [string]$device.driver_inf_path.value -ine [string]$source.package.published_inf -or [string]$device.service.value -cne $script:ServiceName) { throw 'Current selected-node binding no longer matches the finalization receipt.' }
     $signedDetails = $device.signed_driver_package.details
-    if ($null -eq $signedDetails -or [string]$signedDetails.InfName -ine [string]$source.package.published_inf -or [string]$signedDetails.DriverProviderName -cne 'NTPods' -or [string]$signedDetails.IsSigned -ine 'True') { throw 'Current PnP signed-driver metadata no longer matches the verified NTPods package.' }
+    if ($null -eq $signedDetails -or [string]$signedDetails.InfName -ine [string]$source.package.published_inf -or [string]$signedDetails.DriverProviderName -cne 'Clasp' -or [string]$signedDetails.IsSigned -ine 'True') { throw 'Current PnP signed-driver metadata no longer matches the verified Clasp package.' }
     $api = Get-PnpApiType
     $currentSddl = $api::GetSecuritySddl($TargetInstanceId)
     if ($currentSddl -cne [string]$source.after.device_security.sddl -or (Get-SddlSha256 $currentSddl) -cne [string]$source.after.device_security.sha256) { throw 'Current selected-node security property differs from the finalized owner ACL.' }

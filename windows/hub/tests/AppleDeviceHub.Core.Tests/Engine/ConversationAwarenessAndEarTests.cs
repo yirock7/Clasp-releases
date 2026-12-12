@@ -92,7 +92,7 @@ public class ConversationAwarenessAndEarTests
 
     // ---- Transport: observation mapping -----------------------------------------------------
 
-    private static async Task<(FakeEngine, NtpodsDaemonTransport)> OpenAsync(
+    private static async Task<(FakeEngine, ClaspEngineTransport)> OpenAsync(
         string ack = "hello_ack_v11", EngineSessionMode mode = EngineSessionMode.Control, Action<FakeEngine>? setup = null,
         TimeSpan? requestTimeout = null)
     {
@@ -101,14 +101,14 @@ public class ConversationAwarenessAndEarTests
         setup?.Invoke(engine);
         var options = FakeEngine.Options(engine, mode);
         if (requestTimeout is { } timeout) options = options with { RequestTimeout = timeout };
-        var transport = new NtpodsDaemonTransport(options);
+        var transport = new ClaspEngineTransport(options);
         await transport.StartAsync();
         Assert.Equal(CommandOutcome.Acknowledged, (await transport.SendAsync(new ConnectCommand(Guid.NewGuid()))).Outcome);
         await TestSupport.WaitUntil(() => transport.Current?.Link.ProtocolSession.Value == true);
         return (engine, transport);
     }
 
-    private static async Task Observe(FakeEngine engine, NtpodsDaemonTransport transport, JsonObject fields, long sessionId = 1)
+    private static async Task Observe(FakeEngine engine, ClaspEngineTransport transport, JsonObject fields, long sessionId = 1)
     {
         await engine.SendAsync(FakeEngine.Observation(sessionId, At, fields));
         await transport.StartAsync(); // pipe barrier, not hardware I/O
@@ -119,7 +119,7 @@ public class ConversationAwarenessAndEarTests
     private static int Writes(FakeEngine engine) => engine.Received.Count(m => (string?)m["type"] == "set_conversation_awareness");
 
     /// <summary>Re-send the open session with the given 1.1 writable_settings (as the engine does when they change).</summary>
-    private static async Task Settings(FakeEngine engine, NtpodsDaemonTransport transport, params string[] settings)
+    private static async Task Settings(FakeEngine engine, ClaspEngineTransport transport, params string[] settings)
     {
         var session = FakeEngine.Session(1, "open", "noise_cancellation", "transparency", "adaptive");
         session["writable_settings"] = new JsonArray(settings.Select(s => (JsonNode?)JsonValue.Create(s)).ToArray());
@@ -145,7 +145,7 @@ public class ConversationAwarenessAndEarTests
 
         var refused = await t.SendAsync(new SetConversationAwarenessCommand(Guid.NewGuid(), false));
         Assert.Equal(CommandOutcome.Unsupported, refused.Outcome);
-        Assert.Equal(NtpodsDaemonTransport.AwarenessWriteUnsupportedReason, refused.Detail);
+        Assert.Equal(ClaspEngineTransport.AwarenessWriteUnsupportedReason, refused.Detail);
         Assert.Equal(0, Writes(engine));
     }
 
@@ -236,7 +236,7 @@ public class ConversationAwarenessAndEarTests
         Assert.False(t.Current!.Supports(DeviceCapabilities.ConversationAwareness)); // no real value yet
         Assert.False(t.Current!.Supports(DeviceCapabilities.EarDetection));          // observe_ear not advertised
         Assert.Equal(EarState.Unknown, t.Current!.Ears);
-        Assert.Equal(NtpodsDaemonTransport.AwarenessWriteUnsupportedReason, t.ConversationAwarenessReadOnlyReason);
+        Assert.Equal(ClaspEngineTransport.AwarenessWriteUnsupportedReason, t.ConversationAwarenessReadOnlyReason);
     }
 
     [Fact]
@@ -268,7 +268,7 @@ public class ConversationAwarenessAndEarTests
 
         var refused = await t.SendAsync(new SetConversationAwarenessCommand(Guid.NewGuid(), true));
         Assert.Equal(CommandOutcome.Rejected, refused.Outcome);
-        Assert.Equal(NtpodsDaemonTransport.AwarenessNotReportedReason, refused.Detail);
+        Assert.Equal(ClaspEngineTransport.AwarenessNotReportedReason, refused.Detail);
         await Observe(engine, t, Ca("unknown"));
         Assert.Equal(CommandOutcome.Rejected, (await t.SendAsync(new SetConversationAwarenessCommand(Guid.NewGuid(), true))).Outcome);
         Assert.Equal(0, Writes(engine));
@@ -284,7 +284,7 @@ public class ConversationAwarenessAndEarTests
         Assert.True(t.Current!.Supports(DeviceCapabilities.ConversationAwareness)); // readable
         var refused = await t.SendAsync(new SetConversationAwarenessCommand(Guid.NewGuid(), true));
         Assert.Equal(CommandOutcome.Unsupported, refused.Outcome);
-        Assert.Equal(NtpodsDaemonTransport.ObserveReadOnlyReason, t.ConversationAwarenessReadOnlyReason);
+        Assert.Equal(ClaspEngineTransport.ObserveReadOnlyReason, t.ConversationAwarenessReadOnlyReason);
         Assert.Equal(0, Writes(engine));
     }
 
@@ -306,7 +306,7 @@ public class ConversationAwarenessAndEarTests
         Assert.False(t.Current!.ConversationAwareness.Value); // still the device's reading
 
         // The device reports CA once: without a readback the write stays outstanding.
-        Assert.Equal(NtpodsDaemonTransport.AwarenessAwaitingConfirmationReason, t.ConversationAwarenessReadOnlyReason);
+        Assert.Equal(ClaspEngineTransport.AwarenessAwaitingConfirmationReason, t.ConversationAwarenessReadOnlyReason);
         Assert.Equal(CommandOutcome.Rejected, (await t.SendAsync(new SetConversationAwarenessCommand(Guid.NewGuid(), false))).Outcome);
         await Observe(engine, t, Ca("off")); // a non-matching reading does not release it
         Assert.Equal(CommandOutcome.Rejected, (await t.SendAsync(new SetConversationAwarenessCommand(Guid.NewGuid(), false))).Outcome);
@@ -350,7 +350,7 @@ public class ConversationAwarenessAndEarTests
         await TestSupport.WaitUntil(() => engine.Received.Any(m => (string?)m["type"] == "set_listening_mode"));
         var refused = await t.SendAsync(new SetConversationAwarenessCommand(Guid.NewGuid(), false));
         Assert.Equal(CommandOutcome.Rejected, refused.Outcome);
-        Assert.Equal(NtpodsDaemonTransport.OtherWriteInFlightReason, refused.Detail);
+        Assert.Equal(ClaspEngineTransport.OtherWriteInFlightReason, refused.Detail);
         Assert.Equal(1, Writes(engine));
         await engine.SendAsync(FakeEngine.Result((string)engine.LastOfType("set_listening_mode")["request_id"]!, "accepted"));
         await modeWrite.WaitAsync(Prompt);
@@ -398,7 +398,7 @@ public class ConversationAwarenessAndEarTests
         await engine.SendAsync(FakeEngine.Result(oldRequest, "accepted"));
         await Observe(engine, t, Ca("on"));
         Assert.True(t.Current!.ConversationAwareness.Value); // the late reading is shown honestly...
-        Assert.Equal(NtpodsDaemonTransport.UncertainAwarenessWriteReason, t.ConversationAwarenessReadOnlyReason); // ...but stays latched
+        Assert.Equal(ClaspEngineTransport.UncertainAwarenessWriteReason, t.ConversationAwarenessReadOnlyReason); // ...but stays latched
         Assert.Equal(CommandOutcome.Rejected, (await t.SendAsync(new SetConversationAwarenessCommand(Guid.NewGuid(), false))).Outcome);
         Assert.Equal(1, Writes(engine));
 
@@ -407,7 +407,7 @@ public class ConversationAwarenessAndEarTests
         engine.AcceptSessions(sessionId: 2);
         Assert.Equal(CommandOutcome.Acknowledged, (await t.SendAsync(new ConnectCommand(Guid.NewGuid()))).Outcome);
         await TestSupport.WaitUntil(() => t.Current?.Link.ProtocolSession.Value == true);
-        Assert.Equal(NtpodsDaemonTransport.AwarenessNotReportedReason, t.ConversationAwarenessReadOnlyReason);
+        Assert.Equal(ClaspEngineTransport.AwarenessNotReportedReason, t.ConversationAwarenessReadOnlyReason);
         await Observe(engine, t, Ca("on"), sessionId: 2);
         Assert.Equal(CommandOutcome.Acknowledged, (await t.SendAsync(new SetConversationAwarenessCommand(Guid.NewGuid(), false))).Outcome);
     }
@@ -426,7 +426,7 @@ public class ConversationAwarenessAndEarTests
         Assert.Equal(CommandOutcome.TimedOut, (await t.SendAsync(new SetListeningModeCommand(Guid.NewGuid(), ListeningMode.Transparency))).Outcome);
         var refused = await t.SendAsync(new SetConversationAwarenessCommand(Guid.NewGuid(), true));
         Assert.Equal(CommandOutcome.Rejected, refused.Outcome);
-        Assert.Equal(NtpodsDaemonTransport.UncertainModeWriteReason, refused.Detail);
+        Assert.Equal(ClaspEngineTransport.UncertainModeWriteReason, refused.Detail);
         Assert.Equal(0, Writes(engine));
     }
 
@@ -478,7 +478,7 @@ public class ConversationAwarenessAndEarTests
         await TestSupport.WaitUntil(() => Writes(engine) == 1);
         cancel.Cancel();
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => first);
-        Assert.Equal(NtpodsDaemonTransport.UncertainAwarenessWriteReason, t.ConversationAwarenessReadOnlyReason);
+        Assert.Equal(ClaspEngineTransport.UncertainAwarenessWriteReason, t.ConversationAwarenessReadOnlyReason);
         Assert.Equal(CommandOutcome.Rejected, (await t.SendAsync(new SetConversationAwarenessCommand(Guid.NewGuid(), true))).Outcome);
         Assert.Equal(1, Writes(engine));
     }
@@ -492,7 +492,7 @@ public class ConversationAwarenessAndEarTests
         await Observe(engine, t, new JsonObject { ["conversation_awareness"] = "off", ["listening_mode"] = "noise_cancellation" });
 
         await Settings(engine, t, "listening_mode");
-        Assert.Equal(NtpodsDaemonTransport.EngineRefusesAwarenessNowReason, t.ConversationAwarenessReadOnlyReason);
+        Assert.Equal(ClaspEngineTransport.EngineRefusesAwarenessNowReason, t.ConversationAwarenessReadOnlyReason);
         Assert.Equal(CommandOutcome.Rejected, (await t.SendAsync(new SetConversationAwarenessCommand(Guid.NewGuid(), true))).Outcome);
         Assert.Equal(0, Writes(engine));
 
@@ -545,7 +545,7 @@ public class ConversationAwarenessAndEarTests
         Assert.False(t.Current!.ConversationAwareness.Value); // observations survive the update
         // ...and even if it re-sends CA as writable, our reservation still holds without a readback.
         await Settings(engine, t, "listening_mode", "conversation_awareness");
-        Assert.Equal(NtpodsDaemonTransport.AwarenessAwaitingConfirmationReason, t.ConversationAwarenessReadOnlyReason);
+        Assert.Equal(ClaspEngineTransport.AwarenessAwaitingConfirmationReason, t.ConversationAwarenessReadOnlyReason);
         Assert.Equal(CommandOutcome.Rejected, (await t.SendAsync(new SetConversationAwarenessCommand(Guid.NewGuid(), false))).Outcome);
 
         // An uncertain listening-mode write stays latched across the same update.
@@ -554,7 +554,7 @@ public class ConversationAwarenessAndEarTests
         Assert.Equal(CommandOutcome.TimedOut,
             (await t.SendAsync(new SetListeningModeCommand(Guid.NewGuid(), ListeningMode.Transparency))).Outcome);
         await Settings(engine, t, "listening_mode", "conversation_awareness");
-        Assert.Equal(NtpodsDaemonTransport.UncertainModeWriteReason, t.ReadOnlyReason);
+        Assert.Equal(ClaspEngineTransport.UncertainModeWriteReason, t.ReadOnlyReason);
         Assert.Empty(t.Current!.Listening.Supported);
         Assert.Equal(CommandOutcome.Rejected,
             (await t.SendAsync(new SetListeningModeCommand(Guid.NewGuid(), ListeningMode.Adaptive))).Outcome);
@@ -589,7 +589,7 @@ public class ConversationAwarenessAndEarTests
         var transport = new ScriptedHardwareTransport
         {
             ReadOnlyReason = null,
-            Capabilities = NtpodsDaemonTransport.HardwareCapabilities | DeviceCapabilities.ConversationAwareness,
+            Capabilities = ClaspEngineTransport.HardwareCapabilities | DeviceCapabilities.ConversationAwareness,
         };
         var vm = new HubViewModel(transport, ScriptedHardwareTransport.Id, Dispatch, time: time);
         return (transport, vm, time);
@@ -629,7 +629,7 @@ public class ConversationAwarenessAndEarTests
         t.Publish(nearby: true, session: true, audio: true, time.GetUtcNow(), awareness: false);
         Assert.False(vm.ConversationAwarenessOn);
         Assert.False(vm.IsConversationAwarenessInputEnabled);
-        Assert.Equal(NtpodsDaemonTransport.UncertainAwarenessWriteReason, vm.ConversationAwarenessCaption);
+        Assert.Equal(ClaspEngineTransport.UncertainAwarenessWriteReason, vm.ConversationAwarenessCaption);
 
         t.Publish(nearby: true, session: false, audio: true, time.GetUtcNow());
         t.Publish(nearby: true, session: true, audio: true, time.GetUtcNow(), awareness: false);
@@ -672,11 +672,11 @@ public class ConversationAwarenessAndEarTests
             sends++;
             return new CommandResult(c.CommandId, CommandOutcome.Acknowledged, DataOrigin.Hardware);
         };
-        t.ConversationAwarenessReadOnlyReason = NtpodsDaemonTransport.AwarenessWriteUnsupportedReason;
+        t.ConversationAwarenessReadOnlyReason = ClaspEngineTransport.AwarenessWriteUnsupportedReason;
         t.Publish(nearby: true, session: true, audio: true, time.GetUtcNow(), awareness: true);
         Assert.Equal("On", vm.ConversationAwarenessStateText);  // readable...
         Assert.False(vm.IsConversationAwarenessInputEnabled);   // ...but not writable
-        Assert.Equal(NtpodsDaemonTransport.AwarenessWriteUnsupportedReason, vm.ConversationAwarenessCaption);
+        Assert.Equal(ClaspEngineTransport.AwarenessWriteUnsupportedReason, vm.ConversationAwarenessCaption);
 
         var raised = new List<string?>();
         vm.PropertyChanged += (_, e) => raised.Add(e.PropertyName);

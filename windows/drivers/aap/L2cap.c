@@ -3,7 +3,7 @@
     Blocks (BRBs) submitted to the stack via IOCTL_INTERNAL_BTH_SUBMIT_BRB.
 --*/
 
-#include "NTPodsAAP.h"
+#include "ClaspAAP.h"
 
 //
 // Submit a BRB synchronously to the Bluetooth stack (our parent I/O target).
@@ -169,7 +169,7 @@ LpConnect(
             if (!alreadyClosed) (VOID)LpDisconnect(Ctx);
             status = STATUS_DEVICE_NOT_CONNECTED;
         } else {
-            KdPrint(("NTPodsAAP: L2CAP connected (handle=%p)\n", brb->ChannelHandle));
+            KdPrint(("ClaspAAP: L2CAP connected (handle=%p)\n", brb->ChannelHandle));
         }
         // This personal-release profile is AAP only; it never opens ATT.
     } else {
@@ -179,7 +179,7 @@ LpConnect(
         Ctx->RemoteAddress = 0;
         Ctx->Psm = 0;
         WdfSpinLockRelease(Ctx->Lock);
-        KdPrint(("NTPodsAAP: L2CAP connect failed 0x%08X\n", status));
+        KdPrint(("ClaspAAP: L2CAP connect failed 0x%08X\n", status));
     }
 
     Ctx->BthInterface.BthFreeBrb((PBRB)brb);
@@ -234,7 +234,7 @@ LpDisconnect(
         }
         WdfSpinLockRelease(Ctx->Lock);
     }
-    KdPrint(("NTPodsAAP: close completed 0x%08X\n", status));
+    KdPrint(("ClaspAAP: close completed 0x%08X\n", status));
     return status;
 }
 
@@ -358,7 +358,7 @@ LpIndicationCallback(
             ctx->Psm = 0;
         }
         WdfSpinLockRelease(ctx->Lock);
-        KdPrint(("NTPodsAAP: remote disconnected the channel\n"));
+        KdPrint(("ClaspAAP: remote disconnected the channel\n"));
         break;
     default:
         break;

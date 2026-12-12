@@ -69,8 +69,8 @@ try {
     $badPackageManifest = [ordered]@{
         schema_version = 1; status = 'TEST_ONLY_SIGNED_PACKAGE'; trust = 'TestOnly'; microsoft_signature = 'NOT_PRESENT'
         signer_thumbprint = ('A' * 40)
-        target = [ordered]@{ hardware_id = 'BTHENUM\{74EC2172-0BAD-4D01-8F77-997B2BE0722A}'; service = 'NTPodsAAP' }
-        package_directory = '..\outside'; artifact_sha256 = [ordered]@{ 'NTPodsAAP.inf' = ('0' * 64); 'NTPodsAAP.sys' = ('0' * 64); 'NTPodsAAP.cat' = ('0' * 64) }
+        target = [ordered]@{ hardware_id = 'BTHENUM\{74EC2172-0BAD-4D01-8F77-997B2BE0722A}'; service = 'ClaspAAP' }
+        package_directory = '..\outside'; artifact_sha256 = [ordered]@{ 'ClaspAAP.inf' = ('0' * 64); 'ClaspAAP.sys' = ('0' * 64); 'ClaspAAP.cat' = ('0' * 64) }
         certificate = [ordered]@{ public_certificate_file = 'signer.cer'; public_certificate_sha256 = ('0' * 64); thumbprint = ('A' * 40) }
     }
     $badPackagePath = Join-Path $testRoot 'package-traversal.json'
@@ -85,7 +85,7 @@ try {
 
     $badTrustManifest = [ordered]@{
         schema_version = 1; status = 'TEST_ONLY_SIGNED_PACKAGE'; trust = 'TestOnly'; microsoft_signature = 'NOT_PRESENT'; signer_thumbprint = ('A' * 40)
-        target = [ordered]@{ hardware_id = 'BTHENUM\{74EC2172-0BAD-4D01-8F77-997B2BE0722A}'; service = 'NTPodsAAP' }
+        target = [ordered]@{ hardware_id = 'BTHENUM\{74EC2172-0BAD-4D01-8F77-997B2BE0722A}'; service = 'ClaspAAP' }
         certificate = [ordered]@{ public_certificate_file = '..\outside.cer'; public_certificate_sha256 = ('0' * 64); thumbprint = ('A' * 40); subject = 'CN=Test'; serial_number = '01' }
     }
     $badTrustPath = Join-Path $testRoot 'trust-traversal.json'

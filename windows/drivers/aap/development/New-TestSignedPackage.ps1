@@ -671,11 +671,11 @@ function Assert-SourcePackage {
             throw "Source package hash mismatch for '$($file.Name)': expected $($expectedHashes[$file.Name]), received $actualHash."
         }
     }
-    foreach ($name in @('NTPodsAAP.inf', 'NTPodsAAP.sys')) {
+    foreach ($name in @('ClaspAAP.inf', 'ClaspAAP.sys')) {
         if ($files.Name -notcontains $name) { throw "Required package file is missing: $name" }
     }
-    $catalogs = @($files | Where-Object { $_.Extension -ieq '.cat' -and $_.BaseName -ieq 'NTPodsAAP' })
-    if ($catalogs.Count -ne 1) { throw "Expected one NTPodsAAP catalog in the source package, found $($catalogs.Count)." }
+    $catalogs = @($files | Where-Object { $_.Extension -ieq '.cat' -and $_.BaseName -ieq 'ClaspAAP' })
+    if ($catalogs.Count -ne 1) { throw "Expected one ClaspAAP catalog in the source package, found $($catalogs.Count)." }
     $buildManifestHash = Get-Sha256 $BuildManifestPath
     $allHashes = [ordered]@{}
     $driverHashes = [ordered]@{}
@@ -830,8 +830,8 @@ try {
         Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $packageDirectory $file.Name)
     }
 
-    $sysPath = Join-Path $packageDirectory 'NTPodsAAP.sys'
-    $infPath = Join-Path $packageDirectory 'NTPodsAAP.inf'
+    $sysPath = Join-Path $packageDirectory 'ClaspAAP.sys'
+    $infPath = Join-Path $packageDirectory 'ClaspAAP.inf'
 
     if ($CreateCertificate) {
         $certificateParameters = @{
@@ -885,10 +885,10 @@ try {
         ('/driver:' + $packageDirectory), '/os:10_GE_X64', '/uselocaltime', '/verbose'
     ) -Purpose 'Catalog regeneration'))
     $catalogCandidates = @(Get-ChildItem -LiteralPath $packageDirectory -File | Where-Object {
-        $_.Extension -ieq '.cat' -and $_.BaseName -ieq 'NTPodsAAP'
+        $_.Extension -ieq '.cat' -and $_.BaseName -ieq 'ClaspAAP'
     })
     if ($catalogCandidates.Count -ne 1) {
-        throw "Inf2Cat must create exactly one NTPodsAAP catalog, found $($catalogCandidates.Count)."
+        throw "Inf2Cat must create exactly one ClaspAAP catalog, found $($catalogCandidates.Count)."
     }
     $catalogPath = $catalogCandidates[0].FullName
     $nativeResults.Add((Invoke-CheckedNative -Tool $SignToolPath -Arguments @(
@@ -948,8 +948,8 @@ try {
         cat_signature = 'PASS'
         catalog_membership = 'PASS'
         catalog_member_files = [ordered]@{
-            'NTPodsAAP.inf' = 'PASS'
-            'NTPodsAAP.sys' = 'PASS'
+            'ClaspAAP.inf' = 'PASS'
+            'ClaspAAP.sys' = 'PASS'
         }
         exact_signer_thumbprint = 'PASS'
         signer_key_nonexportable = 'PASS'
@@ -991,7 +991,7 @@ try {
         }
         target = [ordered]@{
             hardware_id = 'BTHENUM\{74ec2172-0bad-4d01-8f77-997b2be0722a}'
-            service = 'NTPodsAAP'
+            service = 'ClaspAAP'
         }
         tool = $toolInformation
         native_commands = $nativeSummary

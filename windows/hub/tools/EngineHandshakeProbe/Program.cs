@@ -27,7 +27,7 @@ if (existing.Length > 0)
     foreach (var running in existing) running.Dispose();
     throw new InvalidOperationException("Close an existing engine yourself before running this isolated probe.");
 }
-var connectionType = typeof(NtpodsDaemonTransport).Assembly.GetType("AppleDeviceHub.Core.Engine.EngineConnection", throwOnError: true)!;
+var connectionType = typeof(ClaspEngineTransport).Assembly.GetType("AppleDeviceHub.Core.Engine.EngineConnection", throwOnError: true)!;
 var pipeName = (string)(connectionType.GetMethod("DefaultPipeName")!.Invoke(null, null) ?? throw new InvalidOperationException("No pipe name."));
 if ((bool)connectionType.GetMethod("PipeExists", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [pipeName])!)
     throw new InvalidOperationException("The production pipe name is already occupied; this probe will not attach to an existing server.");

@@ -16,7 +16,7 @@ public sealed class UnavailableHardwareTransport : IAirPodsTransport, IHardwareT
         UnavailableReason = reason;
     }
 
-    public TransportInfo Info { get; } = new(NtpodsDaemonTransport.EngineName, DataOrigin.Hardware, HubContract.Version,
+    public TransportInfo Info { get; } = new(ClaspEngineTransport.EngineName, DataOrigin.Hardware, HubContract.Version,
         "Hardware was requested but is not available; no device data is shown.");
 
     public DeviceState? Current => null;

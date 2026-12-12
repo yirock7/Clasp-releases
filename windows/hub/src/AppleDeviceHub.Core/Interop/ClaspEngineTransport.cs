@@ -7,8 +7,7 @@ namespace AppleDeviceHub.Core.Interop;
 /// <summary>
 /// The hardware transport: speaks clasp-engine protocol 1.1 (windows/protocol/clasp-engine-v1;
 /// a 1.0 engine is still accepted and simply gets no 1.1 features)
-/// to a separately started, identity-checked clasp-engine process. The class name is kept from
-/// the phase-one plan; it no longer uses the upstream NTPods pipes.
+/// to a separately started, identity-checked clasp-engine process.
 /// <list type="bullet">
 /// <item>Never starts the engine, never searches for it, never asks for elevation.</item>
 /// <item><see cref="StartAsync"/> connects, verifies the server, handshakes and lists devices. It
@@ -26,7 +25,7 @@ namespace AppleDeviceHub.Core.Interop;
 /// Messages for any other session are dropped. Writes are sent once and never replayed.</item>
 /// </list>
 /// </summary>
-public sealed class NtpodsDaemonTransport : IAirPodsTransport, IHardwareTransportStatus
+public sealed class ClaspEngineTransport : IAirPodsTransport, IHardwareTransportStatus
 {
     public const string EngineName = "Clasp engine";
 
@@ -111,7 +110,7 @@ public sealed class NtpodsDaemonTransport : IAirPodsTransport, IHardwareTranspor
     private DeviceState? _current;
     private bool _disposed;
 
-    public NtpodsDaemonTransport(ClaspEngineOptions options, TimeProvider? time = null)
+    public ClaspEngineTransport(ClaspEngineOptions options, TimeProvider? time = null)
     {
         _options = options ?? throw new ArgumentNullException(nameof(options));
         _time = time ?? TimeProvider.System;

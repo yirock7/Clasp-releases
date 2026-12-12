@@ -3,7 +3,7 @@
 //! - `device_id` = "dev-" + first 16 lowercase hex chars of
 //!   SHA-256(32-byte local salt || 6 address bytes big-endian).
 //! - `open_session` resolves a `device_id` to exactly one paired AAP device AND
-//!   exactly one NTPodsAAP driver interface whose path names that address.
+//!   exactly one ClaspAAP driver interface whose path names that address.
 //!   Anything else fails with a reason; there is no fallback.
 //!
 //! All functions here are pure over an `Inventory` snapshot, so they are unit
@@ -35,7 +35,7 @@ pub struct Inventory {
     pub paired: Vec<PairedDevice>,
     /// Addresses Windows published the AAP service for (BTHENUM {74ec2172-...}).
     pub aap_service: Vec<u64>,
-    /// Paths of every present NTPodsAAP driver interface.
+    /// Paths of every present ClaspAAP driver interface.
     pub interfaces: Vec<String>,
 }
 

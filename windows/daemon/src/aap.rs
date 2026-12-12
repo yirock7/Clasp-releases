@@ -1,7 +1,6 @@
 //! AAP protocol: outgoing commands + parsers for the packets the AirPods push.
 //!
-//! Retained from the upstream NTPods daemon as a TEST-ONLY reference: src/clasp/aap.rs includes it
-//! (cfg(test)) to prove the Clasp engine's allow-listed packets stay byte-identical to upstream.
+//! Test reference for src/clasp/aap.rs. See THIRD-PARTY-NOTICES.md for the GPL-3.0 source.
 //! It is not part of the clasp-engine binary and has no I/O.
 
 pub const PSM_AACP: u16 = 0x1001;
@@ -16,7 +15,7 @@ pub const REQUEST_NOTIFS: [u8; 10] =
     [0x04, 0x00, 0x04, 0x00, 0x0F, 0x00, 0xFF, 0xFF, 0xFF, 0xFF];
 
 /// Enable the hi-res (AAC-ELD) microphone stream — the AirPods start pushing
-/// 0x58 uplink audio packets. Taken from LibrePods PR #655.
+/// 0x58 uplink audio packets. See THIRD-PARTY-NOTICES.md.
 pub const START_AUDIO: [u8; 19] = [
     0x04, 0x00, 0x04, 0x00, 0x58, 0x00, 0x00, 0x00, 0x09, 0x00, 0x00, 0x01, 0x82, 0x00, 0x00, 0x00,
     0x04, 0x96, 0x00,
@@ -150,8 +149,7 @@ pub fn sensor_stream(seq: u16, stream_id: u8, period_us: u32) -> [u8; 28] {
     ]
 }
 
-/// Kavish's confirmed-working heart-rate START frame (from the LibrePods maintainer, Discord
-/// 2026-08-13: "this is what finally worked for me"). On newer AirPods Pro 3 firmware
+/// Reference heart-rate START frame. On newer AirPods Pro 3 firmware
 /// the HR service id MOVED: it's now **84 (0x54)**, not 19 (0x13) — and the top-level
 /// message carries an extra field-2=2 vs the generic `sensor_stream`. 1 Hz (period
 /// 1 000 000 µs, the last 4 bytes = UINT32 LE). `seq` is a plain request counter (its
@@ -202,7 +200,7 @@ pub fn request_all_descriptors(seq: u16, log_type: bool) -> Vec<u8> {
 /// are currently connected to. Returns each device's 48-bit address.
 ///
 /// This is the multipoint ground truth, and the only party that has it is the
-/// buds themselves — measured 2026-08-31, during a Teams call the AirPods moved
+/// buds themselves — measured 2026-08-31, during a voice call the AirPods moved
 /// the audio to the phone while the Windows endpoint, the Bluetooth link and our
 /// AAP channel all still reported healthy. `0x2E` announced the phone **3.2
 /// seconds before** Windows noticed anything.
@@ -264,7 +262,7 @@ pub fn flags_hex(flags: [u8; 2]) -> String {
 /// Audio-route diagnostics: the opcodes `AAP Definitions.md` names as carrying
 /// routing/stream state, which the daemon does not yet interpret.
 ///
-/// Why they matter (measured 2026-08-31, a Teams call): the AirPods can move the
+/// Why they matter (measured 2026-08-31, a voice call): the AirPods can move the
 /// audio to the phone while the AAP channel keeps flowing, the Bluetooth link
 /// stays connected and the Windows endpoint still reports OK — so *every* signal
 /// the daemon watches today reads healthy and it never notices. The buds are the

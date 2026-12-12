@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// NOTICE / attribution: the model-id values below are taken from the model table in LibrePods
-// (https://github.com/kavishdevar/librepods), commit 4589176f7b7943a6091d5c6907c74f441bcf7780,
-// file linux/ble/blemanager.cpp (getModelName), licensed GPL-3.0. They are UPSTREAM ASSUMPTIONS.
-// That table has NO AirPods Pro 3 entry. 0x2720 (Pro 3) was added from this project's own observation:
+// Model sources and licence details are in THIRD-PARTY-NOTICES.md.
+// 0x2720 (Pro 3) was added from this project's own observation:
 // it was seen in a real broadcast from the owner's pair (wire bytes 27 20), and the same pair's Windows
 // device ids carry VID&0001004C_PID&2027 (the byte-swapped Windows form). Treat it as observed on
 // one pair, not as an upstream fact. All ids here are in wire order.
 //
-// The AirPods 5, AirPods Max 2, Beats and Powerbeats ids, and each model's battery layout and wear rule,
-// were added from two further GPL-3.0 projects: CAPod (https://github.com/d4rken-org/capod) and
-// MagicPodsCore (https://github.com/steam3d/MagicPodsCore). See docs/MODEL-AWARE-BATTERY-PLAN.md for
-// the model table and its weaker rows. Rows marked provisional have no captured broadcast.
+// Provisional rows have no captured broadcast.
 
 using System.Globalization;
 using AppleDeviceHub.Core.Resources;

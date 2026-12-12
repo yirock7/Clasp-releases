@@ -1,13 +1,10 @@
-// Copied unchanged (apart from this header) from windows/winui/NTPods.WinUI/Ipc/Messages.cs of the
-// upstream NTPods project (https://github.com/arctumn/ntpods, GPL-3.0; see the repository LICENSE).
-// The legacy windows/winui client was removed from this repository; this file keeps the upstream
-// wire DTOs so NtpodsSnapshotMapper can still be checked against the real daemon message shapes.
-// Only the data classes live here; no daemon client or process launching is included.
+// Legacy wire contract, GPL-3.0. Source and copyright in THIRD-PARTY-NOTICES.md.
+// Retained for snapshot mapping tests. No engine is launched here.
 
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace NTPods.WinUI.Ipc;
+namespace AppleDeviceHub.Core.Interop.Legacy;
 
 // The IPC contract mirrors windows/ipc/src/lib.rs (serde, snake_case, tagged by
 // `event` / `cmd`). Every field is spelled with an explicit [JsonPropertyName] so

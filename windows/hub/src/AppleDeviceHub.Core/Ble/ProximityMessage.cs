@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 //
-// NOTICE / attribution: the byte layout decoded in this file is described from LibrePods
-// (https://github.com/kavishdevar/librepods), commit 4589176f7b7943a6091d5c6907c74f441bcf7780,
-// file linux/ble/blemanager.cpp (BleManager::onDeviceDiscovered), licensed GPL-3.0. This is an
-// independent re-implementation written from that description, not a copy of the upstream code.
-// Every layout fact below is an UPSTREAM ASSUMPTION: none of it has been verified on AirPods Pro 3
-// (upstream's model table has no Pro 3 entry at that commit).
+// Bluetooth frame layout sources are listed in THIRD-PARTY-NOTICES.md.
+// Treat unverified fields as estimates, especially on new models.
 
 namespace AppleDeviceHub.Core.Ble;
 

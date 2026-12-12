@@ -5,7 +5,7 @@
 // INITGUID (via initguid.h) must precede the headers so DEFINE_GUID emits the
 // GUID *data* here (exactly one TU). Other .c files get extern declarations.
 #include <initguid.h>
-#include "NTPodsAAP.h"
+#include "ClaspAAP.h"
 
 NTSTATUS
 DriverEntry(
@@ -16,7 +16,7 @@ DriverEntry(
     WDF_DRIVER_CONFIG config;
     NTSTATUS          status;
 
-    KdPrint(("NTPodsAAP: DriverEntry\n"));
+    KdPrint(("ClaspAAP: DriverEntry\n"));
 
     WDF_DRIVER_CONFIG_INIT(&config, LpEvtDeviceAdd);
 
@@ -29,7 +29,7 @@ DriverEntry(
     );
 
     if (!NT_SUCCESS(status)) {
-        KdPrint(("NTPodsAAP: WdfDriverCreate failed 0x%08X\n", status));
+        KdPrint(("ClaspAAP: WdfDriverCreate failed 0x%08X\n", status));
     }
     return status;
 }
@@ -51,7 +51,7 @@ LpEvtDeviceAdd(
 
     UNREFERENCED_PARAMETER(Driver);
 
-    KdPrint(("NTPodsAAP: EvtDeviceAdd\n"));
+    KdPrint(("ClaspAAP: EvtDeviceAdd\n"));
 
     // We are the function driver for the AAP service PDO exposed by BTHENUM.
     WDF_PNPPOWER_EVENT_CALLBACKS_INIT(&pnpPower);
@@ -85,7 +85,7 @@ LpEvtDeviceAdd(
 
     status = WdfDeviceCreate(&DeviceInit, &deviceAttrs, &device);
     if (!NT_SUCCESS(status)) {
-        KdPrint(("NTPodsAAP: WdfDeviceCreate failed 0x%08X\n", status));
+        KdPrint(("ClaspAAP: WdfDeviceCreate failed 0x%08X\n", status));
         return status;
     }
 
@@ -98,7 +98,7 @@ LpEvtDeviceAdd(
     lockAttrs.ParentObject = device;
     status = WdfSpinLockCreate(&lockAttrs, &ctx->Lock);
     if (!NT_SUCCESS(status)) {
-        KdPrint(("NTPodsAAP: WdfSpinLockCreate failed 0x%08X\n", status));
+        KdPrint(("ClaspAAP: WdfSpinLockCreate failed 0x%08X\n", status));
         return status;
     }
 
@@ -108,16 +108,16 @@ LpEvtDeviceAdd(
 
     status = WdfIoQueueCreate(device, &queueConfig, WDF_NO_OBJECT_ATTRIBUTES, WDF_NO_HANDLE);
     if (!NT_SUCCESS(status)) {
-        KdPrint(("NTPodsAAP: WdfIoQueueCreate failed 0x%08X\n", status));
+        KdPrint(("ClaspAAP: WdfIoQueueCreate failed 0x%08X\n", status));
         return status;
     }
 
-    status = WdfDeviceCreateDeviceInterface(device, &GUID_DEVINTERFACE_NTPODSAAP, NULL);
+    status = WdfDeviceCreateDeviceInterface(device, &GUID_DEVINTERFACE_CLASPAAP, NULL);
     if (!NT_SUCCESS(status)) {
-        KdPrint(("NTPodsAAP: CreateDeviceInterface failed 0x%08X\n", status));
+        KdPrint(("ClaspAAP: CreateDeviceInterface failed 0x%08X\n", status));
         return status;
     }
 
-    KdPrint(("NTPodsAAP: device created\n"));
+    KdPrint(("ClaspAAP: device created\n"));
     return STATUS_SUCCESS;
 }

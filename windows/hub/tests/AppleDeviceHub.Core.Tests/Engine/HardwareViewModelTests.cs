@@ -393,6 +393,6 @@ public class HardwareTransportSelectionTests
     {
         Assert.False(TransportSelection.FromArgs([]).IsDemo);
         Assert.True(TransportSelection.FromArgs(["--transport=demo"]).IsDemo);
-        Assert.False(TransportSelection.FromArgs(["--transport=ntpods"]).IsDemo);
+        Assert.False(TransportSelection.FromArgs(["--transport=retired"]).IsDemo);
     }
 }

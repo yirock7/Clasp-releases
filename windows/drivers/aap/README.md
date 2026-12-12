@@ -1,4 +1,6 @@
-# NTPodsAAP — Windows AAP L2CAP driver
+# ClaspAAP — Windows AAP L2CAP driver
+
+[Source and licence notices](../../../THIRD-PARTY-NOTICES.md) · Package and service names changed to ClaspAAP. Existing test packages need a fresh build. The device interface GUID and control codes are unchanged.
 
 > **Research source only.** This driver is unsigned and excluded from the regular download. For battery estimates, connection and sound output, [install Clasp](../../../docs/INSTALLING-AND-UPDATING.md) with your existing Windows Bluetooth setup.
 
@@ -18,26 +20,25 @@ opens that channel in kernel mode and bridges it to user space via
 
 ## How it binds (the key trick)
 
-AirPods advertise an SDP service with UUID `{74ec2172-0bad-4d01-8f77-997b2be0722a}`
-(taken from LibrePods on Linux). Windows enumerates a devnode
+AirPods advertise an SDP service with UUID `{74ec2172-0bad-4d01-8f77-997b2be0722a}`. Windows enumerates a devnode
 `BTHENUM\{74ec2172-...}_VID&0001004c_PID&2027` for it. Our INF matches that
 hardware ID, so Windows loads this driver as the **function driver for the AAP
 service PDO** — with the Bluetooth stack as its parent I/O target. From there we
 `BthAllocateBrb` + submit `BRB_L2CA_OPEN_CHANNEL` to open PSM `0x1001` outbound.
-No filter driver is needed (unlike PS3/BthPS3), because AirPods advertise the
-service. Architecture reference: MS `bthecho` sample + `nefarius/BthPS3`.
+No filter driver is needed, because AirPods advertise the
+service.
 
 ## Files
 
 | File | Role |
 |------|------|
-| `NTPodsAAP.h` | IOCTL contract, device context, prototypes |
+| `ClaspAAP.h` | IOCTL contract, device context, prototypes |
 | `Driver.c` | `DriverEntry`, device creation, IOCTL queue |
 | `Device.c` | PnP: query `BTH_PROFILE_DRIVER_INTERFACE`, get I/O target |
 | `L2cap.c` | connect / disconnect / send / receive via BRBs |
 | `Ioctl.c` | user-mode bridge (DeviceIoControl → L2CAP) |
-| `NTPodsAAP.inf` | binds to the AAP service, installs KMDF service |
-| `NTPodsAAP.vcxproj` | KMDF x64 project |
+| `ClaspAAP.inf` | binds to the AAP service, installs KMDF service |
+| `ClaspAAP.vcxproj` | KMDF x64 project |
 
 ## IOCTL contract (for the user-mode transport)
 
@@ -51,10 +52,10 @@ Needs VS2022/2026 with the C++ workload + Windows SDK/WDK (matching build number
 e.g. 28000). From a Developer prompt:
 
 ```
-msbuild NTPodsAAP.vcxproj /p:Configuration=Release /p:Platform=x64
+msbuild ClaspAAP.vcxproj /p:Configuration=Release /p:Platform=x64
 ```
 
-Then generate the catalog from a folder holding `NTPodsAAP.sys` + `.inf`:
+Then generate the catalog from a folder holding `ClaspAAP.sys` + `.inf`:
 
 ```
 inf2cat /driver:<pkg-dir> /os:10_X64
@@ -67,7 +68,7 @@ users only; back up your BitLocker recovery key and make a restore point first.*
 
 No compiled driver is committed to this repository. Build it first (see
 `build-release.ps1`, which needs Visual Studio and the WDK), then point the legacy
-installer at the folder holding `NTPodsAAP.sys`, `.inf` and `.cat` (only `signtool`
+installer at the folder holding `ClaspAAP.sys`, `.inf` and `.cat` (only `signtool`
 from the SDK is needed to sign it):
 
 ```powershell
@@ -82,16 +83,16 @@ Manually, step by step:
 ```powershell
 # 1. test cert + sign
 $c = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=Clasp AAP Test" -CertStoreLocation Cert:\LocalMachine\My
-signtool sign /fd SHA256 /sha1 $c.Thumbprint NTPodsAAP.sys
-signtool sign /fd SHA256 /sha1 $c.Thumbprint ntpodsaap.cat
+signtool sign /fd SHA256 /sha1 $c.Thumbprint ClaspAAP.sys
+signtool sign /fd SHA256 /sha1 $c.Thumbprint claspaap.cat
 # 2. trust the cert (Trusted Root + Trusted Publishers, LocalMachine)
 # 3. enable test signing, disable Secure Boot in firmware, reboot
 bcdedit /set testsigning on
 # 4. install (binds to the AirPods AAP devnode)
-pnputil /add-driver NTPodsAAP.inf /install
+pnputil /add-driver ClaspAAP.inf /install
 ```
 
-Uninstall: `pnputil /delete-driver NTPodsAAP.inf /uninstall`, then
+Uninstall: `pnputil /delete-driver ClaspAAP.inf /uninstall`, then
 `bcdedit /set testsigning off` and re-enable Secure Boot.
 
 ### Development test-driver scripts (`development/`)

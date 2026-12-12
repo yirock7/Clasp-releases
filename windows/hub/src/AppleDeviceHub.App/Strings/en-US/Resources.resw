@@ -773,7 +773,7 @@
     <comment>Header of the multi-line rules text box in Settings &gt; Advanced. One line, short.</comment>
   </data>
   <data name="SettingsPerAppRulesBox.PlaceholderText" xml:space="preserve">
-    <value>spotify.exe=airpods</value>
+    <value>player.exe=airpods</value>
     <comment>Example rule shown in the empty rules text box in Settings &gt; Advanced. Literal rule syntax (app file name = target): do NOT translate.</comment>
   </data>
   <data name="SettingsPerAppRulesBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
@@ -781,8 +781,8 @@
     <comment>Accessible name read by screen readers for the per-app output rules text box in Settings &gt; Advanced. Not shown on screen.</comment>
   </data>
   <data name="SettingsPerAppSyntaxNote.Text" xml:space="preserve">
-    <value>Write an app name, an equals sign, then airpods, speakers or default. For example: spotify.exe=airpods or chrome.exe=default. To pick one particular speaker, write speakers:ID.</value>
-    <comment>Explanation text under a control in Settings &gt; Advanced. Wraps over several lines; about 2 to 4 lines at ~480 px wide. Describes the rule syntax: the words airpods, speakers, default, the file names (spotify.exe, chrome.exe) and 'speakers:ID' are literal text typed by the user and must NOT be translated.</comment>
+    <value>Write an app name, an equals sign, then airpods, speakers or default. For example: player.exe=airpods or browser.exe=default. To pick one particular speaker, write speakers:ID.</value>
+    <comment>Explanation text under a control in Settings &gt; Advanced. Wraps over several lines; about 2 to 4 lines at ~480 px wide. Describes the rule syntax: the words airpods, speakers, default, the file names (player.exe, browser.exe) and 'speakers:ID' are literal text typed by the user and must NOT be translated.</comment>
   </data>
   <data name="SettingsPerAppTimingNote.Text" xml:space="preserve">
     <value>Rules apply when an app starts playing sound. Apps sent to your AirPods switch to the default output when the AirPods disconnect, and go back when they reconnect.</value>
