@@ -8,7 +8,6 @@
     to user space via DeviceIoControl. The Clasp engine talks to this driver
     through the IOCTL contract below.
 
-    Architecture reference: Microsoft bthecho sample + nefarius/BthPS3.
     License: GPL-3.0. See THIRD-PARTY-NOTICES.md for source and copyright.
 --*/
 

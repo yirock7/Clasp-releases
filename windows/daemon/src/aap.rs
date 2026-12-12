@@ -153,7 +153,7 @@ pub fn sensor_stream(seq: u16, stream_id: u8, period_us: u32) -> [u8; 28] {
 /// the HR service id MOVED: it's now **84 (0x54)**, not 19 (0x13) — and the top-level
 /// message carries an extra field-2=2 vs the generic `sensor_stream`. 1 Hz (period
 /// 1 000 000 µs, the last 4 bytes = UINT32 LE). `seq` is a plain request counter (its
-/// value is irrelevant); keep it < 128 so it stays a single-byte varint like his.
+/// value is irrelevant); keep it < 128 so it stays a single-byte varint.
 /// The maintainer's `setSensorServiceReportInterval` frame — sets a sensor service's
 /// report interval (START = 1 Hz / period 1e6 µs, STOP = period 0). `service` is
 /// HEARTRATE_COMMAND (84) or HEARTRATE (19) per firmware. Matches his

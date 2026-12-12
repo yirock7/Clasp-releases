@@ -6,10 +6,10 @@ If I have got something wrong here, please [open an issue](https://github.com/yi
 
 ## Research and reference material
 
-- [LibrePods](https://github.com/kavishdevar/librepods), Kavish Devar and contributors. Clasp’s Bluetooth decoder and model catalogue use the frame layout and model identifiers documented in `linux/ble/blemanager.cpp` at revision `4589176f7b7943a6091d5c6907c74f441bcf7780` (GPL-3.0). Other references include issue #617, PR #655 and a heart-rate frame shared by the maintainer on 2026-08-13.
+- [LibrePods](https://github.com/kavishdevar/librepods), Kavish Devar and contributors. Clasp’s Bluetooth decoder and model catalogue use the frame layout and model identifiers documented in `linux/ble/blemanager.cpp` at revision `4589176f7b7943a6091d5c6907c74f441bcf7780` (GPL-3.0). Other references include issue #617, PRs #655 and #702, and a heart-rate frame shared by the maintainer on 2026-08-13.
 - The [archived protocol notes](docs/README.md#research-archive) include four reference documents from that project. Copyright (C) 2025 LibrePods contributors. The original licence notices remain in the documents.
 - [CAPod](https://github.com/d4rken-org/capod) and [MagicPodsCore](https://github.com/steam3d/MagicPodsCore), both GPL-3.0. These projects informed the model identifiers, wear rules and battery layouts. The model layout and display tests use reference bytes from their test suites alongside synthetic frames.
-- The [EarTrumpet](https://github.com/File-New-Project/EarTrumpet) project documented the Windows audio routing interface. The experimental driver also references Microsoft’s `bthecho` sample and [BthPS3](https://github.com/nefarius/BthPS3) for architecture.
+- The [EarTrumpet](https://github.com/File-New-Project/EarTrumpet) project documented the Windows audio routing interface. The experimental driver also references Microsoft’s `bthecho` sample and [BthPS3](https://github.com/nefarius/BthPS3) for architecture. The heart-rate experiments compared Android’s Fluoride stack and Bumble.
 
 ## Source credits
 

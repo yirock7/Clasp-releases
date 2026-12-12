@@ -37,8 +37,7 @@ symptoms followed from that:
 - a start on 84 was ACKed (as 20) but never streamed;
 - no BPM ever arrived.
 
-Android's stack (Fluoride) requests **MTU 1691**, and so does Bumble. That is why
-heart rate worked there. The macOS user-space probe hit the same 672-byte ceiling
+The successful tests used **MTU 1691**. The macOS user-space probe hit the same 672-byte ceiling
 we did.
 
 The fix is in [`drivers/aap/L2cap.c`](../drivers/aap/L2cap.c):
@@ -55,8 +54,7 @@ brb->ConfigIn.Mtu.Max       = 1691;
 up in our Configure *Response* and changes nothing. Both were confirmed on the air
 with an HCI ETW capture.
 
-The channel is also opened `CF_LINK_AUTHENTICATED | CF_LINK_ENCRYPTED`, like the
-socket upstream android/rewrite opens. Heart rate was verified in that
+The channel is also opened `CF_LINK_AUTHENTICATED | CF_LINK_ENCRYPTED`. Heart rate was verified in that
 configuration. Whether it strictly needs those flags, or only the MTU, is not yet
 isolated. On Linux, an unencrypted AAP socket is known to suppress the AAP
 notification stream. See [research credits](../../THIRD-PARTY-NOTICES.md).
@@ -98,8 +96,7 @@ so the confidence gate is what keeps them out.
 These were all tested before the MTU was found. None of them unblocked heart rate
 at 672 bytes.
 
-- **The AAP sequence and timing.** We went byte for byte with PR #702 and with
-  upstream android/rewrite: its connect burst (`03` handshake, features `d7`,
+- **The AAP sequence and timing.** We checked the connection burst (`03` handshake, features `d7`,
   country code, magic-keys request), seq encoding, and with and without
   `HRM_STATE` or the service-0 init.
 - **Service ids and config layout.** A scan of RTBuddy services 1–63 was done: the
@@ -115,7 +112,7 @@ at 672 bytes.
 - **Link security alone.** An authenticated + encrypted channel with MTU 672 still
   gave nothing.
 
-What finally isolated it was driving the same AX210 with **Bumble** (WinUSB) at
+What finally isolated it was driving the same AX210 through WinUSB at
 MTU 1691. Right after the AACP connect, the buds pushed the HR descriptors on
 their own and streamed BPM. Comparing descriptor sizes against the 672-byte MTU
 seen in older btvs captures pointed at the channel configuration.
@@ -151,9 +148,4 @@ extra battery while it's on.
 
 - [`drivers/aap/L2cap.c`](../drivers/aap/L2cap.c) sets the channel's MTU and
   security flags.
-- `daemon/src/main.rs` holds `hr_retry_campaign`, the
-  enable and start sequence.
-- `daemon/src/hr.rs` holds the RTBuddy decoder and the
-  validity rules.
-- Upstream PR #702 is the Android heart-rate implementation. Our write-up of the MTU
-  finding is in its thread.
+- See the [research credits](../../THIRD-PARTY-NOTICES.md) for the reference implementations. This document describes historical experiments outside the standard Clasp app.
