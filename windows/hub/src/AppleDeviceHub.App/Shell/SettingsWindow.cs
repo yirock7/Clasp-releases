@@ -85,11 +85,16 @@ internal sealed class SettingsWindow : Window
             _sized = true;
             var (x, y) = NativeMethods.CursorPosition();
             var monitor = MonitorDetails.FromPoint(x, y);
-            int w = (int)Math.Round(760 * monitor.Scale);
-            int h = (int)Math.Round(700 * monitor.Scale);
+            int w = (int)Math.Round(820 * monitor.Scale);
+            int h = (int)Math.Round(728 * monitor.Scale);
             var work = monitor.WorkArea;
             w = Math.Min(w, work.Width);
             h = Math.Min(h, work.Height);
+            if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
+            {
+                presenter.PreferredMinimumWidth = Math.Min(w, (int)Math.Round(530 * monitor.Scale));
+                presenter.PreferredMinimumHeight = Math.Min(h, (int)Math.Round(400 * monitor.Scale));
+            }
             AppWindow.MoveAndResize(new RectInt32(work.X + (work.Width - w) / 2, work.Y + (work.Height - h) / 2, w, h));
         }
         EffectsPolicy.Refresh();

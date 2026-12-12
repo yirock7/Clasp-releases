@@ -6,6 +6,7 @@ there: the tag `clasp-vX.Y.Z`, the installer, its `.sha256` and its `.sig`.
 
 The app installs an update only when all of these hold:
 
+- GitHub lists it as a published stable release. Drafts and prereleases are skipped.
 - the tag is `clasp-vX.Y.Z` and newer than the running version;
 - the assets are named `Clasp-X.Y.Z-win-x64-setup.exe` and `Clasp-X.Y.Z-win-x64-setup.exe.sig`;
 - the asset URLs are `https://github.com/yirock7/Clasp-releases/releases/download/...`;
@@ -61,7 +62,7 @@ dotnet run --project tools\UpdateSigner -- sign "$env:APPDATA\Clasp-release\upda
     installer\artifacts\Clasp-X.Y.Z-win-x64-setup.exe X.Y.Z
 
 # 3. Publish (tag on the merged main commit; the notes live in docs\release-notes\)
-gh release create clasp-vX.Y.Z --repo yirock7/Clasp-releases --prerelease --verify-tag --title "Clasp X.Y.Z" `
+gh release create clasp-vX.Y.Z --repo yirock7/Clasp-releases --verify-tag --title "Clasp X.Y.Z" `
     --notes-file ..\..\docs\release-notes\vX.Y.Z.md `
     installer\artifacts\Clasp-X.Y.Z-win-x64-setup.exe installer\artifacts\Clasp-X.Y.Z-win-x64-setup.exe.sha256 `
     installer\artifacts\Clasp-X.Y.Z-win-x64-setup.exe.sig
@@ -81,7 +82,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\Verify-ClaspInstal
 ```
 
 The README's one-line command downloads that script from the source repo at a fixed tag
-(currently `clasp-v0.8.1`), so when the script changes, update the tag in `README.md`,
+(currently `clasp-v0.9.0`), so when the script changes, update the tag in `README.md`,
 and `docs/INSTALLING-AND-UPDATING.md`. If the public key ever
 changes, update the fingerprint printed in those files too.
 

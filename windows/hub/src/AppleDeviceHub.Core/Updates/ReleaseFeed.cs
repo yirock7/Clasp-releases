@@ -63,7 +63,8 @@ public static class ReleaseFeed
                     if (string.Equals(name, installerName, StringComparison.Ordinal))
                     {
                         installerUrl = url;
-                        installerSize = asset.TryGetProperty("size", out var size) && size.TryGetInt64(out var bytes) ? bytes : 0;
+                        installerSize = asset.TryGetProperty("size", out var size) && size.ValueKind == JsonValueKind.Number
+                            && size.TryGetInt64(out var bytes) ? bytes : 0;
                     }
                     else if (string.Equals(name, signatureName, StringComparison.Ordinal))
                     {
@@ -87,12 +88,13 @@ public static class ReleaseFeed
     }
 
     /// <summary>
-    /// The newest installable release above <paramref name="current"/>, or null when there is none.
+    /// The newest installable stable release above <paramref name="current"/>, or null when there is none.
     /// A release without a well-formed installer and signature is never considered: release metadata
     /// that Clasp cannot verify must not hide a signed update or send people to download by hand.
     /// </summary>
     public static ReleaseCandidate? NewestAbove(IEnumerable<ReleaseCandidate> releases, ClaspVersion current)
-        => releases.Where(release => release.IsInstallable && release.Version > current).MaxBy(release => release.Version);
+        => releases.Where(release => !release.IsPrerelease && release.IsInstallable && release.Version > current)
+            .MaxBy(release => release.Version);
 
     /// <summary>Release assets are served from github.com over HTTPS (they redirect to GitHub's download host).</summary>
     public static bool IsGitHubDownload(string? url)

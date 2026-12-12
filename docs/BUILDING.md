@@ -51,7 +51,7 @@ Some useful arguments (the `--demo-...` ones only apply together with `--transpo
 | `--demo-model=0x1720` | Show a different model's artwork and battery layout, by its model id |
 | `--demo-ears=in`, `out`, `left`, `case` | Report where the earbuds are (in ears, out of the case, only the left out, both in the case), so you can see the buds pull out over their rings |
 
-Only one copy of Clasp runs at a time, and a second launch exits quietly. If you also use Clasp day to day, close it before testing a build, because your running copy will win.
+To preview a build alongside your installed copy, add `--isolated-demo` to `--transport=demo`. The preview starts with fresh, in-memory settings, writes its log in `%TEMP%\Clasp-Preview` and skips profile migration, global shortcuts and link registration. Try `--demo-theme=light`, `--demo-theme=dark` or `--demo-reduced-motion` with this option. One preview and one regular copy can run at a time. The installer build uses this isolated preview for its startup check.
 
 ## Build the installer
 
@@ -62,6 +62,8 @@ You need Inno Setup 6.7.3 (its `ISCC.exe` is the compiler) and the Visual Studio
 ```
 
 This publishes a self-contained x64 build, checks the payload, starts it once in Demo mode as a smoke test, and writes `Clasp-<version>-win-x64-setup.exe` plus a `.sha256` file. It does not run the installer. See `windows/hub/installer/README.md` for what the installer does. Release signing is covered in [RELEASING-UPDATES.md](RELEASING-UPDATES.md) and only matters to the maintainer.
+
+For local UI testing, use a fresh output directory and add `-KeepPublishedApp`. The build keeps a copy of the tested native app in `Preview` next to the installer. Run `Preview\Clasp.exe --transport=demo --isolated-demo --show=welcome --demo-history` from the output directory to try it without installing. Only the installer and its verification files belong on the release page.
 
 ## The optional Rust engine
 

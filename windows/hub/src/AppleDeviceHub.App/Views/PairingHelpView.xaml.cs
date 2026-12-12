@@ -22,6 +22,8 @@ public sealed partial class PairingHelpView : UserControl
     private bool _active = true;
     private bool _inApp;
     private PairingGuide _guide;
+    private ushort? _artworkModel;
+    private string? _colorway;
 
     // WinRT cannot hand a plain IReadOnlyList to ItemsSource under Native AOT; a List is marshalled fine.
     private readonly List<PairingGuide> _guides = new(PairingInstructions.Guides);
@@ -99,6 +101,27 @@ public sealed partial class PairingHelpView : UserControl
     /// <summary>Opens or closes the help.</summary>
     public void SetExpanded(bool expanded) => HelpExpander.IsExpanded = expanded;
 
+    // Use the selected finish only on its own model, even when several models share instructions.
+    public void SetArtwork(ushort? model, string? colorway)
+    {
+        if (model == _artworkModel && colorway == _colorway) return;
+        _artworkModel = model;
+        _colorway = colorway;
+        ShowIllustration(_guide);
+    }
+
+    private void ShowIllustration(PairingGuide guide)
+    {
+        try
+        {
+            var plan = PairingAnimations.For(guide);
+            if (_artworkModel is ushort id && guide.ModelIds.Contains(id))
+                Illustration?.Show(plan with { ModelId = id, Art = AppleModelCatalog.ArtworkOf(id) }, _colorway);
+            else Illustration?.Show(plan);
+        }
+        catch (Exception ex) { DropIllustration(ex); }
+    }
+
     /// <summary>
     /// Picks the guide for a catalog model name, but only when the known model really changed and the user has not
     /// chosen one by hand. Routine refreshes repeat the same name and leave the picker alone.
@@ -125,9 +148,7 @@ public sealed partial class PairingHelpView : UserControl
     {
         _guide = guide;
         GuideTitle.Text = guide.Title;
-        try { Illustration?.Show(PairingAnimations.For(guide)); }
-        catch (Exception ex) { DropIllustration(ex); }
-        UpdateAnimation();
+        ShowIllustration(guide);
         ShowSteps(guide);
     }
 

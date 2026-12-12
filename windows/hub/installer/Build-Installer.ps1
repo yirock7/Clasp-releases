@@ -4,7 +4,8 @@ param(
     [ValidatePattern('^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$')]
     [string]$Version,
     [string]$OutputDirectory = '',
-    [string]$CompilerPath = ''
+    [string]$CompilerPath = '',
+    [switch]$KeepPublishedApp
 )
 
 $ErrorActionPreference = 'Stop'
@@ -63,6 +64,10 @@ if ([string]::IsNullOrWhiteSpace($OutputDirectory)) {
 }
 $outputPath = [System.IO.Path]::GetFullPath($OutputDirectory)
 [System.IO.Directory]::CreateDirectory($outputPath) | Out-Null
+$previewPath = Join-Path $outputPath 'Preview'
+if ($KeepPublishedApp -and (Test-Path -LiteralPath $previewPath)) {
+    throw "Choose a fresh output directory to avoid mixing preview builds in '$previewPath'."
+}
 
 $tempRoot = [System.IO.Path]::GetFullPath([System.IO.Path]::GetTempPath()).TrimEnd('\') + '\'
 $buildRoot = Join-Path $tempRoot "clasp-installer-$([guid]::NewGuid().ToString('N'))"
@@ -129,10 +134,7 @@ try {
         $smokeArguments.AllowHeadless = $true
     }
     $smokeReport = & $demoSmoke @smokeArguments
-    $initialSettingsCreation = $smokeReport.Status -eq 'UNVERIFIED' -and
-        $smokeReport.SettingsComparison -eq 'No baseline settings file; first-run settings were created.'
-    if (($smokeReport.SettingsUnchanged -ne $true -and -not $initialSettingsCreation) -or
-        $smokeReport.NewStartupErrorCount -ne 0) {
+    if ($smokeReport.SettingsUnchanged -ne $true -or $smokeReport.NewStartupErrorCount -ne 0) {
         throw 'The offline Demo-mode startup smoke changed settings or logged a startup error.'
     }
     if ($smokeReport.RuntimeModulesAppLocal -ne $true -and $smokeReport.Status -ne 'UNVERIFIED') {
@@ -208,6 +210,12 @@ This smoke uses Demo transport with Bluetooth disabled. It is not a clean-machin
     $checksumText = "$hash  $installerName$([System.Environment]::NewLine)"
     [System.IO.File]::WriteAllText($checksumPath, $checksumText, $utf8WithoutBom)
     Copy-Item -LiteralPath $stagedPayloadManifest -Destination $payloadManifestPath -Force
+    if ($KeepPublishedApp) {
+        # Keep the exact native payload that passed startup and went into this installer for local UI checks.
+        Copy-Item -LiteralPath $publishPath -Destination $previewPath -Recurse
+        Copy-Item -LiteralPath (Join-Path $repoRoot 'LICENSE') -Destination $previewPath
+        Write-Host "Preview:   $previewPath"
+    }
 
     Write-Host "Installer: $finalInstaller"
     Write-Host "SHA-256:   $checksumPath"

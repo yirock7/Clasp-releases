@@ -69,7 +69,7 @@
                                    ToolTipService.ToolTip="{x:Bind HeaderTitleText, Mode=OneTime}"
                                    Style="{StaticResource GlassTitleTextStyle}"
                                    AutomationProperties.HeadingLevel="Level1" />
-                        <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
                             <!-- Status dot: colour repeats the text beside it, never replaces it. -->
                             <Grid Width="8" Height="8" VerticalAlignment="Center" AutomationProperties.AccessibilityView="Raw">
                                 <Ellipse Fill="{ThemeResource GlassSuccessBrush}"
@@ -79,19 +79,19 @@
                                 <Ellipse Fill="{ThemeResource GlassStatusIdleBrush}"
                                          Visibility="{x:Bind design:GlassBind.VisibleIfNeither(HeaderIsConnected, HeaderIsConnecting), Mode=OneTime}" />
                             </Grid>
-                            <TextBlock x:Name="ConnectionLine"
+                            <TextBlock x:Name="ConnectionLine" Grid.Column="1" TextWrapping="WrapWholeWords"
                                        Text="{x:Bind ConnectionCaptionText, Mode=OneTime}"
                                        Style="{StaticResource GlassCaptionTextStyle}"
                                        FontWeight="SemiBold"
                                        VerticalAlignment="Center"
                                        AutomationProperties.LiveSetting="Polite" />
-                            <design:GlassStatusChip Kind="Demo"
+                            <design:GlassStatusChip Kind="Demo" Grid.Column="2" VerticalAlignment="Center"
                                                     Margin="4,0,0,0"
                                                     Text="{x:Bind ViewModel.DemoBadgeText, Mode=OneWay}"
                                                     ToolTipService.ToolTip="{x:Bind ViewModel.DataSourceText, Mode=OneWay}"
                                                     AutomationProperties.HelpText="{x:Bind ViewModel.DataSourceText, Mode=OneWay}"
                                                     Visibility="{x:Bind design:GlassBind.Visible(ViewModel.IsDemo), Mode=OneWay}" />
-                        </StackPanel>
+                        </Grid>
                         <!-- "Last heard 10 minutes ago, near this PC": only when the AirPods are not connected
                              and a likely match was heard before (see SetLastHeardText). -->
                         <TextBlock x:Name="LastHeardLine"
@@ -136,36 +136,19 @@
                                AutomationProperties.LiveSetting="Polite" />
                 </Grid>
 
-                <!-- ===== Updates: the one-time question, then "update available" ===== -->
-                <StackPanel x:Name="UpdateConsentPanel" Spacing="{StaticResource GlassSpace4}"
-                            Visibility="{x:Bind design:GlassBind.Visible(ShowUpdateConsent), Mode=OneTime}">
-                    <TextBlock x:Uid="FlyoutUpdateConsentText"
-                               Style="{StaticResource GlassCaptionTextStyle}" TextWrapping="WrapWholeWords" />
-                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource GlassSpace8}">
-                        <design:GlassButton x:Name="UpdateConsentYesButton" x:Uid="FlyoutUpdateConsentYesButton" Click="OnUpdateConsentYesClick" />
-                        <design:GlassButton x:Name="UpdateConsentNoButton" x:Uid="FlyoutUpdateConsentNoButton" Click="OnUpdateConsentNoClick" />
-                    </StackPanel>
-                </StackPanel>
-                <StackPanel x:Name="UpdateBannerPanel" Spacing="{StaticResource GlassSpace4}"
-                            Visibility="{x:Bind design:GlassBind.Visible(ShowUpdateBanner), Mode=OneTime}">
-                    <TextBlock Text="{x:Bind UpdateBannerText, Mode=OneTime}"
-                               Style="{StaticResource GlassBodyTextStyle}" FontWeight="SemiBold" TextWrapping="WrapWholeWords"
-                               AutomationProperties.LiveSetting="Polite" />
-                    <design:GlassButton x:Name="InstallUpdateButton"
-                                        x:Uid="FlyoutInstallUpdateButton"
-                                        Style="{StaticResource FlyoutActionButtonStyle}"
-                                        HorizontalAlignment="Left"
-                                        Content="{x:Bind UpdateInstallText, Mode=OneTime}"
-                                        IsPending="{x:Bind UpdateIsPending, Mode=OneTime}"
-                                        IsEnabled="{x:Bind CanInstallUpdate, Mode=OneTime}"
-                                        Click="OnInstallUpdateClick" />
-                </StackPanel>
-
                 <!-- ===== Hero: model artwork, three battery rings (or one Windows ring), source caption ===== -->
                 <StackPanel x:Name="Hero" Spacing="{StaticResource GlassSpace8}">
                     <!-- Always shown: the drawing follows the model (case, headphones, hooks, neckband or generic). -->
                     <!-- Full width (like the rings below it), so the buds can stand over their own rings when they are out of the case. -->
                     <Grid x:Name="ArtworkGrid" Height="120" HorizontalAlignment="Stretch" AutomationProperties.AccessibilityView="Raw" SizeChanged="OnArtworkGridSizeChanged">
+                        <Ellipse Width="280" Height="120" Opacity="0.26" IsHitTestVisible="False">
+                            <Ellipse.Fill>
+                                <RadialGradientBrush>
+                                    <GradientStop Color="{ThemeResource GlassHaloColor}" Offset="0" />
+                                    <GradientStop Color="#00000000" Offset="1" />
+                                </RadialGradientBrush>
+                            </Ellipse.Fill>
+                        </Ellipse>
                         <!-- Connecting halo: pulses only while an attempt runs (FlyoutView.xaml.cs). -->
                         <Ellipse x:Name="Halo" Width="220" Height="130" IsHitTestVisible="False">
                             <Ellipse.Fill>
@@ -202,6 +185,7 @@
                                        Item="{x:Bind WindowsBatteryItem, Mode=OneWay}"
                                        Visibility="{x:Bind design:GlassBind.Visible(ShowWindowsRing), Mode=OneTime}" />
                     <TextBlock x:Name="BatterySourceLine"
+                               Visibility="{x:Bind design:GlassBind.Collapsed(ViewModel.IsDemo), Mode=OneWay}"
                                Text="{x:Bind BatterySourceText, Mode=OneTime}"
                                Style="{StaticResource GlassCaptionTextStyle}"
                                HorizontalAlignment="Center"
@@ -220,6 +204,7 @@
                                Style="{StaticResource GlassCaptionTextStyle}" TextWrapping="WrapWholeWords"
                                Visibility="{x:Bind design:GlassBind.VisibleIfText(PairedConnectionDetailText), Mode=OneTime}" />
                     <design:GlassButton x:Name="PairedConnectButton"
+                                        Visibility="{x:Bind design:GlassBind.Collapsed(ShowPairNewAirPods), Mode=OneTime}"
                                         Style="{StaticResource GlassAccentButtonStyle}"
                                         HorizontalAlignment="Stretch"
                                         MinHeight="40"
@@ -230,14 +215,15 @@
                                         Click="OnPairedConnectClick" />
                     <design:GlassButton x:Name="PairNewAirPodsButton"
                                         x:Uid="FlyoutPairNewAirPodsButton"
-                                        HorizontalAlignment="Left"
+                                        Style="{StaticResource GlassAccentButtonStyle}"
+                                        HorizontalAlignment="Stretch" MinHeight="40" CornerRadius="20"
                                         Visibility="{x:Bind design:GlassBind.Visible(ShowPairNewAirPods), Mode=OneTime}"
                                         Click="OnPairNewAirPodsClick" />
                 </StackPanel>
 
-                <Rectangle Height="1" Fill="{ThemeResource GlassDividerBrush}" />
-
-                <StackPanel x:Name="OutputSection" Spacing="2">
+                <StackPanel x:Name="OutputSection" Spacing="2"
+                            Visibility="{x:Bind design:GlassBind.Collapsed(ViewModel.IsDemo), Mode=OneWay}">
+                    <Rectangle Height="1" Margin="0,0,0,8" Fill="{ThemeResource GlassDividerBrush}" />
                     <Grid ColumnSpacing="{StaticResource GlassSpace8}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -580,6 +566,32 @@
                                Foreground="{ThemeResource GlassTextPrimaryBrush}"
                                AutomationProperties.LiveSetting="Assertive" />
                 </Grid>
+
+                <!-- ===== Updates: the one-time question, then "update available" ===== -->
+                <StackPanel x:Name="UpdateConsentPanel" Spacing="{StaticResource GlassSpace4}"
+                            Visibility="{x:Bind design:GlassBind.Visible(ShowUpdateConsent), Mode=OneTime}">
+                    <Rectangle Height="1" Fill="{ThemeResource GlassDividerBrush}" Margin="0,0,0,4" />
+                    <TextBlock x:Uid="FlyoutUpdateConsentText"
+                               Style="{StaticResource GlassCaptionTextStyle}" TextWrapping="WrapWholeWords" />
+                    <StackPanel Orientation="Horizontal" Spacing="{StaticResource GlassSpace8}">
+                        <design:GlassButton x:Name="UpdateConsentYesButton" x:Uid="FlyoutUpdateConsentYesButton" Click="OnUpdateConsentYesClick" />
+                        <design:GlassButton x:Name="UpdateConsentNoButton" x:Uid="FlyoutUpdateConsentNoButton" Click="OnUpdateConsentNoClick" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel x:Name="UpdateBannerPanel" Spacing="{StaticResource GlassSpace4}"
+                            Visibility="{x:Bind design:GlassBind.Visible(ShowUpdateBanner), Mode=OneTime}">
+                    <TextBlock Text="{x:Bind UpdateBannerText, Mode=OneTime}"
+                               Style="{StaticResource GlassBodyTextStyle}" FontWeight="SemiBold" TextWrapping="WrapWholeWords"
+                               AutomationProperties.LiveSetting="Polite" />
+                    <design:GlassButton x:Name="InstallUpdateButton"
+                                        x:Uid="FlyoutInstallUpdateButton"
+                                        Style="{StaticResource FlyoutActionButtonStyle}"
+                                        HorizontalAlignment="Left"
+                                        Content="{x:Bind UpdateInstallText, Mode=OneTime}"
+                                        IsPending="{x:Bind UpdateIsPending, Mode=OneTime}"
+                                        IsEnabled="{x:Bind CanInstallUpdate, Mode=OneTime}"
+                                        Click="OnInstallUpdateClick" />
+                </StackPanel>
 
             </StackPanel>
         </ScrollViewer>

@@ -4,7 +4,7 @@
     gridlines, charging bands, a line per part, time labels, hover guide and tooltip) and one plain
     summary line. The lines are drawn in code (BatteryHistoryView.xaml.cs) from the geometry in Core
     (BatteryChartModel). Colour never carries meaning alone: the lines also differ in style (solid,
-    dashed, dotted) and the legend shows the same style. Nothing here animates.
+    dashed, dotted) and the legend shows the same style. The range selector slides over the chosen period.
     Host contract: call Show(...) with the data; the view draws nothing it was not given.
 -->
 <UserControl
@@ -53,8 +53,6 @@
                                 <VisualStateGroup x:Name="CheckStates">
                                     <VisualState x:Name="Checked">
                                         <VisualState.Setters>
-                                            <Setter Target="Pill.Background" Value="{ThemeResource GlassSelectedFillBrush}" />
-                                            <Setter Target="Pill.BorderBrush" Value="{ThemeResource GlassSelectedEdgeBrush}" />
                                             <Setter Target="ContentPresenter.Foreground" Value="{ThemeResource GlassSelectedTextBrush}" />
                                             <Setter Target="ContentPresenter.FontWeight" Value="SemiBold" />
                                         </VisualState.Setters>
@@ -83,23 +81,28 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock x:Uid="HistoryTitle" VerticalAlignment="Center"
-                       Style="{StaticResource GlassLabelTextStyle}"
-                       AutomationProperties.HeadingLevel="Level3" />
+                       Style="{StaticResource GlassSectionTitleTextStyle}" FontSize="20"
+                       AutomationProperties.HeadingLevel="Level2" />
             <Border Grid.Column="1" Background="{ThemeResource GlassTrackBrush}"
                     BorderBrush="{ThemeResource GlassControlEdgeBrush}"
                     BorderThickness="{ThemeResource GlassTileEdgeThickness}"
                     CornerRadius="16" Padding="2">
-                <StackPanel x:Uid="HistoryRangeGroup" Orientation="Horizontal" XYFocusKeyboardNavigation="Enabled" TabFocusNavigation="Once">
-                    <RadioButton x:Name="DayButton" x:Uid="HistoryDayButton" GroupName="BatteryHistoryRange"
-                                 Style="{StaticResource BatteryRangeRadioStyle}" Checked="OnRangeChecked" />
-                    <RadioButton x:Name="WeekButton" x:Uid="HistoryWeekButton" GroupName="BatteryHistoryRange"
-                                 Style="{StaticResource BatteryRangeRadioStyle}" Checked="OnRangeChecked" />
-                </StackPanel>
+                <Grid>
+                    <Border x:Name="RangeSelection" HorizontalAlignment="Left" CornerRadius="14"
+                            IsHitTestVisible="False" BorderThickness="1"
+                            Background="{ThemeResource GlassSelectedFillBrush}" BorderBrush="{ThemeResource GlassSelectedEdgeBrush}" />
+                    <StackPanel x:Name="RangeOptions" x:Uid="HistoryRangeGroup" Orientation="Horizontal" XYFocusKeyboardNavigation="Enabled" TabFocusNavigation="Once">
+                        <RadioButton x:Name="DayButton" x:Uid="HistoryDayButton" GroupName="BatteryHistoryRange"
+                                     Style="{StaticResource BatteryRangeRadioStyle}" Checked="OnRangeChecked" />
+                        <RadioButton x:Name="WeekButton" x:Uid="HistoryWeekButton" GroupName="BatteryHistoryRange"
+                                     Style="{StaticResource BatteryRangeRadioStyle}" Checked="OnRangeChecked" />
+                    </StackPanel>
+                </Grid>
             </Border>
         </Grid>
 
         <!-- Legend: the swatch repeats each line's style. The swatch brushes also colour the drawn lines. -->
-        <StackPanel Orientation="Horizontal" Spacing="16">
+        <StackPanel x:Name="Legend" Orientation="Horizontal" Spacing="16" Margin="0,4,0,2">
             <StackPanel x:Uid="HistoryLegendLeftChip" Orientation="Horizontal" Spacing="6">
                 <Line x:Name="LegendLeft" X1="0" Y1="0" X2="20" Y2="0" VerticalAlignment="Center" Width="20"
                       Stroke="{ThemeResource GlassChartLeftBrush}" StrokeThickness="2.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
@@ -174,10 +177,13 @@
                     <TextBlock x:Name="Announcer" Opacity="0" Width="1" Height="1" IsHitTestVisible="False"
                                AutomationProperties.LiveSetting="Polite" />
                 </Canvas>
-                <TextBlock x:Name="EmptyText"
-                           Style="{StaticResource GlassCaptionTextStyle}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,0,0,8"
-                           IsHitTestVisible="False" Visibility="Collapsed" />
+                <StackPanel x:Name="EmptyState" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            IsHitTestVisible="False" Visibility="Collapsed">
+                    <FontIcon Glyph="&#xE9D2;" FontSize="26" Foreground="{ThemeResource GlassAccentBrush}" AutomationProperties.AccessibilityView="Raw" />
+                    <TextBlock x:Name="EmptyText" Style="{StaticResource GlassLabelTextStyle}" TextAlignment="Center" />
+                    <TextBlock x:Name="HistoryHint" x:Uid="HistoryEmptyHint" MaxWidth="320" TextAlignment="Center"
+                               Style="{StaticResource GlassCaptionTextStyle}" />
+                </StackPanel>
             </Grid>
         </views:ChartFocusControl>
 

@@ -2,6 +2,19 @@
 
 What changed in each version of Clasp, written for people who use it. Each version's full release (with the installer) is on the [releases page](https://github.com/yirock7/Clasp-releases/releases).
 
+## 0.9.0
+
+### New
+
+- **Battery history in the sidebar.** Go straight to your readings from Settings or the tray panel. A sliding selector switches between the last 24 hours and 7 days.
+- **Live previews.** Compare System, Light and Dark in General. For models with several finishes, pick a colour under Devices and see it on the drawing and in the pairing guide.
+
+### Changed
+
+- The welcome guide shows what Clasp can do, helps you pair and demonstrates where to find the tray icon. Pairing instructions step aside when a device is ready.
+- Battery rings fill in sequence as the panel opens. Background animations pause when hidden, and the new transitions respect Reduce motion.
+- The update question appears below the controls. Automatic checks skip GitHub prereleases.
+
 ## 0.8.1
 
 ### Fixed

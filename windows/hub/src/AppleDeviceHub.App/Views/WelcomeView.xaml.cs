@@ -40,12 +40,12 @@ public sealed partial class WelcomeView : UserControl
     private static string StepText(int page) => string.Format(CultureInfo.CurrentCulture, Strings.Welcome_Step_Format, page + 1, PageCount);
 
     private readonly FrameworkElement[] _pages;
-    private readonly FrameworkElement[] _dots;
+    private LiquidSlide? _stepSlide;
     private int _page = -1;
     private bool _attached;
     private bool _updatingPicker;
     private bool _updatingToggles;
-    private bool? _helpHadDevices;
+    private bool? _showPairingHelp;
     private bool _heroPlayed;
     private HubViewModel? _viewModel;
     private HubSettings? _settings;
@@ -71,16 +71,12 @@ public sealed partial class WelcomeView : UserControl
         PairingHelp.SetActive(false);
         SyncHeroModel();
         _pages = new FrameworkElement[] { Page1, Page2, Page3, Page4 };
-        _dots = new[] { Dot1, Dot2, Dot3, Dot4 };
         Unloaded += (_, _) => Detach();
         Loaded += (_, _) =>
         {
             Attach();
-            if (_page == 0 && !_heroPlayed)
-            {
-                _heroPlayed = true;
-                HeroArt.PlayOpen();
-            }
+            UpdateDots(animate: false);
+            PlayIllustration();
         };
     }
 
@@ -95,11 +91,10 @@ public sealed partial class WelcomeView : UserControl
     {
         _viewModel = viewModel;
         _settings = settings;
-        SyncHeroModel();
         Detach();
         _connection = connection;
         _companion = companion;
-        _helpHadDevices = null;
+        _showPairingHelp = null;
         PairedDevicePicker.ItemsSource = _connection is null ? null : BindableItems.From(_connection.Devices);
         SetupPairing(pairingDiscovery);
     }
@@ -112,9 +107,12 @@ public sealed partial class WelcomeView : UserControl
     {
         ushort? known = _viewModel?.ArtworkModelId;
         ushort model = ArtworkCatalog.DrawingKeyFor(known) is not null ? known!.Value : DefaultHeroModel;
-        HeroArt.SetModel(model, null);
+        HeroArt.SetModel(model, ColorFor(model));
         HeroArt.Group = AppleModelCatalog.ArtworkOf(model);
     }
+
+    private string? ColorFor(ushort? model) =>
+        _settings?.GetArtworkColorway(_connection?.SelectedDeviceId ?? _viewModel?.ArtworkDeviceId, model);
 
     /// <summary>AirPods Pro 2 (USB-C): the model the hero shows until Clasp knows the user's own.</summary>
     private const ushort DefaultHeroModel = 0x2420;
@@ -146,6 +144,7 @@ public sealed partial class WelcomeView : UserControl
     /// <summary>Starts (or restarts) the guide on <paramref name="page"/> (0 to 3), without a slide.</summary>
     public void Restart(int page = 0)
     {
+        SyncHeroModel();
         Attach();
         _page = -1;
         _heroPlayed = false;
@@ -172,12 +171,11 @@ public sealed partial class WelcomeView : UserControl
         NextButton.Content = page == PageCount - 1 ? Strings.Welcome_Button_Done : Strings.Welcome_Button_Next;
         string step = StepText(page);
         AutomationProperties.SetName(Dots, step);
-        UpdateDots();
-
-        if (page == 0 && !_heroPlayed && IsLoaded)
+        if (IsLoaded)
         {
-            _heroPlayed = true;
-            HeroArt.PlayOpen();
+            PageScroller.ChangeView(null, 0, null, disableAnimation: true);
+            UpdateDots(animate);
+            PlayIllustration();
         }
         SetPage2Active(page == 1);
         if (page == 1) RefreshDevices(refreshFromWindows: first || animate);
@@ -214,12 +212,27 @@ public sealed partial class WelcomeView : UserControl
         }
     }
 
-    private void UpdateDots()
+    private void PlayIllustration()
     {
-        for (int i = 0; i < _dots.Length; i++)
+        if (_page == 0 && !_heroPlayed)
         {
-            _dots[i].Visibility = i == _page ? Visibility.Visible : Visibility.Collapsed;
+            _heroPlayed = true;
+            HeroArt.PlayOpen();
+            Motion.Reveal(FeatureBattery, delayMs: 45);
+            Motion.Reveal(FeatureConnect, delayMs: 95);
+            Motion.Reveal(FeatureSound, delayMs: 145);
         }
+        // Show the drag from the hidden-icons popup down into the tray once per visit.
+        if (_page == 2) Motion.Reveal(GhostLogo, offsetY: -57f, delayMs: 360);
+    }
+
+    private void UpdateDots(bool animate)
+    {
+        if (_page < 0 || !Motion.CanAnimate(StepPill)) return;
+        _stepSlide ??= new LiquidSlide(StepPill);
+        float left = 18f * _page;
+        if (animate) _stepSlide.SlideTo(left, 14f);
+        else _stepSlide.Place(left, 14f);
     }
 
     private void Announce(string text)
@@ -289,7 +302,7 @@ public sealed partial class WelcomeView : UserControl
         var hub = _viewModel;
         bool live = hub is { Connection: AppleDeviceHub.Core.Contracts.ConnectionSummary.Connected or AppleDeviceHub.Core.Contracts.ConnectionSummary.Nearby };
         var found = DeviceDetection.Decide(_connection?.SelectedDeviceName, hub?.ModelName, live);
-        HeroWaiting.Update(found);
+        HeroWaiting.Update(found, ColorFor(found?.ModelId));
         string text = found is null ? Strings.Welcome_Waiting_Looking : string.Format(CultureInfo.CurrentCulture, Strings.Welcome_Waiting_Found, found.Name);
         if (WaitingStatus.Text != text) WaitingStatus.Text = text;
     }
@@ -351,16 +364,25 @@ public sealed partial class WelcomeView : UserControl
     {
         var session = _session;
         PairPanel.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
+        UpdatePairingHints();
         if (session is null)
         {
+            PairRing.IsActive = false;
             PairList.Children.Clear();
             _pairButtons.Clear();
             _pairShown.Clear();
             return;
         }
 
-        PairRing.IsActive = session.State is PairingState.Searching or PairingState.Pairing or PairingState.Connecting;
-        if (PairStatus.Text != session.StatusText) PairStatus.Text = session.StatusText;
+        PairRing.IsActive = session.IsBusy || (session.State == PairingState.Searching && !session.HasCandidates);
+        PairRing.Visibility = PairRing.IsActive ? Visibility.Visible : Visibility.Collapsed;
+        string status = _viewModel?.IsDemo == true ? session.State switch
+        {
+            PairingState.Paired => Strings.Welcome_Demo_Paired,
+            PairingState.Searching when !session.HasCandidates => Strings.Welcome_Demo_Search,
+            _ => session.StatusText,
+        } : session.StatusText;
+        if (PairStatus.Text != status) PairStatus.Text = status;
 
         var wanted = session.Candidates.Select(c => (c.Id, c.Name)).ToList();
         if (!wanted.SequenceEqual(_pairShown)) RebuildPairRows(session, wanted);
@@ -393,7 +415,11 @@ public sealed partial class WelcomeView : UserControl
                 VerticalAlignment = VerticalAlignment.Center,
                 TextWrapping = TextWrapping.WrapWholeWords,
             };
-            var button = new GlassButton { Content = Strings.Welcome_Pair_Button, Tag = candidate.Id, MinWidth = 72 };
+            var button = new GlassButton
+            {
+                Content = Strings.Welcome_Pair_Button, Tag = candidate.Id, MinWidth = 80,
+                Style = (Style)Application.Current.Resources["GlassAccentButtonStyle"],
+            };
             AutomationProperties.SetName(button, string.Format(CultureInfo.CurrentCulture, Strings.Welcome_Pair_ButtonName, candidate.Name));
             button.Click += OnPairClick;
             var row = new Grid { ColumnSpacing = 8 };
@@ -490,6 +516,19 @@ public sealed partial class WelcomeView : UserControl
         }
     }
 
+    private void UpdatePairingHints()
+    {
+        bool hasDevices = _connection?.Devices.Count > 0;
+        bool ready = _session is { HasCandidates: true } or { IsBusy: true } or { State: PairingState.Paired };
+        bool needsHelp = !hasDevices && !ready && _viewModel?.IsDemo != true;
+        EmptyPanel.Visibility = needsHelp ? Visibility.Visible : Visibility.Collapsed;
+        WaitingStatus.Visibility = ready || (_session is not null && !hasDevices) ? Visibility.Collapsed : Visibility.Visible;
+        // Only expand or collapse on a state change. Leave a manually opened guide alone on refresh.
+        if (_showPairingHelp == needsHelp) return;
+        _showPairingHelp = needsHelp;
+        PairingHelp.SetExpanded(needsHelp);
+    }
+
     private void UpdateDevices()
     {
         var connection = _connection;
@@ -498,23 +537,18 @@ public sealed partial class WelcomeView : UserControl
 
         UpdateDetection();
         PickerPanel.Visibility = hasDevices ? Visibility.Visible : Visibility.Collapsed;
-        EmptyPanel.Visibility = hasDevices ? Visibility.Collapsed : Visibility.Visible;
+        UpdatePairingHints();
         // With in-app pairing the link is always there as a fallback; without it, only when nothing is paired.
-        OpenBluetoothButton.Visibility = _hasDiscovery || !hasDevices ? Visibility.Visible : Visibility.Collapsed;
-        RefreshButton.IsEnabled = connection is not null;
+        OpenBluetoothButton.Visibility = _viewModel?.IsDemo != true && (_hasDiscovery || !hasDevices)
+            ? Visibility.Visible : Visibility.Collapsed;
+        RefreshButton.Visibility = connection is null ? Visibility.Collapsed : Visibility.Visible;
         EmptyTitle.Text = _hasDiscovery ? Strings.Welcome_Empty_TitlePairingMode : Strings.Welcome_Empty_TitlePairInWindows;
         EmptyDetail.Text = connection is null
             ? Strings.Welcome_Empty_DetailNoConnection
             : _hasDiscovery ? Strings.Welcome_Empty_DetailInApp : Strings.Welcome_Empty_DetailAfterPairing;
 
-        // The pairing help opens by itself when nothing is paired, and closes once something is. Between those
-        // changes it stays however the user left it.
-        if (_helpHadDevices != hasDevices)
-        {
-            _helpHadDevices = hasDevices;
-            PairingHelp.SetExpanded(!hasDevices);
-        }
         PairingHelp.SetModel(_viewModel?.ModelName);
+        PairingHelp.SetArtwork(_viewModel?.ArtworkModelId, ColorFor(_viewModel?.ArtworkModelId));
         if (connection is null) return;
 
         // Selection is left to the view model: its AutoSelectSoleAirPods policy picks a sole AirPods on refresh
@@ -582,7 +616,7 @@ public sealed partial class WelcomeView : UserControl
             bool canObserve = _viewModel?.IsBroadcastObservation == true;
             NearbyToggle.IsEnabled = canObserve && _settings is not null;
             NearbyToggle.IsOn = _settings?.ObserveNearbyAirPods == true;
-            NearbyHelp.Text = canObserve || _settings is null
+            NearbyHelp.Text = demo ? Strings.Welcome_Demo_Nearby : canObserve || _settings is null
                 ? Strings.Welcome_Nearby_Help
                 : Strings.Welcome_Nearby_Unavailable;
         }

@@ -52,6 +52,7 @@ public sealed partial class AuroraEdge : Control
     private Border? _glowProbe;
     private Border? _colorProbe;
     private bool _subscribed;
+    private XamlRoot? _host;
     private bool _cornerWatched;
 
     private SpriteVisual? _sprite;
@@ -117,6 +118,8 @@ public sealed partial class AuroraEdge : Control
         if (!_subscribed)
         {
             EffectsPolicy.Changed += OnEffectsChanged;
+            _host = XamlRoot;
+            if (_host is not null) _host.Changed += OnRootChanged;
             _subscribed = true;
         }
         ApplyTemplate();
@@ -128,6 +131,8 @@ public sealed partial class AuroraEdge : Control
         if (_subscribed)
         {
             EffectsPolicy.Changed -= OnEffectsChanged;
+            if (_host is not null) _host.Changed -= OnRootChanged;
+            _host = null;
             _subscribed = false;
         }
         if (_glowHost is not null) Motion.VisualOf(_glowHost).StopAnimation("Opacity");
@@ -135,6 +140,17 @@ public sealed partial class AuroraEdge : Control
     }
 
     private void OnEffectsChanged(object? sender, EventArgs e) => UpdateMode();
+
+    // Tray windows stay loaded when hidden. Pause the continuous gradient until the host returns.
+    private void OnRootChanged(XamlRoot sender, XamlRootChangedEventArgs args) => UpdateAnimation();
+
+    private void UpdateAnimation()
+    {
+        if (Motion.IsShuttingDown) return;
+        bool active = _host?.IsHostVisible == true && IsShown && CurrentMode == AuroraEdgeMode.Glowing;
+        if (!active && _glowHost is not null) Motion.VisualOf(_glowHost).StopAnimation("Opacity");
+        UpdateDrift(active);
+    }
 
     private void UpdateMode()
     {
@@ -146,9 +162,7 @@ public sealed partial class AuroraEdge : Control
             EnsureSprite();
             ApplyColors();
         }
-        // Leaving the animated state mid-glow: drop the animation so the XAML resting opacity shows.
-        else if (_glowHost is not null) Motion.VisualOf(_glowHost).StopAnimation("Opacity");
-        UpdateDrift(on && CurrentMode == AuroraEdgeMode.Glowing);
+        UpdateAnimation();
     }
 
     /// <summary>The gradient, drawn through the edge mask, as a child visual of the glow host.</summary>

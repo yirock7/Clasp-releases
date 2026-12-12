@@ -85,6 +85,7 @@ public partial class App : Application
     private ClaspCommand? _launchCommand;
     private int _playbackGeneration;
     private bool _isQuitting;
+    private bool _isolatedDemo;
     private volatile bool _quitCleanupDone;
     private int _nearbyEvaluationQueued;
     private UpdateViewModel? _updates;
@@ -176,8 +177,14 @@ public partial class App : Application
     {
         var launchArgs = Environment.GetCommandLineArgs().Skip(1).ToArray();
         var commandLaunch = ClaspCommandParser.IsCommandLaunch(launchArgs);
+        // A link can never select a transport or start a second, isolated copy.
+        var argv = commandLaunch ? CommandLaunchArguments : launchArgs;
+        var choice = TransportSelection.FromArgs(argv);
+        _isolatedDemo = choice.IsDemo && argv.Contains("--isolated-demo", StringComparer.OrdinalIgnoreCase);
+        if (_isolatedDemo) AppDataFolder.Current = Path.Combine(Path.GetTempPath(), "Clasp-Preview");
 
-        _singleInstance = new Mutex(initiallyOwned: true, SingleInstanceNames.MutexName, out bool firstInstance);
+        var mutexName = SingleInstanceNames.MutexName + (_isolatedDemo ? ".Preview" : "");
+        _singleInstance = new Mutex(initiallyOwned: true, mutexName, out bool firstInstance);
         if (!firstInstance)
         {
             // One tray icon and one engine owner per user session. A link or --command= launch
@@ -195,18 +202,26 @@ public partial class App : Application
 
         // The mutex is ours, so no other Clasp is touching the data folder. Bring over data from the pre-rename folder before
         // anything reads or writes it, and repair per-user entries that still name the old program.
-        AppDataFolder.MigrateDefault(LocalLog.Write);
-        if (StartupRegistration.RepairLegacyEntry(Environment.ProcessPath)) LocalLog.Write("Sign-in entry now points at Clasp.exe.");
-        if (ProtocolRegistration.RepairLegacy(Environment.ProcessPath)) LocalLog.Write("clasp: link entry now points at Clasp.exe.");
+        if (!_isolatedDemo)
+        {
+            AppDataFolder.MigrateDefault(LocalLog.Write);
+            if (StartupRegistration.RepairLegacyEntry(Environment.ProcessPath)) LocalLog.Write("Sign-in entry now points at Clasp.exe.");
+            if (ProtocolRegistration.RepairLegacy(Environment.ProcessPath)) LocalLog.Write("clasp: link entry now points at Clasp.exe.");
+        }
 
         _queue = DispatcherQueue.GetForCurrentThread();
         EffectsPolicy.Initialize(_queue);
-        _settings = HubSettingsStore.Load(HubSettingsStore.DefaultPath, LocalLog.Write);
+        _settings = _isolatedDemo ? new HubSettings() : HubSettingsStore.Load(HubSettingsStore.DefaultPath, LocalLog.Write);
+        if (_isolatedDemo)
+        {
+            if (argv.Contains("--demo-theme=light")) _settings.Theme = AppTheme.Light;
+            if (argv.Contains("--demo-theme=dark")) _settings.Theme = AppTheme.Dark;
+            _settings.ReduceMotion = argv.Contains("--demo-reduced-motion");
+        }
         ApplyEffectsOverrides();
         _settings.PropertyChanged += OnSettingChanged;
 
         // A command launch trusts nothing but the command: every other argument is ignored.
-        var argv = commandLaunch ? CommandLaunchArguments : launchArgs;
         if (commandLaunch)
         {
             var parsed = ClaspCommandParser.ParseArgs(launchArgs);
@@ -214,7 +229,7 @@ public partial class App : Application
             if (_launchCommand is null) LocalLog.Write($"Launch command rejected: {parsed?.Reason}");
         }
         var quietStart = argv.Contains("--startup", StringComparer.OrdinalIgnoreCase);
-        var (transport, deviceId) = CreateTransport(TransportSelection.FromArgs(argv), argv);
+        var (transport, deviceId) = CreateTransport(choice, argv);
         _transport = transport;
 
         var queue = _queue;
@@ -270,7 +285,7 @@ public partial class App : Application
         LocalLog.Write($"Startup media settings: pause-on-ear-removal={_settings.PauseMediaOnEarRemoval}; playback-controls={_settings.ShowPlaybackControls}; transport={_viewModel.Transport.Name} (origin {_viewModel.Transport.Origin}).");
 
         var updateService = new GitHubUpdateService();
-        updateService.CleanUpOldDownloads();
+        if (!_isolatedDemo) updateService.CleanUpOldDownloads();
         var updates = _updates = new UpdateViewModel(updateService, _settings);
         updates.UpdateFound += (_, release) =>
             Toasts.Show(string.Format(CultureInfo.CurrentCulture, Strings.Toast_UpdateAvailable_Title, release.Version), Strings.Toast_UpdateAvailable_Body);
@@ -278,7 +293,8 @@ public partial class App : Application
 
         var viewModel = _viewModel;
         var flyout = _flyout = new FlyoutWindow(viewModel, playbackViewModel: null,
-            audioOutput: _audioOutput, connection: _connectionViewModel, updates: updates, settings: _settings);
+            audioOutput: _audioOutput, connection: _connectionViewModel, updates: updates, settings: _settings,
+            preview: _isolatedDemo);
         var tray = _tray = new TrayIcon(TooltipText());
         var host = _host = new CompanionHost(_settings, queue, viewModel, transport, _broadcastTransport,
             _connectionViewModel, _connectionController, _audioController, _audioOutput, TooltipText, ShowSettings);
@@ -313,7 +329,7 @@ public partial class App : Application
         tray.SettingsRequested += (_, _) => ShowSettings();
         tray.QuitRequested += (_, _) => Quit();
         tray.Show();
-        ShowCrashNoticeIfAny();
+        if (!_isolatedDemo) ShowCrashNoticeIfAny();
 
         viewModel.PropertyChanged += (_, _) => RefreshTrayTooltip();
         viewModel.Left.PropertyChanged += (_, _) => RefreshTrayTooltip();
@@ -382,7 +398,8 @@ public partial class App : Application
             _host?.OnSystemPowerChange();
             _audioOutput?.ForgetHistory();
         };
-        await host.StartAsync();
+        // The preview has no global shortcuts, link registration or background audio policies.
+        if (!_isolatedDemo) await host.StartAsync();
         await ApplyPlaybackSettingAsync();
 
         // The welcome guide: once on a new install's first normal launch, or when asked for (--show=welcome, with
@@ -411,6 +428,7 @@ public partial class App : Application
         if (showWelcomeAtStartup)
             ShowWelcome(askedForWelcome ? WelcomePolicy.ParseStartPage(argv) : 0);
         if (_launchCommand is { } launchCommand) host.RunLinkCommand(launchCommand, "launch");
+        if (_isolatedDemo) return;
 
         // Automatic update checks (only after the user agreed): first a minute after launch, then
         // hourly the schedule is asked whether a daily, weekly or monthly check is due.
@@ -607,7 +625,7 @@ public partial class App : Application
     private void ShowBatteryHistory()
     {
         ShowSettings(resetToTop: false);
-        _queue?.TryEnqueue(() => _settingsWindow?.ShowBatteryHistory());
+        _queue?.TryEnqueue(DispatcherQueuePriority.Low, () => _settingsWindow?.ShowBatteryHistory());
     }
 
     private void RefreshTrayTooltip()
@@ -648,7 +666,7 @@ public partial class App : Application
                 _ = ApplyNearbyObservationSettingAsync();
                 break;
         }
-        if (!HubSettingsStore.Save(_settings, HubSettingsStore.DefaultPath))
+        if (!_isolatedDemo && !HubSettingsStore.Save(_settings, HubSettingsStore.DefaultPath))
             LocalLog.Write("Settings could not be saved; continuing with in-memory settings.");
     }
 

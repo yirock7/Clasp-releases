@@ -56,17 +56,18 @@ Nearby detection and automatic reconnect are off by default. The app does not of
 - **Tray icon.** A small wrapper over the Win32 notification area, so the flyout can be positioned next to the icon. It draws the silhouette of your selected device, tinted by battery level (no digits), dimmed when disconnected, and picks a light or dark version from the taskbar theme. It re-adds itself after Explorer restarts.
 - **Flyout.** One reusable borderless window with an acrylic backdrop and rounded corners, placed from the icon's rectangle onto the right monitor at that monitor's DPI. Clicking away or pressing Escape dismisses it.
 - **Case card.** A small window that does not steal focus, shown near the bottom of the screen when a case is opened nearby. It stays quiet during full-screen apps and presentations.
-- **Settings.** A normal resizable window.
+- **Settings.** The sidebar follows the current section as you scroll. Direct links to battery history wait for the first layout so the chart opens in view.
+- **Motion.** Composition animates the battery rings and pauses the window outline when its host is hidden. The pairing illustration runs only while its instructions are expanded and in view in Settings.
 - **Effects.** Windows' "Animation effects", "Transparency effects" and High contrast settings are respected, with overrides in Settings. Reduced transparency gives opaque surfaces; reduced motion removes movement and keeps short fades.
 - **Window edge.** The flyout, Settings and Welcome windows carry a thin outline in the app icon's colours (`Design/AuroraEdge.cs`), last in each window's root layout. It is one composition visual: the `AuroraEdgeBrush` gradient drawn through a nine-grid alpha mask, rendered once in code at 8 pixels per DIP from `AuroraEdgePolicy.EdgeAlpha` (about 3 DIP deep, soft on both sides, following the rounded corners), so there are no bands. The gradient turns once every 16 s so the colours drift around the window, and it glows a little brighter for under a second each time a window opens. It is off in High contrast, when transparency is reduced, and when the user turns off **Colour the window edge** (`HubSettings.ColoredWindowEdge`); under reduced motion it holds still and skips the glow. Colours and opacities are the `AuroraEdge*` tokens in `GlassTokens.xaml`.
 
 ## Data and logs
 
-Everything the app writes at run time (settings, battery history, `hub.log`, `crash.marker`, downloaded updates) lives under `%LOCALAPPDATA%\Clasp`, resolved by `AppDataFolder`. `hub.log` records errors by type and code, never by message, and never contains device names or Bluetooth addresses. User-visible text comes from resource files (`Strings` in Core, `Resources.resw` in the App) rather than string literals.
+The installed app stores settings, battery history, `hub.log`, `crash.marker` and downloaded updates under `%LOCALAPPDATA%\Clasp`, resolved by `AppDataFolder`. The optional isolated demo uses a separate instance lock, in-memory settings and a log under `%TEMP%\Clasp-Preview`. It skips legacy profile migration and startup registration. `hub.log` records errors by type and code and omits device names and Bluetooth addresses. User-visible text comes from `Strings` in Core and `Resources.resw` in the App.
 
 ## Updates
 
-Clasp checks the public GitHub release list (only when you allow it), downloads the installer when you click **Update**, verifies a signature against a key built into the app, and only then runs it. Details are in [INSTALLING-AND-UPDATING.md](INSTALLING-AND-UPDATING.md) and [RELEASING-UPDATES.md](RELEASING-UPDATES.md).
+With your permission, Clasp checks the public GitHub release list for the newest eligible stable version. It looks for both the installer and its signature. When you click **Update**, Clasp downloads the files, checks the size and verifies the signature against the built-in key before starting Setup. See [INSTALLING-AND-UPDATING.md](INSTALLING-AND-UPDATING.md) and [RELEASING-UPDATES.md](RELEASING-UPDATES.md).
 
 ## The optional engine and driver
 

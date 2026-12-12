@@ -31,7 +31,7 @@
                 <VisualState x:Name="Unknown">
                     <VisualState.Setters>
                         <Setter Target="Track.Visibility" Value="Collapsed" />
-                        <Setter Target="Arc.Visibility" Value="Collapsed" />
+                        <Setter Target="RingHost.Visibility" Value="Collapsed" />
                         <Setter Target="UnknownRing.Visibility" Value="Visible" />
                         <Setter Target="PercentText.Foreground" Value="{ThemeResource GlassTextSecondaryBrush}" />
                     </VisualState.Setters>
@@ -50,12 +50,11 @@
                      StrokeDashArray="2,3"
                      Margin="2"
                      Visibility="Collapsed" />
-            <!-- Data is a PathGeometry built in code (BatteryRing.xaml.cs). -->
-            <Path x:Name="Arc"
-                  Stroke="{ThemeResource GlassBatteryFillBrush}"
-                  StrokeThickness="5"
-                  StrokeStartLineCap="Round"
-                  StrokeEndLineCap="Round" />
+            <!-- The path supplies the state/theme colour and doubles as a static fallback. -->
+            <Grid x:Name="RingHost" IsHitTestVisible="False">
+                <Path x:Name="Arc" Stroke="{ThemeResource GlassBatteryFillBrush}" StrokeThickness="5"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+            </Grid>
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="0">
                 <FontIcon Glyph="&#xE945;"
                           FontSize="11"

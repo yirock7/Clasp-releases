@@ -55,7 +55,7 @@ internal sealed class FlyoutWindow : Window
     public FlyoutWindow(HubViewModel viewModel, PlaybackViewModel? playbackViewModel = null,
         AudioOutputViewModel? audioOutput = null, CompanionConnectionViewModel? connection = null,
         AppleDeviceHub.Core.Updates.UpdateViewModel? updates = null,
-        HubSettings? settings = null)
+        HubSettings? settings = null, bool preview = false)
     {
         _viewModel = viewModel;
         _foregroundProc = OnForegroundChanged;
@@ -74,7 +74,7 @@ internal sealed class FlyoutWindow : Window
         Title = "Clasp";
         _hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
 
-        WindowChrome.MakeFloating(this, activatable: true);
+        WindowChrome.MakeFloating(this, activatable: true, showInSwitchers: preview);
         WindowChrome.ApplyFloatingBackdrop(this);
         EffectsPolicy.Changed += (_, _) => WindowChrome.ApplyFloatingBackdrop(this);
 

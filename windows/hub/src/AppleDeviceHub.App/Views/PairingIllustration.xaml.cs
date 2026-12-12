@@ -29,6 +29,7 @@ public sealed partial class PairingIllustration : UserControl
     private const double ShortHold = 1.7, LongHold = 2.4;
 
     private PairingAnimationPlan? _plan;
+    private string? _colorway;
     private CompositionEllipseGeometry? _progress;
 
     /// <summary>
@@ -58,9 +59,10 @@ public sealed partial class PairingIllustration : UserControl
     }
 
     /// <summary>Shows <paramref name="plan"/> and starts its loop (or its static state).</summary>
-    public void Show(PairingAnimationPlan plan)
+    public void Show(PairingAnimationPlan plan, string? colorway = null)
     {
         _plan = plan;
+        _colorway = colorway;
         AutomationProperties.SetName(this, plan.Description);
         // The chip says the same words the step list and screen readers get (Cue.Spoken).
         Chip.Visibility = plan.Cue is null ? Visibility.Collapsed : Visibility.Visible;
@@ -92,7 +94,7 @@ public sealed partial class PairingIllustration : UserControl
         Stop();
         if (_plan is not { } plan) return;
         // The per-model drawing for the guide's model; the group is kept too so unknown models and High Contrast show the older drawing.
-        Art.SetModel(plan.ModelId, null);
+        Art.SetModel(plan.ModelId, _colorway);
         Art.Group = plan.Art;
         Art.ShowOpen();
         if (!plan.IsAnimated || !Enabled) return;

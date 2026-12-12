@@ -2329,7 +2329,7 @@
     <comment>Pairing animation chip text (first line). "·" separates the action from the hold time; "5 s" is 5 seconds. One line.</comment>
   </data>
   <data name="Pairing_Status_Searching" xml:space="preserve">
-    <value>Looking for AirPods in pairing mode…</value>
+    <value>Looking for AirPods or Beats in pairing mode…</value>
     <comment>Status line in the welcome guide's Ready to pair list while nothing has been found yet. One line, ~40 chars.</comment>
   </data>
   <data name="Pairing_Status_Pairing" xml:space="preserve">
@@ -2957,7 +2957,7 @@
     <comment>Welcome guide page 1 headline (large, centred, wraps). Also spoken by Narrator when the page is announced. About 20 chars.</comment>
   </data>
   <data name="Welcome_PageTitle_ChooseAirPods" xml:space="preserve">
-    <value>Choose your AirPods</value>
+    <value>Choose your device</value>
     <comment>Welcome guide page 2 headline (large, wraps). Also spoken when the page is announced. About 20 chars.</comment>
   </data>
   <data name="Welcome_PageTitle_FindInTray" xml:space="preserve">
@@ -2985,7 +2985,7 @@
     <comment>Primary button in the welcome guide footer on the last page (replaces Next). Button label, at most 12 chars.</comment>
   </data>
   <data name="Welcome_Waiting_Looking" xml:space="preserve">
-    <value>Looking for your AirPods</value>
+    <value>Looking for your device</value>
     <comment>Status line under the animated artwork on welcome page 2 while no device has been found. One line, centred, about 30 chars. Live region (spoken).</comment>
   </data>
   <data name="Welcome_Waiting_Found" xml:space="preserve">
@@ -3008,12 +3008,24 @@
     <value>Pair {0}</value>
     <comment>Screen-reader name of a row's Pair button on welcome page 2. {0} = the device's name. Spoken only.</comment>
   </data>
+  <data name="Welcome_Demo_Paired" xml:space="preserve">
+    <value>Demo pairing complete. Select Next to continue.</value>
+    <comment>After simulated pairing on page two, where there is no Windows list to refresh.</comment>
+  </data>
+  <data name="Welcome_Demo_Search" xml:space="preserve">
+    <value>Looking for a sample device…</value>
+    <comment>Shown while the demo pairing candidate appears.</comment>
+  </data>
+  <data name="Welcome_Demo_Nearby" xml:space="preserve">
+    <value>Demo mode uses sample readings and skips Bluetooth detection.</value>
+    <comment>Explains the disabled nearby detection control on page three in demo mode.</comment>
+  </data>
   <data name="Welcome_Empty_TitlePairingMode" xml:space="preserve">
-    <value>Put your AirPods in pairing mode</value>
+    <value>Put your device in pairing mode</value>
     <comment>Section heading on welcome page 2 when nothing is paired and in-app pairing is available. One line, wraps, about 35 chars.</comment>
   </data>
   <data name="Welcome_Empty_TitlePairInWindows" xml:space="preserve">
-    <value>Pair your AirPods in Windows first</value>
+    <value>Pair your device in Windows first</value>
     <comment>Section heading on welcome page 2 when nothing is paired and the app cannot pair itself. One line, wraps, about 35 chars.</comment>
   </data>
   <data name="Welcome_Empty_DetailNoConnection" xml:space="preserve">
@@ -3021,11 +3033,11 @@
     <comment>Small caption under the empty-state heading on welcome page 2 when the paired-device list is unavailable. Wraps to 2 lines.</comment>
   </data>
   <data name="Welcome_Empty_DetailInApp" xml:space="preserve">
-    <value>They'll appear above with a Pair button.</value>
+    <value>When it appears above, select Pair.</value>
     <comment>Small caption under the empty-state heading on welcome page 2 when in-app pairing is available. "above" refers to the list of nearby AirPods with Pair buttons. Wraps to 2 lines.</comment>
   </data>
   <data name="Welcome_Empty_DetailAfterPairing" xml:space="preserve">
-    <value>Once they're paired, they'll show up here.</value>
+    <value>Once paired, it will appear here.</value>
     <comment>Small caption under the empty-state heading on welcome page 2 when the user must pair in Windows first. Wraps to 2 lines.</comment>
   </data>
   <data name="Welcome_Picker_ConnectedSoundOutput" xml:space="preserve">
@@ -3045,7 +3057,7 @@
     <comment>Caption under the "Start Clasp when I sign in" toggle on welcome page 3 when Windows' startup setting could not be read. Wraps to 2 lines.</comment>
   </data>
   <data name="Welcome_Nearby_Help" xml:space="preserve">
-    <value>Listens for nearby AirPods to show their battery. It never pairs or connects to anything.</value>
+    <value>Listens for nearby AirPods or Beats to show battery levels. Detection alone never pairs or connects.</value>
     <comment>Caption under the "Nearby detection" toggle on welcome page 3. Wraps to 2 or 3 lines.</comment>
   </data>
   <data name="Welcome_Nearby_Unavailable" xml:space="preserve">
