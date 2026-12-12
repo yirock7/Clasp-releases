@@ -38,6 +38,7 @@ internal sealed class FlyoutWindow : Window
     private bool _prewarmed;
     private long _lastHiddenTicks;
     private long _generation;
+    private long? _queuedRefit;
     private bool _passive;
     private bool _pointerOver;
     private DispatcherQueueTimer? _passiveTimer;
@@ -93,7 +94,7 @@ internal sealed class FlyoutWindow : Window
         };
 
         _view.DismissRequested += (_, _) => _ = HideAsync();
-        _view.ContentHeightChanged += (_, _) => Refit();
+        _view.ContentHeightChanged += (_, _) => QueueRefit();
         _view.SettingsRequested += async (_, _) =>
         {
             await HideAsync();
@@ -648,10 +649,22 @@ internal sealed class FlyoutWindow : Window
         return placement;
     }
 
-    /// <summary>Content grew or shrank while open: keep the window hugging it, still anchored to the tray.</summary>
-    private void Refit()
+    // SizeChanged runs inside XAML layout. Measuring again and resizing the native window from
+    // that callback can terminate WinUI when paired-device and audio data arrive during opening.
+    // Wait for layout to finish and measure the latest content once for this opening.
+    private void QueueRefit()
     {
-        if (!_isOpen || _isClosing) return;
+        if (!_isOpen || _isClosing || Motion.IsShuttingDown || _queuedRefit == _generation) return;
+        long generation = _generation;
+        _queuedRefit = generation;
+        if (!DispatcherQueue.TryEnqueue(() => Refit(generation))) _queuedRefit = null;
+    }
+
+    private void Refit(long generation)
+    {
+        if (_queuedRefit != generation) return;
+        _queuedRefit = null;
+        if (generation != _generation || !_isOpen || _isClosing || Motion.IsShuttingDown) return;
         try
         {
             PlaceFor(MonitorFor(_iconRect, _cursor));

@@ -12,6 +12,14 @@ The script builds the app itself. It does not run the installer. It creates Clas
 
 Use the release tag clasp-vX.Y.Z as version X.Y.Z. Keep AppId in Clasp.iss unchanged for all releases so Inno Setup recognizes future installers as upgrades.
 
+## Check an installed upgrade
+
+On a Windows 11 test PC that has completed the welcome guide, exit Clasp and run
+`windows\hub\installer\tests\Test-InstalledTrayStartup.ps1 -ExpectedVersion 0.9.1` from the repository root.
+This separate check starts the installed app with its normal Bluetooth and playback controls, checks for a new tray opening and any startup errors, and leaves the app running.
+Use a saved paired device with Light theme, motion and the coloured edge enabled to exercise the 0.9.0 crash.
+Reopen the panel while device information changes and confirm it settles at the right height.
+
 ## Installer behavior
 
 The setup installs to %LOCALAPPDATA%\Programs\Clasp for the current user and does not request administrator access. It adds Start Menu entries to launch Clasp in nearby-detection mode, open the GitHub Releases page in the default browser, and uninstall Clasp. A desktop shortcut is offered as an unchecked optional task.

@@ -2,7 +2,14 @@
 
 What changed in each version of Clasp, written for people who use it. Each version's full release (with the installer) is on the [releases page](https://github.com/yirock7/Clasp-releases/releases).
 
-## 0.9.0
+## 0.9.1
+
+### Fixed
+
+- **Clasp stays open when the tray panel changes height.** Version 0.9.0 could close as Windows loaded paired devices and audio controls. Clasp now waits for Windows to finish arranging the panel before resizing it.
+- If 0.9.0 closes before you can update, [download the latest installer](https://github.com/yirock7/Clasp-releases/releases/latest) and [verify it](docs/INSTALLING-AND-UPDATING.md#check-the-download-first). Run it over your existing installation to keep your settings and battery history.
+
+## 0.9.0 (withdrawn)
 
 ### New
 
