@@ -12,7 +12,7 @@ Check battery estimates, reconnect your headphones and see where sound is playin
 
 <p align="center"><strong>Waiting for a reading</strong> &nbsp; · &nbsp; <strong>Case opened nearby</strong></p>
 
-These are the driver-free Windows panels in Clasp 0.9.1. The first shows a paired device before a battery signal arrives. The second uses sample Bluetooth readings. Device names are generic and optional playback controls are hidden.
+These are the driver-free Windows panels shown in normal use. The first shows a paired device before a battery signal arrives. The second uses sample Bluetooth readings. Device names are generic and optional playback controls are hidden.
 
 ## What it does
 
@@ -63,7 +63,7 @@ Update checks contact GitHub, which can see your IP address. You choose how ofte
 
 ## Building from source
 
-This repository contains the Windows app, its tests and the installer. Despite the repository name, you can work directly from this checkout. [Download the current source ZIP](https://github.com/yirock7/Clasp-releases/archive/refs/heads/main.zip) or [browse the exact 0.9.1 source](https://github.com/yirock7/Clasp-releases/tree/clasp-v0.9.1).
+This repository contains the Windows app, its tests and the installer. Despite the repository name, you can work directly from this checkout. [Download the current source ZIP](https://github.com/yirock7/Clasp-releases/archive/refs/heads/main.zip) or [browse the exact 0.9.2 source](https://github.com/yirock7/Clasp-releases/tree/clasp-v0.9.2).
 
 With Git and the .NET 10 SDK on Windows 11, open PowerShell and run
 

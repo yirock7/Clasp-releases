@@ -9,7 +9,7 @@ git clone https://github.com/yirock7/Clasp-releases.git Clasp
 cd Clasp
 ```
 
-Work from the folder containing `Start-Clasp.ps1`. If you’re investigating a bug in the published installer, use the [0.9.1 source archive](https://github.com/yirock7/Clasp-releases/archive/refs/tags/clasp-v0.9.1.zip) to match that release.
+Work from the folder containing `Start-Clasp.ps1`. If you’re investigating a bug in the published installer, use the [0.9.2 source archive](https://github.com/yirock7/Clasp-releases/archive/refs/tags/clasp-v0.9.2.zip) to match that release.
 
 ## Set up Windows
 
@@ -48,7 +48,13 @@ The current source previews the regular tray panel with sample readings. Try dis
 
 <img src="../assets/screenshots/demo.png" width="300" alt="Demo panel with sample battery rings, Disconnect button and simulated volume slider">
 
-The 0.9.1 installer predates this change. Its Demo can show experimental listening controls that are unavailable in normal use. Build the current source above to try the updated preview.
+To try Demo with Clasp already installed, run this in PowerShell. Close any other isolated preview first.
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\Clasp\Clasp.exe" --transport=demo --isolated-demo --show=flyout
+```
+
+For a local build, run the executable from the repository instead.
 
 ```powershell
 $exe = 'windows\hub\src\AppleDeviceHub.App\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\Clasp.exe'
