@@ -39,6 +39,7 @@ namespace AppleDeviceHub.App;
 /// proximity broadcasts read-only, and listens automatically while nearby detection is on (the default).
 ///
 /// Optional arguments for manual review: --show=flyout | --show=card (the flyout peek) | --show=settings | --show=welcome (with --welcome-page=1..4), and
+/// --demo-controls opts into simulated experimental listening controls with --transport=demo.
 /// (demo transport only) --demo=nearby | --demo=connecting to start in that connection state, and
 /// --demo-model=&lt;hex&gt; (for example --demo-model=0x1720) to show that model id's artwork and battery layout.
 ///
@@ -80,6 +81,7 @@ public partial class App : Application
     private IAirPodsTransport? _transport;
     private PlaybackViewModel? _playbackViewModel;
     private AudioOutputViewModel? _audioOutput;
+    private AudioOutputViewModel? _previewVolume;
     private WindowsAudioOutputController? _audioController;
     private CompanionHost? _host;
     private ClaspCommand? _launchCommand;
@@ -292,8 +294,17 @@ public partial class App : Application
         updates.InstallerStarted += (_, _) => Quit();
 
         var viewModel = _viewModel;
+        if (viewModel.Demo is { Scenario.DriverFree: true } previewTransport)
+        {
+            var preview = new AppleDeviceHub.Core.Audio.DemoAudioOutputController(previewTransport.DeviceDisplayName);
+            _previewVolume = new AudioOutputViewModel(preview, new HubSettings(), action => queue.TryEnqueue(() => action()));
+            viewModel.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(HubViewModel.IsConnected)) preview.SetConnected(viewModel.IsConnected);
+            };
+        }
         var flyout = _flyout = new FlyoutWindow(viewModel, playbackViewModel: null,
-            audioOutput: _audioOutput, connection: _connectionViewModel, updates: updates, settings: _settings,
+            audioOutput: _previewVolume ?? _audioOutput, connection: _connectionViewModel, updates: updates, settings: _settings,
             preview: _isolatedDemo);
         var tray = _tray = new TrayIcon(TooltipText());
         var host = _host = new CompanionHost(_settings, queue, viewModel, transport, _broadcastTransport,
@@ -453,7 +464,7 @@ public partial class App : Application
         var modelArg = argv.FirstOrDefault(a => a.StartsWith(DemoModelPrefix, StringComparison.OrdinalIgnoreCase));
         if (choice.IsDemo)
         {
-            var scenario = new DemoScenario();
+            var scenario = new DemoScenario { DriverFree = !argv.Contains("--demo-controls") };
             if (modelArg is not null)
             {
                 var text = modelArg[DemoModelPrefix.Length..].Trim();
@@ -842,6 +853,7 @@ public partial class App : Application
         }
         _flyout?.SetAudioOutputViewModel(null);
         _audioOutput?.Dispose();
+        _previewVolume?.Dispose();
         _audioOutput = null;
         _audioController = null;
         var playback = _playbackViewModel;

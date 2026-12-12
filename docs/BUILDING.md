@@ -1,6 +1,19 @@
 # Building Clasp from source
 
-You need Windows 11 (64-bit) and the .NET 10 SDK:
+## Get the code
+
+[Download the current source](https://github.com/yirock7/Clasp-releases/archive/refs/heads/main.zip) and extract it, or use Git.
+
+```powershell
+git clone https://github.com/yirock7/Clasp-releases.git Clasp
+cd Clasp
+```
+
+Work from the folder containing `Start-Clasp.ps1`. If you’re investigating a bug in the published installer, use the [0.9.1 source archive](https://github.com/yirock7/Clasp-releases/archive/refs/tags/clasp-v0.9.1.zip) to match that release.
+
+## Set up Windows
+
+Use Windows 11 x64 and install the .NET 10 SDK. You can leave the experimental driver and Rust engine alone.
 
 ```powershell
 winget install --id Microsoft.DotNet.SDK.10 --exact
@@ -31,11 +44,15 @@ dotnet build windows/hub/src/AppleDeviceHub.App/AppleDeviceHub.App.csproj -c Rel
 
 ## Demo mode
 
-Demo mode uses made-up AirPods data and no Bluetooth, which makes it good for working on the interface. Anything synthetic is labelled "Demo" on screen. Demo mode is opt-in: running the executable with no arguments uses real nearby detection, and only `--transport=demo` switches to made-up data. Start the built executable with arguments:
+The current source previews the regular tray panel with sample readings. Try disconnecting, reconnecting and adjusting the volume. These actions only affect the preview. The purple **Demo** badge distinguishes it from your own devices.
+
+<img src="../assets/screenshots/demo.png" width="300" alt="Demo panel with sample battery rings, Disconnect button and simulated volume slider">
+
+The 0.9.1 installer predates this change. Its Demo can show experimental listening controls that are unavailable in normal use. Build the current source above to try the updated preview.
 
 ```powershell
 $exe = 'windows\hub\src\AppleDeviceHub.App\bin\x64\Release\net10.0-windows10.0.19041.0\win-x64\Clasp.exe'
-& $exe --transport=demo --show=flyout
+& $exe --transport=demo --isolated-demo --show=flyout
 ```
 
 Some useful arguments (the `--demo-...` ones only apply together with `--transport=demo`):
@@ -45,6 +62,8 @@ Some useful arguments (the `--demo-...` ones only apply together with `--transpo
 | `--show=flyout`, `--show=card`, `--show=settings`, `--show=welcome` | Open that window straight away |
 | `--welcome-page=1..4` | With `--show=welcome`, jump to a page |
 | `--settings-section=general`, `airpods`, `history`, `sound`, `shortcuts`, `advanced`, `about` | With `--show=settings`, jump to a section |
+| `--demo=nearby`, `--demo=connecting` | Preview a device before the audio connection completes |
+| `--demo-controls` | Developer preview of experimental listening controls with simulated data |
 | `--demo-history` | Fill the battery history chart with made-up data (never saved) |
 | `--demo-history=sparse` | Made-up history with long gaps, as when AirPods are only used with this PC now and then |
 | `--demo-battery=low`, `unknown`, `stale` | Start with that battery situation |

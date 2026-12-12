@@ -36,6 +36,9 @@ public sealed class DemoScenario
     /// <summary>One-shot: the next command fails with a simulated, clearly labelled error.</summary>
     public bool FailNextCommand { get; set; }
 
+    /// <summary>Model a Windows audio connection without a private control session.</summary>
+    public bool DriverFree { get; init; }
+
     /// <summary>Simulated engine round trip before the command result.</summary>
     public TimeSpan CommandLatency { get; set; } = TimeSpan.FromMilliseconds(450);
 
@@ -132,14 +135,14 @@ public sealed class DemoAirPodsTransport : IAirPodsTransport
         Publish((s, now) => s with
         {
             Link = new LinkState(Observation<bool>.At(true, now), Observation<bool>.At(false, now),
-                Observation<bool>.At(true, now), Observation<bool>.At(true, now)),
+                Observation<bool>.At(!Scenario.DriverFree, now), Observation<bool>.At(true, now)),
             Battery = DemoBattery(now),
             Ears = DemoEars(now),
-            Listening = s.Listening.Actual.HasValue
+            Listening = Scenario.DriverFree || s.Listening.Actual.HasValue
                 ? s.Listening
                 : new ListeningState(Observation<ListeningMode>.At(ListeningMode.NoiseCancellation, now), SupportedModes),
-            ConversationAwareness = s.ConversationAwareness.HasValue ? s.ConversationAwareness : Observation<bool>.At(true, now),
-            AdaptiveStrength = s.AdaptiveStrength.HasValue ? s.AdaptiveStrength : Observation<int>.At(50, now),
+            ConversationAwareness = Scenario.DriverFree || s.ConversationAwareness.HasValue ? s.ConversationAwareness : Observation<bool>.At(true, now),
+            AdaptiveStrength = Scenario.DriverFree || s.AdaptiveStrength.HasValue ? s.AdaptiveStrength : Observation<int>.At(50, now),
         });
     }
 
@@ -155,7 +158,7 @@ public sealed class DemoAirPodsTransport : IAirPodsTransport
     public void SimulateExternalModeChange(ListeningMode mode)
         => Publish((s, now) => s with
         {
-            Listening = s.Listening with { Actual = Observation<ListeningMode>.At(mode, now) },
+            Listening = Scenario.DriverFree ? s.Listening : s.Listening with { Actual = Observation<ListeningMode>.At(mode, now) },
         });
 
     /// <summary>Re-publish battery values for the current <see cref="DemoScenario.Battery"/>.</summary>
@@ -201,6 +204,9 @@ public sealed class DemoAirPodsTransport : IAirPodsTransport
 
         switch (command)
         {
+            case SetListeningModeCommand or SetConversationAwarenessCommand or SetAdaptiveStrengthCommand when Scenario.DriverFree:
+                return Result(command, CommandOutcome.Unsupported, "The driver-free demo only simulates Windows audio.");
+
             case SetListeningModeCommand m:
                 if (!state.Listening.Supported.Contains(m.Mode))
                     return Result(command, CommandOutcome.Rejected, "Mode not supported (Demo).");
@@ -268,7 +274,7 @@ public sealed class DemoAirPodsTransport : IAirPodsTransport
                 Publish((s, now) => s with
                 {
                     Link = new LinkState(Observation<bool>.At(true, now), Observation<bool>.At(false, now),
-                        Observation<bool>.At(true, now), Observation<bool>.At(true, now)),
+                        Observation<bool>.At(!Scenario.DriverFree, now), Observation<bool>.At(true, now)),
                     Battery = DemoBattery(now),
                     Ears = DemoEars(now),
                 });
@@ -301,20 +307,23 @@ public sealed class DemoAirPodsTransport : IAirPodsTransport
     private const ushort DefaultModelId = 0x2720; // AirPods Pro 3
 
     private ushort DemoModelId => Scenario.ModelId ?? DefaultModelId;
+    public string DeviceDisplayName => AppleModelCatalog.DisplayNameOf(DemoModelId);
 
     private BatteryLayout DemoLayout => AppleModelCatalog.Find(DemoModelId)?.Layout ?? BatteryLayout.SingleBattery;
 
     private DeviceState Initial(DateTimeOffset now) => new(
         DeviceId: DemoDeviceId,
-        DisplayName: AppleModelCatalog.DisplayNameOf(DemoModelId),
-        ModelName: AppleModelCatalog.DisplayNameOf(DemoModelId),
+        DisplayName: DeviceDisplayName,
+        ModelName: DeviceDisplayName,
         Origin: DataOrigin.Demo,
         Sequence: 0,
         ObservedAt: now,
-        Capabilities: DemoCapabilities,
+        Capabilities: Scenario.DriverFree
+            ? DeviceCapabilities.Battery | DeviceCapabilities.ConnectControl | DeviceCapabilities.CaseLidEvents
+            : DemoCapabilities,
         Link: LinkState.Unknown,
         Battery: BatteryState.Unknown,
-        Listening: new ListeningState(Observation<ListeningMode>.Unknown, SupportedModes),
+        Listening: new ListeningState(Observation<ListeningMode>.Unknown, Scenario.DriverFree ? [] : SupportedModes),
         ConversationAwareness: Observation<bool>.Unknown,
         AdaptiveStrength: Observation<int>.Unknown)
     {

@@ -1,5 +1,7 @@
 # NTPodsAAP — Windows AAP L2CAP driver
 
+> **Research source only.** This driver is unsigned and excluded from the regular download. For battery estimates, connection and sound output, [install Clasp](../../../docs/INSTALLING-AND-UPDATING.md) with your existing Windows Bluetooth setup.
+
 **Clasp D1 candidate (2026-10-15):** this source now builds an AAP-only profile
 with authoritative bound-device validation, restricted IOCTLs and a default
 SYSTEM/Administrators device ACL. It intentionally rejects legacy ATT/hearing-aid

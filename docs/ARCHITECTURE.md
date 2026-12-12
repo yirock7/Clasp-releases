@@ -1,6 +1,8 @@
 # Architecture
 
-A short tour of how Clasp is put together, for people who want to read or change the code. For building it, see [BUILDING.md](BUILDING.md).
+Start with the [build guide](BUILDING.md) to run Clasp locally. The regular app reads nearby Bluetooth broadcasts and asks Windows about connected devices and audio outputs. A battery estimate and an audio connection can arrive independently. The tray panel keeps those states separate.
+
+For UI work, [Demo mode](BUILDING.md#demo-mode) uses `DemoAirPodsTransport` and a simulated volume controller. The default preview leaves experimental listening controls hidden. Developers can opt into those simulations with `--demo-controls`.
 
 ## The idea
 

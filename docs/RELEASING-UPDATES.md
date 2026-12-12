@@ -22,19 +22,15 @@ A release is not done until the documents describe the version that ships. Befor
 through this list against everything that changed since the last release (`git log clasp-vPREVIOUS..main`):
 
 - **`docs/release-notes/vX.Y.Z.md`** and a **`CHANGELOG.md`** entry, in plain words for users.
-- **`README.md`**: the feature list, what Clasp can and can't do, the supported-devices table
-  (what has been tested on real hardware), privacy (anything new over Bluetooth or the internet),
-  install requirements and the FAQ.
-- **The signature checker tag** in `README.md` and `docs/INSTALLING-AND-UPDATING.md`: point it at
-  the new `clasp-vX.Y.Z` tag, and update the "currently" tag below.
+- Update the feature list, device evidence, privacy notes and source links in `README.md`. Check the release link in `docs/BUILDING.md` and the version examples in the issue forms.
+- Update the installer filenames, version and checker tag in `docs/INSTALLING-AND-UPDATING.md`. Verify the commands against the published assets.
 - **`windows/hub/README.md`** and **`docs/ARCHITECTURE.md`**, when how the app works has changed
   (new components, new Windows APIs, new data flows).
 - **`docs/BUILDING.md`**: new or changed command-line arguments and Demo-mode options
   (compare with the argument comment at the top of `App.xaml.cs`).
 - **`docs/INSTALLING-AND-UPDATING.md`** and this file, when installing, updating or releasing changed.
 - **`docs/PAIRING-MODES.md`**, when pairing steps or models changed.
-- **Screenshots in `assets/screenshots/`**: retake any whose window looks different now, in Demo
-  mode (`--transport=demo` with `--show=...`), so they never show an older version.
+- Capture the regular driver-free app for the README. Remove personal device names and media titles. Disclose sample readings and keep experimental controls in developer guides. Check the [everyday guide](USING-CLASP.md) against the release.
 
 If something on the list doesn't need a change, that's fine; check it anyway.
 
@@ -81,10 +77,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\Verify-ClaspInstal
     -Installer installer\artifacts\Clasp-X.Y.Z-win-x64-setup.exe
 ```
 
-The README's one-line command downloads that script from the source repo at a fixed tag
-(currently `clasp-v0.9.1`), so when the script changes, update the tag in `README.md`,
-and `docs/INSTALLING-AND-UPDATING.md`. If the public key ever
-changes, update the fingerprint printed in those files too.
+The [installation guide](INSTALLING-AND-UPDATING.md#check-the-download-first) fetches the checker from a fixed release tag. If the public key changes, update the fingerprint there too.
 
 The signature check is the best a manual install can offer today. The long-term fix is
 Authenticode code-signing of the installer itself (free for open-source projects through

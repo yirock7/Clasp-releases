@@ -6,7 +6,7 @@ Thanks for taking an interest. Clasp is a one-person hobby project, so I may be 
 
 Use the [bug report form](https://github.com/yirock7/Clasp-releases/issues/new?template=bug_report.yml). The most helpful things you can tell me are your Clasp version (Settings, About), your Windows version, and exactly which AirPods or Beats model you have. If you can, include the last few lines of `%LOCALAPPDATA%\Clasp\hub.log`. Read it before you post it. It is written without device names or Bluetooth addresses, but it is your file.
 
-Reports from real hardware I don't own are especially valuable. The [supported devices table](README.md#supported-devices) says which models have only been checked on paper, and the [hardware report form](https://github.com/yirock7/Clasp-releases/issues/new?template=hardware-report.yml) is the quickest way to tell me what you saw.
+You can help without writing code. Check the [device table](README.md#supported-devices), then [share a hardware report](https://github.com/yirock7/Clasp-releases/issues/new?template=hardware-report.yml). Did the case battery appear when you opened the lid? Did audio switch when you connected? Missing readings help too. Please crop out personal device names, media titles and Bluetooth addresses.
 
 For anything security-related, please don't open a public issue. See [SECURITY.md](SECURITY.md).
 
@@ -19,7 +19,7 @@ dotnet test windows/hub/tests/AppleDeviceHub.Core.Tests -c Release
 dotnet build windows/hub/src/AppleDeviceHub.App/AppleDeviceHub.App.csproj -c Release -p:Platform=x64
 ```
 
-Run the app in Demo mode (`--transport=demo`, no Bluetooth needed) when you are working on the interface. BUILDING.md lists the arguments.
+[Preview the interface](docs/BUILDING.md#demo-mode) with `--transport=demo --isolated-demo`. You can keep your installed copy running. Label sample readings clearly and use real hardware for compatibility reports.
 
 ## How the code is laid out
 

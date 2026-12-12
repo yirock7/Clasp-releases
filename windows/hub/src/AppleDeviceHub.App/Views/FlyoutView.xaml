@@ -185,7 +185,7 @@
                                        Item="{x:Bind WindowsBatteryItem, Mode=OneWay}"
                                        Visibility="{x:Bind design:GlassBind.Visible(ShowWindowsRing), Mode=OneTime}" />
                     <TextBlock x:Name="BatterySourceLine"
-                               Visibility="{x:Bind design:GlassBind.Collapsed(ViewModel.IsDemo), Mode=OneWay}"
+                               Visibility="{x:Bind design:GlassBind.Visible(ShowWindowsSections), Mode=OneTime}"
                                Text="{x:Bind BatterySourceText, Mode=OneTime}"
                                Style="{StaticResource GlassCaptionTextStyle}"
                                HorizontalAlignment="Center"
@@ -222,7 +222,7 @@
                 </StackPanel>
 
                 <StackPanel x:Name="OutputSection" Spacing="2"
-                            Visibility="{x:Bind design:GlassBind.Collapsed(ViewModel.IsDemo), Mode=OneWay}">
+                            Visibility="{x:Bind design:GlassBind.Visible(ShowWindowsSections), Mode=OneTime}">
                     <Rectangle Height="1" Margin="0,0,0,8" Fill="{ThemeResource GlassDividerBrush}" />
                     <Grid ColumnSpacing="{StaticResource GlassSpace8}">
                         <Grid.ColumnDefinitions>
@@ -423,7 +423,7 @@
                 <!-- ===== Controls: only once connected (nothing to change before that) ===== -->
                 <StackPanel x:Name="ControlsPanel"
                             Spacing="{StaticResource GlassSpace12}"
-                            Visibility="{x:Bind design:GlassBind.Visible(ViewModel.IsConnected), Mode=OneWay}">
+                            Visibility="{x:Bind design:GlassBind.Visible(ShowListeningControls), Mode=OneTime}">
                     <StackPanel Spacing="{StaticResource GlassSpace8}">
                         <TextBlock x:Name="ModeHeading"
                                    x:Uid="FlyoutListeningModeHeading"

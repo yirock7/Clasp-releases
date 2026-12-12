@@ -1,32 +1,28 @@
-# Documentation
+# Clasp guides
 
-Start with the [main README](../README.md) if you just want to use Clasp.
+Clasp runs in the Windows 11 system tray. The regular download uses Windows Bluetooth and audio services. You can skip everything in the driver and protocol folders.
 
-## For users
+## Using Clasp
 
-- [Installing and updating](INSTALLING-AND-UPDATING.md): checking the download, installing, how updates work, uninstalling.
-- [Pairing modes](PAIRING-MODES.md): how to put each AirPods and Beats model into pairing mode, and where each step came from.
+| I want to… | Start here |
+| --- | --- |
+| Install Clasp or recover from a crash on 0.9.0 | [Download, verify and install](INSTALLING-AND-UPDATING.md) |
+| Connect headphones for the first time | [Pair AirPods or Beats](PAIRING-MODES.md) |
+| Find the tray icon or switch sound back to my speakers | [Everyday use](USING-CLASP.md) |
+| Understand a missing or unexpected reading | [Battery readings](USING-CLASP.md#reading-the-battery-rings) |
+| See what changed | [Changelog](../CHANGELOG.md) and [release notes](release-notes/) |
+| Get help or share results | [Discussions](https://github.com/yirock7/Clasp-releases/discussions) and [issue forms](https://github.com/yirock7/Clasp-releases/issues/new/choose) |
 
-## For people who want to build or change Clasp
+## Working on Clasp
 
-- [Building](BUILDING.md): build, test, run in Demo mode, build the installer.
-- [Toolchain](TOOLCHAIN.md): the SDK, C++ build tools, Inno Setup and Python needed, and which job needs which.
-- [Architecture](ARCHITECTURE.md): how the app is put together.
-- [Contributing](../CONTRIBUTING.md) and the [Code of Conduct](../CODE_OF_CONDUCT.md).
-- [Releasing an update](RELEASING-UPDATES.md): how releases are built, signed and published (mostly of interest to the maintainer).
-- [Release notes](release-notes/): the text of each GitHub release. The user-friendly summary of all versions is [CHANGELOG.md](../CHANGELOG.md).
+1. [Get the source and run the tests](BUILDING.md). The [toolchain guide](TOOLCHAIN.md) explains which tools each build needs.
+2. [Explore the app](../windows/hub/README.md) or [follow a reading from Bluetooth to the screen](ARCHITECTURE.md).
+3. [Contribute a fix, translation or hardware report](../CONTRIBUTING.md). Please follow the [code of conduct](../CODE_OF_CONDUCT.md) and [report security problems privately](../SECURITY.md).
 
-## Protocol reference
+Maintainers can find the [installer checks](../windows/hub/installer/README.md), [release process](RELEASING-UPDATES.md) and [third-party notices](../THIRD-PARTY-NOTICES.md) here.
 
-Notes on Apple's AirPods control protocol (AAP, sometimes called AACP). They come from the [LibrePods](https://github.com/kavishdevar/librepods) project and are kept here for reference. The current Clasp app does not use this control channel; it only reads Bluetooth broadcasts (see "What it can't do yet" in the README).
+## Research archive
 
-- [AAP Definitions](AAP%20Definitions.md)
-- [Opcodes](opcodes.md)
-- [Control commands](control_commands.md)
-- [Device information](device-info.md)
+The [Windows research notes](../windows/docs/README.md) cover experimental work outside the standard app. The following Apple control protocol references come from [LibrePods](https://github.com/kavishdevar/librepods).
 
-## Other
-
-- [Third-party notices](../THIRD-PARTY-NOTICES.md): the projects and libraries Clasp builds on, and their licences.
-- [Security policy](../SECURITY.md)
-- More protocol research notes for the optional driver live in [`windows/docs`](../windows/docs/README.md).
+[AAP definitions](AAP%20Definitions.md) · [Opcodes](opcodes.md) · [Control commands](control_commands.md) · [Device information](device-info.md)
