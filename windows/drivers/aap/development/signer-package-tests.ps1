@@ -1,5 +1,9 @@
 [CmdletBinding()]
 param(
+    # Pin the exact unsigned build reviewed for this run. Rebuilding changes the SYS digest.
+    [Parameter(Mandatory = $true)]
+    [ValidatePattern('^[A-Fa-f0-9]{64}$')]
+    [string]$ExpectedSysSha256,
     [string]$ScriptPath = '',
     [string]$SourcePackageDirectory = (Join-Path $env:LOCALAPPDATA 'Clasp\build-cache\development-driver\unsigned-current\ClaspAAP'),
     [string]$SourceBuildManifestPath = (Join-Path $env:LOCALAPPDATA 'Clasp\build-cache\development-driver\unsigned-current\build-manifest.json'),
@@ -48,11 +52,12 @@ function Get-CurrentUserMyThumbprints {
 $storeBefore = @(Get-CurrentUserMyThumbprints)
 New-Item -ItemType Directory -Path $testRoot -ErrorAction Stop | Out-Null
 try {
-    . $ScriptPath -PlanOnly -OutputDirectory $plannedOutput | Out-Null
+    . $ScriptPath -PlanOnly -OutputDirectory $plannedOutput -CacheRoot $CacheRoot `
+        -SourcePackageDirectory $SourcePackageDirectory -SourceBuildManifestPath $SourceBuildManifestPath | Out-Null
     Assert-Condition -Condition (-not (Test-Path -LiteralPath $plannedOutput)) -Message 'PlanOnly unexpectedly created its output path.'
 
     $source = Assert-SourcePackage -PackageDirectory $SourcePackageDirectory -BuildManifestPath $SourceBuildManifestPath
-    Assert-Condition -Condition ($source.package_file_sha256['ClaspAAP.sys'] -eq '48287DB2424B299EDEE438C1FBD55AD8EE06208CC4A7D98B21E415AB26AC0A42') -Message 'Pinned source SYS hash changed.'
+    Assert-Condition -Condition ($source.package_file_sha256['ClaspAAP.sys'] -eq $ExpectedSysSha256) -Message 'Pinned source SYS hash changed.'
 
     $wdkVersion = [string](Get-ObjectProperty $source.build_manifest 'wdk_version')
     $sdkVersion = [string](Get-ObjectProperty $source.build_manifest 'sdk_version')

@@ -4,6 +4,14 @@
 
 > **Research source only.** This driver is unsigned and excluded from the regular download. For battery estimates, connection and sound output, [install Clasp](../../../docs/INSTALLING-AND-UPDATING.md) with your existing Windows Bluetooth setup.
 
+For offline package checks, pass the SHA-256 recorded during review of the exact unsigned `ClaspAAP.sys` build. Rebuilding can change the digest. Keep the expected value separate from the files under test. In PowerShell, set `$candidate` to the build output directory and `$cache` to the dependency cache used by the build.
+
+```powershell
+.\development\signer-package-tests.ps1 -ExpectedSysSha256 $reviewedHash `
+    -SourcePackageDirectory "$candidate\ClaspAAP" `
+    -SourceBuildManifestPath "$candidate\build-manifest.json" -CacheRoot $cache
+```
+
 **Clasp D1 candidate (2026-10-15):** this source now builds an AAP-only profile
 with authoritative bound-device validation, restricted IOCTLs and a default
 SYSTEM/Administrators device ACL. It intentionally rejects legacy ATT/hearing-aid
