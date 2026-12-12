@@ -17,7 +17,7 @@ Download the installer and its `.sig` file from the Releases page into the same 
 
 ```powershell
 cd $env:USERPROFILE\Downloads
-Invoke-WebRequest https://raw.githubusercontent.com/yirock7/Clasp-releases/clasp-v0.8.1/windows/hub/tools/Verify-ClaspInstaller.ps1 -OutFile Verify-ClaspInstaller.ps1
+Invoke-WebRequest https://raw.githubusercontent.com/yirock7/Clasp-releases/clasp-v0.9.0/windows/hub/tools/Verify-ClaspInstaller.ps1 -OutFile Verify-ClaspInstaller.ps1
 powershell -ExecutionPolicy Bypass -File .\Verify-ClaspInstaller.ps1 -Installer .\Clasp-X.Y.Z-win-x64-setup.exe
 ```
 
@@ -44,7 +44,7 @@ Run the setup file. It installs under `%LOCALAPPDATA%\Programs\Clasp` and needs 
 
 ## Updating
 
-Clasp can check for updates itself. In Settings you choose how often: only when you click, daily, weekly or monthly. When a new version is found, clicking **Update** downloads the installer, verifies its signature against a key built into the app, runs it quietly, and reopens Clasp in the tray. An installer whose signature doesn't match is never run.
+Open **Settings > About > Check now** to look for an update. You can also choose daily, weekly or monthly checks. Starting with 0.9.0, Clasp skips GitHub prereleases. Choose **Update** to download the installer. Clasp verifies its signature against the built-in release key before running it and reopens in the tray. If the signature check fails, Clasp stops the update.
 
 You can also download a newer setup file by hand and run it. It upgrades in place and keeps your settings. If Clasp is open, setup asks before closing it.
 

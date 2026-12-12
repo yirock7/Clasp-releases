@@ -21,23 +21,22 @@ public class ConnectionTests
     [Fact]
     public async Task Demo_disconnect_keeps_the_buds_nearby_and_connect_brings_them_back()
     {
-        var states = new List<DeviceState>();
+        var states = new System.Collections.Concurrent.ConcurrentQueue<ConnectionSummary>();
         await using var demo = new DemoAirPodsTransport(TestSupport.Instant());
         await demo.StartAsync();
+        // Current changes before the event is delivered. Wait for the actual notifications we assert.
+        demo.StateChanged += (_, state) => states.Enqueue(state.Link.Summarize());
 
         var off = await demo.SendAsync(new DisconnectCommand(Guid.NewGuid()));
         Assert.Equal(CommandOutcome.Acknowledged, off.Outcome);
-        await TestSupport.WaitUntil(() => demo.Current!.Link.Summarize() == ConnectionSummary.Nearby);
+        await TestSupport.WaitUntil(() => states.Contains(ConnectionSummary.Nearby));
+        Assert.Equal(ConnectionSummary.Nearby, demo.Current!.Link.Summarize());
 
-        demo.StateChanged += (_, s) => { lock (states) states.Add(s); };
         var on = await demo.SendAsync(new ConnectCommand(Guid.NewGuid()));
         Assert.Equal(CommandOutcome.Acknowledged, on.Outcome);
-        await TestSupport.WaitUntil(() => demo.Current!.Link.Summarize() == ConnectionSummary.Connected);
-
-        lock (states)
-        {
-            Assert.Equal(new[] { ConnectionSummary.Connecting, ConnectionSummary.Connected }, states.Select(s => s.Link.Summarize()));
-        }
+        await TestSupport.WaitUntil(() => states.Contains(ConnectionSummary.Connected));
+        Assert.Equal(ConnectionSummary.Connected, demo.Current!.Link.Summarize());
+        Assert.Equal([ConnectionSummary.Nearby, ConnectionSummary.Connecting, ConnectionSummary.Connected], states);
     }
 
     [Fact]

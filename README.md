@@ -8,7 +8,7 @@ Clasp is a small, free Windows 11 tray app for AirPods and Beats. It shows the b
   <img src="assets/screenshots/flyout.png" alt="Clasp's flyout showing AirPods Pro 3 with left, right and case battery levels" width="300">
 </p>
 
-*The screenshots in this README come from Clasp's Demo mode, so the numbers are made up and the flyout carries a "Demo" label.*
+*These screenshots use sample battery readings. The listening modes and Conversation Awareness controls shown in Demo mode are simulated. The driver-free app cannot change those settings on your headphones.*
 
 I built Clasp because Windows shows almost nothing about AirPods: no battery for the case, no quick way to reconnect, and a habit of sending sound to the wrong place. Clasp fills that gap without installing a driver or changing any Windows security setting. It runs for your user account only and needs no administrator rights.
 
@@ -28,10 +28,10 @@ Click the tray icon and a small panel opens with the battery level of each earbu
 - **Battery for every part.** Left earbud, right earbud and case, each with its own ring. When you take earbuds out of the case, they move out over their own rings.
 - **Sound stays where you want it.** Clasp can remember the output you were using and switch back when your AirPods disconnect.
 - **Play and pause.** Optionally, it presses Play when your AirPods connect and pause when they leave. It can also pause when you take them out of your ears. That last one is an estimate from nearby signals, so it can lag or miss a change, and it is off by default.
-- **Battery history.** A chart for the last 24 hours or 7 days. If you only use your AirPods with this PC now and then, the long gaps shrink so the times you did use them stay readable.
+- **Battery history.** Open **Battery history** in Settings or click the history icon in the tray panel to see the last 24 hours or 7 days. The chart compresses long gaps between sessions so the readings stay easy to see.
 - **Heads-up notices.** Optionally, it tells you when the battery is low, when you open the case, or when your AirPods have moved to another device.
 - **A look that matches the icon.** The flyout, Settings and welcome guide have a thin, soft outline in the icon's colours that slowly drifts around the window. You can turn the colour off in **Settings > General** for a plain glass edge, and it is off in High Contrast and when transparency effects are off. Buttons squash and wobble like liquid when pressed, and a light follows your pointer on every panel; **Settings > General > Glass look > Classic** gives you the quieter look instead.
-- **Your actual model.** Each of the 21 supported AirPods and Beats models has its own picture. If your model comes in more than one finish, **Settings > AirPods > Device color** lets you pick yours.
+- **Your actual model.** Clasp has individual drawings for AirPods and Beats models. When multiple finishes are available, preview yours in **Settings > Devices > Device colour**.
 - **Pair from Clasp.** The welcome guide lists AirPods and Beats that are in pairing mode, each with a **Pair** button, then connects the ones you pick. It also shows the right button presses to put your model into pairing mode, and a last page sets your main options before you finish.
 
 <p align="center">
@@ -41,7 +41,7 @@ Click the tray icon and a small panel opens with the battery level of each earbu
 <p align="center">
   <img src="assets/screenshots/welcome.png" alt="Clasp's welcome page" width="260">
   &nbsp;
-  <img src="assets/screenshots/pairing-help.png" alt="Clasp's welcome guide pairing page, with the chosen AirPods, a search for AirPods in pairing mode, and pairing steps" width="260">
+  <img src="assets/screenshots/pairing-help.png" alt="Clasp showing a Pair button for nearby AirPods Pro and a guide to entering pairing mode" width="260">
 </p>
 
 You can pair new AirPods right in the welcome guide, or in Windows Settings as before. Nothing pairs until you click **Pair**, so someone else's AirPods in pairing mode nearby are never picked up by accident. Pairing in Clasp is tested with AirPods Pro 3. Headphones that ask for a code still need Windows Settings, and the guide has a link to it.
@@ -78,7 +78,7 @@ Download the latest `Clasp-X.Y.Z-win-x64-setup.exe` from the [releases page](htt
 
 ```powershell
 cd $env:USERPROFILE\Downloads
-Invoke-WebRequest https://raw.githubusercontent.com/yirock7/Clasp-releases/clasp-v0.8.1/windows/hub/tools/Verify-ClaspInstaller.ps1 -OutFile Verify-ClaspInstaller.ps1
+Invoke-WebRequest https://raw.githubusercontent.com/yirock7/Clasp-releases/clasp-v0.9.0/windows/hub/tools/Verify-ClaspInstaller.ps1 -OutFile Verify-ClaspInstaller.ps1
 powershell -ExecutionPolicy Bypass -File .\Verify-ClaspInstaller.ps1 -Installer .\Clasp-X.Y.Z-win-x64-setup.exe
 ```
 

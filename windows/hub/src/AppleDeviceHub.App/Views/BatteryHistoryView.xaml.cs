@@ -1,4 +1,5 @@
 using System.Globalization;
+using AppleDeviceHub.App.Design;
 using AppleDeviceHub.Core.Battery;
 using AppleDeviceHub.Core.Resources;
 using Microsoft.UI.Input;
@@ -16,7 +17,7 @@ namespace AppleDeviceHub.App.Views;
 /// Battery history: a 24 hours / 7 days switch, a legend, the chart and one summary line. All numbers and
 /// positions come from Core (<see cref="BatteryChartModel"/>, <see cref="BatteryChartSummary"/>); this view only
 /// draws what it is given, and moves a guide with a tooltip over the readings for the mouse, touch and the keyboard.
-/// It redraws only when it is shown, resized, switched or re-themed, never on a timer, and nothing animates.
+/// Only a range change animates. The readings are always drawn at their final coordinates.
 /// </summary>
 public sealed partial class BatteryHistoryView : UserControl
 {
@@ -33,6 +34,7 @@ public sealed partial class BatteryHistoryView : UserControl
     private BatteryChartRange _range = BatteryChartRange.Day;
     private bool _userPickedRange;
     private bool _syncingRange;
+    private LiquidSlide? _rangeSlide;
     private BatteryChartModel? _model;
     private int _probeIndex = -1;
     private bool _probeFromPointer;
@@ -47,7 +49,8 @@ public sealed partial class BatteryHistoryView : UserControl
         Label50.Text = string.Format(CultureInfo.CurrentCulture, Strings.Battery_Percent_Format, "50");
         Label0.Text = string.Format(CultureInfo.CurrentCulture, Strings.Battery_Percent_Format, "0");
         ActualThemeChanged += (_, _) => Redraw();
-        Loaded += (_, _) => Redraw();
+        Loaded += (_, _) => { PositionRange(false); Redraw(); };
+        RangeOptions.SizeChanged += (_, _) => PositionRange(false);
     }
 
     /// <summary>Shows the history of one device. <paramref name="lastHeardAt"/> keeps the estimate fresh when known.</summary>
@@ -61,6 +64,7 @@ public sealed partial class BatteryHistoryView : UserControl
         DayButton.IsChecked = _range == BatteryChartRange.Day;
         WeekButton.IsChecked = _range == BatteryChartRange.Week;
         _syncingRange = false;
+        PositionRange(false);
 
         bool any = samples.Count > 0;
         SummaryText.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
@@ -76,7 +80,21 @@ public sealed partial class BatteryHistoryView : UserControl
         if (_syncingRange) return;
         _userPickedRange = true;
         _range = ReferenceEquals(sender, WeekButton) ? BatteryChartRange.Week : BatteryChartRange.Day;
+        PositionRange(true);
         Redraw();
+        if (_model?.HasData == true) Motion.Materialise(SeriesLayer, MotionTokens.Navigate);
+    }
+
+    private void PositionRange(bool animate)
+    {
+        var button = _range == BatteryChartRange.Day ? DayButton : WeekButton;
+        if (!IsLoaded || button.ActualWidth <= 0 || !Motion.CanAnimate(RangeSelection)) return;
+        _rangeSlide ??= new LiquidSlide(RangeSelection);
+        float left = button.ActualOffset.X;
+        float width = (float)button.ActualWidth;
+        RangeSelection.Width = width;
+        if (animate && !EffectsPolicy.HighContrast) _rangeSlide.SlideTo(left, width);
+        else _rangeSlide.Place(left, width);
     }
 
     private void OnChartSizeChanged(object sender, SizeChangedEventArgs e)
@@ -116,17 +134,11 @@ public sealed partial class BatteryHistoryView : UserControl
 
         ChargingChip.Visibility = _model.Charging.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         string rangeName = _range == BatteryChartRange.Week ? Strings.History_Range_Last7Days : Strings.History_Range_Last24Hours;
-        if (_samples.Count == 0)
-        {
-            EmptyText.Text = Strings.History_Empty_NoHistory;
-            EmptyText.Visibility = Visibility.Visible;
-        }
-        else if (!_model.HasData)
-        {
-            EmptyText.Text = _range == BatteryChartRange.Week ? Strings.History_Empty_NoReadings7Days : Strings.History_Empty_NoReadings24Hours;
-            EmptyText.Visibility = Visibility.Visible;
-        }
-        else EmptyText.Visibility = Visibility.Collapsed;
+        Surface.Visibility = Legend.Visibility = _model.HasData ? Visibility.Visible : Visibility.Collapsed;
+        EmptyState.Visibility = _model.HasData ? Visibility.Collapsed : Visibility.Visible;
+        HistoryHint.Visibility = _samples.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyText.Text = _samples.Count == 0 ? Strings.History_Empty_NoHistory
+            : _range == BatteryChartRange.Week ? Strings.History_Empty_NoReadings7Days : Strings.History_Empty_NoReadings24Hours;
 
         _baseName = _samples.Count == 0
             ? Strings.History_Chart_NameNoReadings
@@ -312,7 +324,7 @@ public sealed partial class BatteryHistoryView : UserControl
 
     private void ShowAtPointer(PointerRoutedEventArgs e)
     {
-        if (_model is null) return;
+        if (_model is not { HasData: true }) return;
         double x = e.GetCurrentPoint(Surface).Position.X - PlotLeft;
         int index = _model.NearestProbe(x);
         _probeFromPointer = true;

@@ -68,25 +68,13 @@ if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
 $exeDirectory = Split-Path -Parent $exe
 $appData = [System.Environment]::GetFolderPath([System.Environment+SpecialFolder]::LocalApplicationData)
 $settingsPath = Join-Path $appData 'Clasp\settings.json'
-$logPath = Join-Path $appData 'Clasp\hub.log'
-# On a machine that still has the folder from before the rename, Clasp moves it on first start. Take the baseline from the
-# old settings file in that case, so the check still compares the same bytes before and after.
+$logPath = Join-Path ([System.IO.Path]::GetTempPath()) 'Clasp-Preview\hub.log'
+# An isolated preview must not migrate or rewrite either profile, even on an older install.
 $legacySettingsPath = Join-Path $appData 'AppleDeviceHub\settings.json'
-if (-not (Test-Path -LiteralPath $settingsPath -PathType Leaf) -and (Test-Path -LiteralPath $legacySettingsPath -PathType Leaf)) {
-    $settingsHashBefore = Get-FileHashOrMissing -Path $legacySettingsPath
-}
-else {
-    $settingsHashBefore = Get-FileHashOrMissing -Path $settingsPath
-}
-# The same migration moves the old hub.log into place (content preserved; if a new log already exists it is kept instead).
-# With no new log yet, the old file's length is the offset: otherwise every old line would count as written by this run
-# and an old error would fail the smoke.
-$legacyLogPath = Join-Path $appData 'AppleDeviceHub\hub.log'
+$legacyHashBefore = Get-FileHashOrMissing -Path $legacySettingsPath
+$settingsHashBefore = Get-FileHashOrMissing -Path $settingsPath
 $logStartOffset = if (Test-Path -LiteralPath $logPath -PathType Leaf) {
     (Get-Item -LiteralPath $logPath).Length
-}
-elseif (Test-Path -LiteralPath $legacyLogPath -PathType Leaf) {
-    (Get-Item -LiteralPath $legacyLogPath).Length
 }
 else {
     0L
@@ -110,11 +98,6 @@ catch {
     $hostQualified = $false
 }
 
-$existingProcesses = @(Get-Process -Name ([System.IO.Path]::GetFileNameWithoutExtension($exe)) -ErrorAction SilentlyContinue)
-if ($existingProcesses.Count -gt 0) {
-    throw 'An Apple Device Hub process is already running. Close Clasp before running the offline startup smoke.'
-}
-
 $startedProcess = $null
 $testFailure = $null
 $cleanupFailure = $null
@@ -127,7 +110,7 @@ $loadedRuntimeModuleNames = @()
 
 try {
     Write-Host 'Starting the published app in Demo transport (Bluetooth disabled)...'
-    $startedProcess = Start-Process -FilePath $exe -ArgumentList @('--transport=demo', '--show=flyout') -WorkingDirectory $exeDirectory -WindowStyle Normal -PassThru
+    $startedProcess = Start-Process -FilePath $exe -ArgumentList @('--transport=demo', '--isolated-demo', '--show=flyout') -WorkingDirectory $exeDirectory -WindowStyle Normal -PassThru
 
     $expectedExe = [System.IO.Path]::GetFullPath($exe)
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
@@ -171,7 +154,7 @@ try {
     } while ((Get-Date) -lt $deadline)
 
     $runLogText = Get-LogTextAppendedAfter -Path $logPath -StartOffset $logStartOffset
-    if ($runLogText -match '(?im)Unhandled:|XamlParseException|Cannot locate resource') {
+    if ($runLogText -match '(?im)Fatal \(|Unhandled:|XamlParseException|Cannot locate resource') {
         throw 'The Demo UI startup log contains a new unhandled or XAML-resource error.'
     }
 
@@ -193,7 +176,8 @@ try {
         }
         $runtimeModulesAppLocal = $true
 
-        $status = if ($hostQualified -and $null -ne $settingsHashBefore) { 'PASS' } else { 'UNVERIFIED' }
+        # An absent profile is also a valid baseline. The comparison below rejects any new file.
+        $status = if ($hostQualified) { 'PASS' } else { 'UNVERIFIED' }
         Write-Host "Visible Demo window held steady for $StableWindowSeconds seconds ($windowWidth x $windowHeight)."
         Write-Host "Loaded from publish directory: $($loadedRuntimeModuleNames -join ', ')."
     }
@@ -240,37 +224,30 @@ if ($null -ne $cleanupFailure) {
 }
 
 $settingsHashAfter = Get-FileHashOrMissing -Path $settingsPath
-$settingsBaselineMissing = $null -eq $settingsHashBefore
-$settingsFileCreated = $settingsBaselineMissing -and $null -ne $settingsHashAfter
-$settingsUnchanged = if ($settingsBaselineMissing) {
-    -not $settingsFileCreated
+if ($legacyHashBefore -ne (Get-FileHashOrMissing -Path $legacySettingsPath)) {
+    throw 'The isolated Demo UI smoke changed legacy settings.'
 }
-else {
-    [string]::Equals($settingsHashBefore, $settingsHashAfter, [System.StringComparison]::OrdinalIgnoreCase)
+$settingsUnchanged = $settingsHashBefore -eq $settingsHashAfter
+if (-not $settingsUnchanged) {
+    throw 'The isolated Demo UI smoke created, removed or changed the saved settings file.'
 }
-$settingsComparison = if ($settingsBaselineMissing -and $settingsFileCreated) {
-    'No baseline settings file; first-run settings were created.'
-}
-elseif ($settingsBaselineMissing) {
+$settingsComparison = if ($null -eq $settingsHashBefore) {
     'No saved settings file existed before or after the smoke.'
 }
 else {
     'Existing settings file hash unchanged.'
 }
-if (-not $settingsUnchanged -and -not $settingsFileCreated) {
-    throw 'The offline Demo UI smoke changed the saved settings file.'
-}
-if ($settingsFileCreated) {
-    $status = 'UNVERIFIED'
-}
 
 $runLogText = Get-LogTextAppendedAfter -Path $logPath -StartOffset $logStartOffset
-$newErrorCount = [regex]::Matches($runLogText, '(?im)Unhandled:|XamlParseException|Cannot locate resource').Count
+$newErrorCount = [regex]::Matches($runLogText, '(?im)Fatal \(|Unhandled:|XamlParseException|Cannot locate resource').Count
 if ($newErrorCount -gt 0) {
     throw 'The Demo UI startup log contains a new unhandled or XAML-resource error.'
 }
 if ($null -ne $testFailure) {
     throw $testFailure
+}
+if ($runLogText -notmatch 'Started\. Transport: .*\(origin Demo,') {
+    throw 'The isolated log did not confirm a new Demo transport session.'
 }
 
 [pscustomobject]@{

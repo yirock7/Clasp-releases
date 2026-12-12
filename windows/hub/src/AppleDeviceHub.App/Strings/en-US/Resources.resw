@@ -97,7 +97,7 @@
     <comment>Small status chip in the flyout, left of the reason the Bluetooth hardware is unavailable. One word, at most 14 characters.</comment>
   </data>
   <data name="FlyoutUpdateConsentText.Text" xml:space="preserve">
-    <value>Check for updates automatically? Clasp checks once a day. You can change this in Settings.</value>
+    <value>Check GitHub for Clasp updates once a day?</value>
     <comment>One-time question in the flyout asking whether Clasp may check for updates. Wraps to 3 lines at 380 DIP wide.</comment>
   </data>
   <data name="FlyoutUpdateConsentYesButton.Content" xml:space="preserve">
@@ -113,11 +113,11 @@
     <comment>Screen-reader help text of the flyout button that installs a downloaded update (the button label comes from the update view model). One sentence.</comment>
   </data>
   <data name="FlyoutPairNewAirPodsButton.Content" xml:space="preserve">
-    <value>Pair new AirPods</value>
+    <value>Pair AirPods or Beats</value>
     <comment>Flyout button that opens Windows Bluetooth pairing. At most 24 characters.</comment>
   </data>
   <data name="FlyoutPairNewAirPodsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
-    <value>Opens Windows Bluetooth pairing. Hold the button on the AirPods case until the light flashes white.</value>
+    <value>Opens Windows Bluetooth pairing. Put your headphones or earbuds in pairing mode.</value>
     <comment>Screen-reader help text of the Pair new AirPods button in the flyout. Two short sentences.</comment>
   </data>
   <data name="FlyoutSoundOutputHeading.Text" xml:space="preserve">
@@ -192,33 +192,33 @@
     <value>Settings</value>
     <comment>Small heading above the navigation list on the left of the Settings window. One word, ~12 characters.</comment>
   </data>
-  <data name="SettingsNavGeneral.Content" xml:space="preserve">
+  <data name="SettingsNavGeneral.Text" xml:space="preserve">
     <value>General</value>
     <comment>Navigation button on the left of the Settings window: jumps to the General section. One word, ~14 characters (rail is 184 px wide).</comment>
   </data>
-  <data name="SettingsNavAirPods.Content" xml:space="preserve">
-    <value>AirPods</value>
+  <data name="SettingsNavAirPods.Text" xml:space="preserve">
+    <value>Devices</value>
     <comment>Navigation button in the Settings window: jumps to the AirPods section. Product name AirPods, keep as is. ~14 characters.</comment>
   </data>
-  <data name="SettingsNavSound.Content" xml:space="preserve">
+  <data name="SettingsNavSound.Text" xml:space="preserve">
     <value>Sound</value>
     <comment>Navigation button in the Settings window: jumps to the Sound section. One word, ~14 characters.</comment>
   </data>
-  <data name="SettingsNavShortcuts.Content" xml:space="preserve">
+  <data name="SettingsNavShortcuts.Text" xml:space="preserve">
     <value>Shortcuts</value>
     <comment>Navigation button in the Settings window: jumps to the Shortcuts section (links and keyboard shortcuts). One word, ~14 characters.</comment>
   </data>
-  <data name="SettingsNavAdvanced.Content" xml:space="preserve">
+  <data name="SettingsNavAdvanced.Text" xml:space="preserve">
     <value>Advanced</value>
     <comment>Navigation button in the Settings window: jumps to the Advanced section. One word, ~14 characters.</comment>
   </data>
-  <data name="SettingsNavAbout.Content" xml:space="preserve">
+  <data name="SettingsNavAbout.Text" xml:space="preserve">
     <value>About</value>
     <comment>Navigation button in the Settings window: jumps to the About section (version, updates, licences). One word, ~14 characters.</comment>
   </data>
-  <data name="SettingsGeneralTitle.Text" xml:space="preserve">
-    <value>General</value>
-    <comment>Section title (large) of the General section of the Settings page. One line, short.</comment>
+  <data name="SettingsNavHistory.Text" xml:space="preserve">
+    <value>Battery history</value>
+    <comment>Settings navigation button for the battery chart.</comment>
   </data>
   <data name="SettingsAppearanceHeading.Text" xml:space="preserve">
     <value>Appearance</value>
@@ -241,7 +241,7 @@
     <comment>Choice (radio button) for Glass look in Settings &gt; General: the livelier look. One word.</comment>
   </data>
   <data name="SettingsGlassLookNote.Text" xml:space="preserve">
-    <value>Enhanced makes buttons squash and wobble like liquid when pressed, and adds a light that follows your pointer on every panel. Classic is quieter. Enhanced stays off when reduced motion or reduced transparency is on.</value>
+    <value>Enhanced adds a soft bounce to buttons and a highlight that follows your pointer.</value>
     <comment>Explanation text under the Glass look choice in Settings &gt; General. Wraps over several lines; about 2 to 4 lines at ~480 px wide.</comment>
   </data>
   <data name="SettingsColoredEdgeToggle.Header" xml:space="preserve">
@@ -249,7 +249,7 @@
     <comment>Label of a toggle switch in Settings &gt; General. On: a thin outline in the app icon's colours, slowly drifting, around each Clasp window. Off: just the plain glass edge. One line, up to ~50 characters visible.</comment>
   </data>
   <data name="SettingsColoredEdgeNote.Text" xml:space="preserve">
-    <value>A thin outline in the app icon's colours that slowly drifts around Clasp's windows. Turn this off for the plain glass edge.</value>
+    <value>A soft outline moves slowly around each window.</value>
     <comment>Explanation text under the "Colour the window edge" toggle in Settings &gt; General. Wraps over about 2 lines at ~480 px wide.</comment>
   </data>
   <data name="SettingsReduceMotionToggle.Header" xml:space="preserve">
@@ -261,7 +261,7 @@
     <comment>Label of a toggle switch in Settings &gt; General. One line, up to ~50 characters visible (wraps if longer).</comment>
   </data>
   <data name="SettingsEffectsNote.Text" xml:space="preserve">
-    <value>When these are off, Clasp follows your Windows settings for animations, transparency and contrast.</value>
+    <value>Clasp also follows your Windows accessibility settings.</value>
     <comment>Explanation text under a control in Settings &gt; General. Wraps over several lines; about 2 to 4 lines at ~480 px wide. Describes the Reduce motion and Reduce transparency toggles.</comment>
   </data>
   <data name="SettingsStartupHeading.Text" xml:space="preserve">
@@ -321,27 +321,31 @@
     <comment>Explanation text under a control in Settings &gt; General. Wraps over several lines; about 2 to 4 lines at ~480 px wide.</comment>
   </data>
   <data name="SettingsAirPodsTitle.Text" xml:space="preserve">
-    <value>AirPods</value>
+    <value>Devices</value>
     <comment>Section title (large) of the AirPods section of the Settings page. Product name AirPods, keep as is.</comment>
   </data>
   <data name="SettingsYourAirPodsHeading.Text" xml:space="preserve">
-    <value>Your AirPods</value>
+    <value>Your device</value>
     <comment>Subheading inside the AirPods section of the Settings page. One line, short.</comment>
   </data>
   <data name="SettingsYourAirPodsNote.Text" xml:space="preserve">
-    <value>Choose AirPods you've already paired in Windows. Clasp uses them when you connect from Clasp.</value>
+    <value>Choose the AirPods or Beats you want Clasp to connect to.</value>
     <comment>Explanation text under a control in Settings &gt; AirPods. Wraps over several lines; about 2 to 4 lines at ~480 px wide.</comment>
   </data>
   <data name="SettingsPairedDevicePicker.Header" xml:space="preserve">
-    <value>AirPods</value>
+    <value>Paired in Windows</value>
     <comment>Header (label above the control) of a drop-down or text box in Settings &gt; AirPods. One line, up to ~45 characters. Product name AirPods, keep as is. Lists AirPods already paired in Windows.</comment>
   </data>
   <data name="SettingsPairedDevicePicker.PlaceholderText" xml:space="preserve">
-    <value>Choose your AirPods</value>
+    <value>Choose a device</value>
     <comment>Placeholder shown in the paired-AirPods drop-down in Settings &gt; AirPods when nothing is chosen. One line, up to ~35 characters.</comment>
   </data>
+  <data name="SettingsDemoDeviceHint.Text" xml:space="preserve">
+    <value>Demo mode uses a sample device. Your Windows Bluetooth connections stay unchanged.</value>
+    <comment>Replaces the paired-device controls in the demo.</comment>
+  </data>
   <data name="SettingsColorwayPicker.Header" xml:space="preserve">
-    <value>Device color</value>
+    <value>Device colour</value>
     <comment>Header (label above the control) of a drop-down or text box in Settings &gt; AirPods. One line, up to ~45 characters. Chooses the colour of the AirPods picture; only shown when the model has several colours.</comment>
   </data>
   <data name="SettingsRefreshPairedDevicesButton.Content" xml:space="preserve">
@@ -357,7 +361,7 @@
     <comment>Button label in Settings &gt; AirPods. One line, up to ~24 characters. Forgets the chosen AirPods in Clasp (does not unpair them from Windows).</comment>
   </data>
   <data name="SettingsPairedOutputNote.Text" xml:space="preserve">
-    <value>Choosing AirPods here doesn't change your sound output. Use Sound for that.</value>
+    <value>To change where audio plays, go to Sound.</value>
     <comment>Explanation text under a control in Settings &gt; AirPods. Wraps over several lines; about 2 to 4 lines at ~480 px wide. 'Sound' refers to the Sound section of this window.</comment>
   </data>
   <data name="SettingsConnectingHeading.Text" xml:space="preserve">
@@ -789,7 +793,7 @@
     <comment>Section title (large) of the About section of the Settings page. One line, short.</comment>
   </data>
   <data name="SettingsAboutTagline.Text" xml:space="preserve">
-    <value>Connect your AirPods with one click.</value>
+    <value>Connect your AirPods or Beats with one click.</value>
     <comment>Tagline under the app name in Settings &gt; About. One line, ~40 characters (wraps if longer).</comment>
   </data>
   <data name="SettingsShowWelcomeButton.Content" xml:space="preserve">
@@ -869,19 +873,31 @@
     <comment>Choice in the Check for updates drop-down in Settings &gt; About. One word.</comment>
   </data>
   <data name="WelcomePage1Body.Text" xml:space="preserve">
-    <value>Clasp shows your AirPods battery, connects them in one click, and keeps your sound where you want it.</value>
+    <value>Set up your AirPods or Beats for Windows.</value>
     <comment>Welcome page 1 intro under the headline, centred, wraps to 3 lines.</comment>
   </data>
+  <data name="WelcomeFeatureBattery.Text" xml:space="preserve">
+    <value>Check battery levels at a glance</value>
+    <comment>First benefit on the welcome screen.</comment>
+  </data>
+  <data name="WelcomeFeatureConnect.Text" xml:space="preserve">
+    <value>Reconnect from the Windows tray</value>
+    <comment>Second benefit on the welcome screen.</comment>
+  </data>
+  <data name="WelcomeFeatureSound.Text" xml:space="preserve">
+    <value>Choose where your sound plays</value>
+    <comment>Third benefit on the welcome screen.</comment>
+  </data>
   <data name="WelcomePage2Intro.Text" xml:space="preserve">
-    <value>Pick your AirPods, or pair new ones right here.</value>
+    <value>Choose your paired AirPods or Beats, or pair a new device here.</value>
     <comment>Welcome page 2 intro under the headline, wraps to 2 lines.</comment>
   </data>
   <data name="WelcomePairedPicker.Header" xml:space="preserve">
-    <value>AirPods</value>
+    <value>Paired in Windows</value>
     <comment>Header above the paired-device drop-down on welcome page 2. One word, product name.</comment>
   </data>
   <data name="WelcomePairedPicker.PlaceholderText" xml:space="preserve">
-    <value>Choose your AirPods</value>
+    <value>Choose a device</value>
     <comment>Placeholder inside the paired-device drop-down on welcome page 2 when nothing is selected. One line, about 20 chars.</comment>
   </data>
   <data name="WelcomeRefreshButton.Content" xml:space="preserve">
@@ -889,7 +905,7 @@
     <comment>Button on welcome page 2 that re-reads the paired devices from Windows. Button label, at most 12 chars.</comment>
   </data>
   <data name="WelcomePage3Body.Text" xml:space="preserve">
-    <value>Clasp lives in the tray, next to the clock. Click its icon to see your AirPods.</value>
+    <value>Click the Clasp icon next to the clock to see your battery and sound controls.</value>
     <comment>Welcome page 3 intro under the headline, wraps to 2 or 3 lines.</comment>
   </data>
   <data name="WelcomeTrayIllustration.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
@@ -1004,6 +1020,10 @@
     <value>Back</value>
     <comment>Button in the welcome guide footer that goes to the previous page. Button label, at most 10 chars (72 DIP wide).</comment>
   </data>
+  <data name="HistoryEmptyHint.Text" xml:space="preserve">
+    <value>Connect your device and turn on nearby detection to start collecting battery readings.</value>
+    <comment>How to start recording data when there is no battery history yet.</comment>
+  </data>
   <data name="HistoryTitle.Text" xml:space="preserve">
     <value>Battery history</value>
     <comment>Heading above the battery history chart. One line, about 18 chars; shares the row with the range switch.</comment>
@@ -1065,11 +1085,11 @@
     <comment>Tooltip of the close (X) button on the "AirPods moved to another device" notice. One short word.</comment>
   </data>
   <data name="PairingHelpExpander.Header" xml:space="preserve">
-    <value>How to pair your AirPods</value>
+    <value>How to enter pairing mode</value>
     <comment>Header of the collapsible pairing help (welcome page 2 and Settings &gt; AirPods). One line, about 25 chars.</comment>
   </data>
   <data name="PairingHelpExpander.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
-    <value>How to pair your AirPods</value>
+    <value>How to enter pairing mode</value>
     <comment>Screen-reader name of the collapsible pairing help. Same wording as its header. Spoken only.</comment>
   </data>
   <data name="PairingHelpModelPicker.Header" xml:space="preserve">

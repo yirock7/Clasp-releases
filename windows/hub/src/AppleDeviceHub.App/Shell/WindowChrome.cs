@@ -16,10 +16,10 @@ internal static class WindowChrome
     /// no DWM accent border (the view draws its own luminous edge). Non-activatable windows
     /// never take keyboard focus, so they cannot interrupt typing.
     /// </summary>
-    public static void MakeFloating(Window window, bool activatable)
+    public static void MakeFloating(Window window, bool activatable, bool showInSwitchers = false)
     {
         var appWindow = window.AppWindow;
-        appWindow.IsShownInSwitchers = false;
+        appWindow.IsShownInSwitchers = showInSwitchers;
         if (appWindow.Presenter is OverlappedPresenter p)
         {
             p.IsAlwaysOnTop = true;
@@ -32,7 +32,8 @@ internal static class WindowChrome
         }
 
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
-        nint ex = GetWindowLongPtr(hwnd, GWL_EXSTYLE) | WS_EX_TOOLWINDOW;
+        nint ex = GetWindowLongPtr(hwnd, GWL_EXSTYLE);
+        if (!showInSwitchers) ex |= WS_EX_TOOLWINDOW;
         if (!activatable) ex |= WS_EX_NOACTIVATE;
         SetWindowLongPtr(hwnd, GWL_EXSTYLE, ex);
         RemoveNativeFrame(hwnd);

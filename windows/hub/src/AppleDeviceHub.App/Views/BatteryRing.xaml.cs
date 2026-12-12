@@ -1,22 +1,22 @@
 ﻿using System.ComponentModel;
-using System.Diagnostics;
+using System.Numerics;
 using AppleDeviceHub.App.Design;
 using AppleDeviceHub.Core.Presentation;
 using AppleDeviceHub.Core.Resources;
-using Microsoft.UI.Dispatching;
+using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
 using Windows.Foundation;
 
 namespace AppleDeviceHub.App.Views;
 
 /// <summary>
-/// Determinate battery ring. <see cref="PlayFill"/> sweeps the arc from empty to the level
-/// once (case-open moment); later level changes jump. The sweep is a short, self-stopping
-/// UI-thread tween (no idle timers); reduced motion shows the final arc immediately.
+/// The compositor draws the battery sweep. The reported text updates immediately, even during
+/// a sweep. Hidden rings and reduced motion use the final reading without any animation.
 /// </summary>
 public sealed partial class BatteryRing : UserControl
 {
@@ -28,21 +28,28 @@ public sealed partial class BatteryRing : UserControl
     private const double RingStroke = 5;
     private static readonly TimeSpan FillDuration = TimeSpan.FromMilliseconds(420);
 
-    private readonly Stopwatch _clock = new();
-    private DispatcherQueueTimer? _timer;
+    private CompositionEllipseGeometry? _geometry;
+    private CompositionColorBrush? _stroke;
     private BatteryItemViewModel? _subscribed;
-    private double _shown;      // 0..1 currently drawn
-    private double _tweenFrom;
-    private bool _tweening;
+    private float _target = -1;
+    private bool _active;
 
     public BatteryRing()
     {
         InitializeComponent();
-        Loaded += (_, _) => Attach();
+        Loaded += (_, _) =>
+        {
+            EnsureGeometry();
+            Attach();
+            EffectsPolicy.Changed += OnEffectsChanged;
+        };
+        Arc.RegisterPropertyChangedCallback(Microsoft.UI.Xaml.Shapes.Shape.StrokeProperty, (_, _) => UpdateColor());
+        ActualThemeChanged += (_, _) => DispatcherQueue.TryEnqueue(UpdateColor);
         Unloaded += (_, _) =>
         {
+            EffectsPolicy.Changed -= OnEffectsChanged;
             Detach();
-            StopTween();
+            SetActive(false);
         };
     }
 
@@ -52,52 +59,97 @@ public sealed partial class BatteryRing : UserControl
         set => SetValue(ItemProperty, value);
     }
 
-    /// <summary>Sweep the arc from empty to the current level (jumps under reduced motion).</summary>
-    public void PlayFill()
+    public void SetActive(bool active)
     {
-        StopTween();
-        double target = TargetLevel();
-        if (EffectsPolicy.ReduceMotion || target <= 0)
+        _active = active;
+        if (!active) Settle();
+    }
+
+    public void PlayFill(int delayMs = 0) => SetLevel(replay: true, delayMs);
+
+    private void OnEffectsChanged(object? sender, EventArgs e)
+    {
+        UpdateColor();
+        if (EffectsPolicy.ReduceMotion) Settle();
+    }
+
+    private void EnsureGeometry()
+    {
+        if (_geometry is not null || Motion.IsShuttingDown) return;
+        try
         {
-            DrawArc(target);
+            var c = Motion.VisualOf(RingHost).Compositor;
+            var geometry = c.CreateEllipseGeometry();
+            geometry.Center = new Vector2((float)RingSize / 2);
+            geometry.Radius = new Vector2((float)(RingSize - RingStroke) / 2);
+            geometry.TrimEnd = TargetLevel();
+            var arc = c.CreateSpriteShape(geometry);
+            // Composition ellipses already start at twelve o'clock and wind clockwise.
+            arc.StrokeThickness = (float)RingStroke;
+            arc.StrokeStartCap = arc.StrokeEndCap = CompositionStrokeCap.Round;
+            _stroke = c.CreateColorBrush();
+            arc.StrokeBrush = _stroke;
+            UpdateColor();
+            var visual = c.CreateShapeVisual();
+            visual.Size = new Vector2((float)RingSize);
+            visual.Shapes.Add(arc);
+            ElementCompositionPreview.SetElementChildVisual(RingHost, visual);
+            _geometry = geometry;
+            Arc.Data = null;
+        }
+        catch (Exception ex)
+        {
+            Shell.LocalLog.Write($"Using static battery arc ({LogText.ExceptionKind(ex)}).");
+            _stroke = null;
+            DrawArc(TargetLevel());
+        }
+    }
+
+    private void UpdateColor()
+    {
+        if (!Motion.IsShuttingDown && _stroke is not null && Arc.Stroke is SolidColorBrush brush)
+            _stroke.Color = brush.Color;
+    }
+
+    private void Settle()
+    {
+        if (_geometry is null || Motion.IsShuttingDown) return;
+        _geometry.StopAnimation("TrimEnd");
+        _geometry.TrimEnd = TargetLevel();
+    }
+
+    private float TargetLevel() => Item is { IsKnown: true } item ? (float)Math.Clamp(item.Level01, 0, 1) : 0;
+
+    private void SetLevel(bool replay = false, int delayMs = 0)
+    {
+        float level = TargetLevel();
+        if (!replay && _target == level) return;
+        _target = level;
+        if (_geometry is null)
+        {
+            if (IsLoaded) DrawArc(level);
             return;
         }
-        _tweenFrom = 0;
-        DrawArc(0);
-        _tweening = true;
-        _clock.Restart();
-        _timer ??= CreateTimer();
-        _timer.Start();
+        if (!_active || level <= 0 || EffectsPolicy.ReduceMotion || !Motion.CanAnimate(RingHost))
+        {
+            Settle();
+            return;
+        }
+
+        var c = _geometry.Compositor;
+        var sweep = c.CreateScalarKeyFrameAnimation();
+        if (replay)
+        {
+            sweep.InsertKeyFrame(0f, 0f);
+            sweep.DelayTime = TimeSpan.FromMilliseconds(delayMs);
+            sweep.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+        }
+        sweep.InsertKeyFrame(1f, level, Motion.EaseOut(c));
+        sweep.Duration = replay ? FillDuration : MotionTokens.Navigate;
+        _geometry.StartAnimation("TrimEnd", sweep);
     }
 
     protected override AutomationPeer OnCreateAutomationPeer() => new RingPeer(this);
-
-    private DispatcherQueueTimer CreateTimer()
-    {
-        var timer = DispatcherQueue.CreateTimer();
-        timer.Interval = TimeSpan.FromMilliseconds(16);
-        timer.IsRepeating = true;
-        timer.Tick += (_, _) => OnTweenTick();
-        return timer;
-    }
-
-    private void OnTweenTick()
-    {
-        double t = Math.Clamp(_clock.Elapsed.TotalMilliseconds / FillDuration.TotalMilliseconds, 0, 1);
-        double eased = 1 - Math.Pow(1 - t, 3); // ease-out cubic
-        double target = TargetLevel();         // retargets if the level changes mid-sweep
-        DrawArc(_tweenFrom + (target - _tweenFrom) * eased);
-        if (t >= 1) StopTween();
-    }
-
-    private void StopTween()
-    {
-        _tweening = false;
-        _timer?.Stop();
-        _clock.Reset();
-    }
-
-    private double TargetLevel() => Item is { IsKnown: true } item ? Math.Clamp(item.Level01, 0, 1) : 0;
 
     private void OnItemChanged()
     {
@@ -142,14 +194,14 @@ public sealed partial class BatteryRing : UserControl
             : "Normal";
         VisualStateManager.GoToState(this, state, false);
         AutomationProperties.SetName(this, item?.AutomationName ?? Strings.BatteryTile_AutomationNameUnknown);
-        if (!_tweening) DrawArc(TargetLevel());
+        UpdateColor();
+        SetLevel();
     }
 
     /// <summary>Clockwise arc from 12 o'clock covering <paramref name="level"/> of the circle.</summary>
     private void DrawArc(double level)
     {
-        _shown = Math.Clamp(level, 0, 1);
-        if (_shown <= 0.001)
+        if (level <= 0.001)
         {
             Arc.Data = null;
             return;
@@ -157,7 +209,7 @@ public sealed partial class BatteryRing : UserControl
 
         double r = (RingSize - RingStroke) / 2;
         double c = RingSize / 2;
-        double sweep = Math.Min(_shown, 0.9999) * 2 * Math.PI;
+        double sweep = Math.Min(level, 0.9999) * 2 * Math.PI;
         var start = new Point(c, c - r);
         var end = new Point(c + r * Math.Sin(sweep), c - r * Math.Cos(sweep));
 

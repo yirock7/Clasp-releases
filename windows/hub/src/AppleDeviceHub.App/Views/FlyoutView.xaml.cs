@@ -99,6 +99,7 @@ public sealed partial class FlyoutView : UserControl
                 _playRingsWhenLoaded = false;
                 PlayCaseOpen();
             }
+            else if (_isShown) FillVisibleRings();
         };
         Unloaded += (_, _) =>
         {
@@ -470,6 +471,7 @@ public sealed partial class FlyoutView : UserControl
         if (_isShown && _shownGeneration != generation) OnHidden(_shownGeneration);
         _shownGeneration = generation;
         _isShown = true;
+        SetRingsActive(true);
         Attach();
         AttachPlayback();
         AttachAudioOutput();
@@ -481,6 +483,7 @@ public sealed partial class FlyoutView : UserControl
         _ = Connection?.RefreshAsync();
         ProjectOutputVolume();
         SyncHero(replay: true);
+        if (IsLoaded) FillVisibleRings();
         if (takeFocus) FocusFirstControl(byKeyboard ? FocusState.Keyboard : FocusState.Programmatic);
     }
 
@@ -504,11 +507,25 @@ public sealed partial class FlyoutView : UserControl
             return;
         }
         Artwork.PlayOpen();
+        FillVisibleRings();
+    }
+
+    private void SetRingsActive(bool active)
+    {
+        LeftRing.SetActive(active);
+        RightRing.SetActive(active);
+        CaseRing.SetActive(active);
+        WindowsRing.SetActive(active);
+        SingleRing.SetActive(active);
+    }
+
+    private void FillVisibleRings()
+    {
         if (ShowThreeRings)
         {
             LeftRing.PlayFill();
-            RightRing.PlayFill();
-            if (ShowCaseRing) CaseRing.PlayFill();
+            RightRing.PlayFill(40);
+            if (ShowCaseRing) CaseRing.PlayFill(80);
         }
         if (ShowSingleRing) SingleRing.PlayFill();
         if (ShowWindowsRing) WindowsRing.PlayFill();
@@ -519,6 +536,8 @@ public sealed partial class FlyoutView : UserControl
     {
         if (_isShown && generation != _shownGeneration) return;
         _isShown = false;
+        _playRingsWhenLoaded = false;
+        SetRingsActive(false);
         CancelOutputVolumeIntent();
         _artworkCueTimer?.Stop();
         Artwork.SuspendCueAnimations();
@@ -541,7 +560,7 @@ public sealed partial class FlyoutView : UserControl
                 focused.Focus(FocusState.Keyboard);
             return;
         }
-        if (ShowPairedConnection && TryFocus(PairedConnectButton, state)) return;
+        if (ShowPairedConnection && TryFocus(ShowPairNewAirPods ? PairNewAirPodsButton : PairedConnectButton, state)) return;
         if (TryFocus(ConnectButton, state)) return;
         if (TryFocus(OutputVolumeSlider, state)) return;
         SettingsIconButton.Focus(state);
@@ -930,6 +949,7 @@ public sealed partial class FlyoutView : UserControl
                 Artwork.ShowOpen();
                 break;
             case HeroState.Connected:
+                if (!replay && _isShown) FillVisibleRings();
                 // Coming from Connecting the lid is already open: only the rings fill.
                 if (previous == HeroState.Connecting && !replay) Artwork.ShowOpen();
                 else Artwork.PlayOpen();

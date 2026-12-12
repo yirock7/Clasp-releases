@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-    Settings page (host: normal window on the clear GlassBackdrop, ~720 x 640 DIP).
+    Settings page (host: normal window on the clear GlassBackdrop, ~820 x 728 DIP).
     Glass navigation chrome (left rail) around readable content surfaces (right, scrolling).
 -->
 <UserControl
@@ -17,37 +17,157 @@
     FontWeight="Medium"
     Background="Transparent">
 
+    <UserControl.Resources>
+        <!-- The miniature window uses each button's background to preview the theme.
+             The native radio button retains arrow-key navigation and checked semantics. -->
+        <Style x:Key="ThemeChoiceStyle" TargetType="RadioButton">
+            <Setter Property="UseSystemFocusVisuals" Value="True" />
+            <Setter Property="FocusVisualMargin" Value="-1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="MinWidth" Value="124" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Grid x:Name="Tile" CornerRadius="12" Background="{ThemeResource GlassControlFillBrush}"
+                              BorderThickness="1" BorderBrush="{ThemeResource GlassControlEdgeBrush}">
+                            <VisualStateManager.VisualStateGroups>
+                                <VisualStateGroup x:Name="CommonStates">
+                                    <VisualState x:Name="Normal" />
+                                    <VisualState x:Name="PointerOver">
+                                        <VisualState.Setters>
+                                            <Setter Target="Hover.Background" Value="{ThemeResource GlassHoverOverlayBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Pressed">
+                                        <VisualState.Setters>
+                                            <Setter Target="Hover.Background" Value="{ThemeResource GlassPressedOverlayBrush}" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Disabled">
+                                        <VisualState.Setters><Setter Target="Tile.Opacity" Value="0.5" /></VisualState.Setters>
+                                    </VisualState>
+                                </VisualStateGroup>
+                                <VisualStateGroup x:Name="CheckStates">
+                                    <VisualState x:Name="Unchecked" />
+                                    <VisualState x:Name="Checked">
+                                        <VisualState.Setters>
+                                            <Setter Target="Tile.Background" Value="{ThemeResource GlassSelectedFillBrush}" />
+                                            <Setter Target="Tile.BorderBrush" Value="{ThemeResource GlassSelectedEdgeBrush}" />
+                                            <Setter Target="Tick.Visibility" Value="Visible" />
+                                            <Setter Target="Caption.FontWeight" Value="SemiBold" />
+                                        </VisualState.Setters>
+                                    </VisualState>
+                                    <VisualState x:Name="Indeterminate" />
+                                </VisualStateGroup>
+                            </VisualStateManager.VisualStateGroups>
+                            <Border x:Name="Hover" CornerRadius="11" />
+                            <Grid RowDefinitions="48,Auto" ColumnDefinitions="*,Auto" Margin="6,6,6,7" RowSpacing="6">
+                                <Grid Grid.ColumnSpan="2" Background="{TemplateBinding Background}" CornerRadius="7"
+                                      Padding="8" ColumnDefinitions="22,*" ColumnSpacing="6" AutomationProperties.AccessibilityView="Raw">
+                                    <Border CornerRadius="4" Background="#44849DCC">
+                                        <Rectangle Height="6" RadiusX="3" RadiusY="3" Fill="#538CEF" VerticalAlignment="Top" Margin="3,5,3,0" />
+                                    </Border>
+                                    <Grid Grid.Column="1" CornerRadius="4" Background="#30849DCC" Padding="6">
+                                        <Rectangle Width="23" Height="4" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                   RadiusX="2" RadiusY="2" Fill="#FF8296BC" />
+                                        <Border Width="19" Height="10" Background="#457DEC" CornerRadius="5"
+                                                HorizontalAlignment="Right" VerticalAlignment="Bottom">
+                                            <Ellipse Height="6" Width="6" Fill="White" Margin="2" HorizontalAlignment="Right" />
+                                        </Border>
+                                    </Grid>
+                                </Grid>
+                                <ContentPresenter x:Name="Caption" Grid.Row="1" Margin="4,0"
+                                                  Content="{TemplateBinding Content}" Foreground="{ThemeResource GlassTextPrimaryBrush}" />
+                                <FontIcon x:Name="Tick" Grid.Row="1" Grid.Column="1" Margin="4,0" Visibility="Collapsed"
+                                          Glyph="&#xE73E;" FontSize="14" Foreground="{ThemeResource GlassSelectedTextBrush}"
+                                          AutomationProperties.AccessibilityView="Raw" />
+                            </Grid>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
     <Grid>
     <!-- Reduced transparency: an opaque page behind the (also opaque) surfaces. -->
     <Border design:GlassFallback.ShowWhenOpaque="True"
             Background="{ThemeResource GlassOpaqueFillBrush}"
             Visibility="Collapsed" />
     <!-- Top inset clears the caption buttons (the window extends content into the title bar). -->
-    <Grid Padding="16,44,16,16" ColumnSpacing="{StaticResource GlassSpace16}">
+    <Grid Padding="16,40,16,16" ColumnSpacing="{StaticResource GlassSpace16}">
         <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="184" />
+            <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
         <!-- ===== Glass navigation chrome ===== -->
-        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
+        <ScrollViewer x:Name="NavScroller" Width="194" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
         <design:GlassSurface Style="{StaticResource GlassNestedSurfaceStyle}" VerticalAlignment="Top" TracksPointerLight="True">
             <StackPanel Spacing="{StaticResource GlassSpace4}">
-                <StackPanel Orientation="Horizontal" Spacing="10" Margin="8,4,8,12" AutomationProperties.AccessibilityView="Raw">
-                    <views:ClaspLogo x:Name="BrandMark" Width="28" Height="28" VerticalAlignment="Center" />
-                    <TextBlock Text="Clasp" Style="{StaticResource GlassSectionTitleTextStyle}" FontSize="18" VerticalAlignment="Center" />
+                <StackPanel Orientation="Horizontal" Spacing="10" Margin="8,6,8,14">
+                    <views:ClaspLogo x:Name="BrandMark" Width="36" Height="36" VerticalAlignment="Center" />
+                    <StackPanel x:Name="BrandCaption" VerticalAlignment="Center">
+                        <TextBlock Text="Clasp" Style="{StaticResource GlassSectionTitleTextStyle}" FontSize="18" />
+                        <TextBlock x:Uid="SettingsRailTitle" Style="{StaticResource GlassCaptionTextStyle}" AutomationProperties.HeadingLevel="Level1" />
+                    </StackPanel>
                 </StackPanel>
-                <TextBlock x:Uid="SettingsRailTitle"
-                           Style="{StaticResource GlassCaptionTextStyle}"
-                           FontWeight="SemiBold"
-                           Margin="10,0,8,4"
-                           AutomationProperties.HeadingLevel="Level1" />
-                <design:GlassButton x:Uid="SettingsNavGeneral" x:Name="NavGeneral" Style="{StaticResource GlassNavSelectedButtonStyle}" Tag="General" Click="OnNavClick" />
-                <design:GlassButton x:Uid="SettingsNavAirPods" x:Name="NavAirPods" Style="{StaticResource GlassNavButtonStyle}" Tag="AirPods" Click="OnNavClick" />
-                <design:GlassButton x:Uid="SettingsNavSound" x:Name="NavSound" Style="{StaticResource GlassNavButtonStyle}" Tag="Sound" Click="OnNavClick" />
-                <design:GlassButton x:Uid="SettingsNavShortcuts" x:Name="NavShortcuts" Style="{StaticResource GlassNavButtonStyle}" Tag="Shortcuts" Click="OnNavClick" />
-                <design:GlassButton x:Uid="SettingsNavAdvanced" x:Name="NavAdvanced" Style="{StaticResource GlassNavButtonStyle}" Tag="Advanced" Click="OnNavClick" />
-                <design:GlassButton x:Uid="SettingsNavAbout" x:Name="NavAbout" Style="{StaticResource GlassNavButtonStyle}" Tag="About" Click="OnNavClick" />
+                <Grid>
+                    <Border x:Name="NavSelection" Height="40" VerticalAlignment="Top" CornerRadius="12"
+                            Background="{ThemeResource GlassSelectedFillBrush}" BorderBrush="{ThemeResource GlassSelectedEdgeBrush}"
+                            BorderThickness="1" IsHitTestVisible="False" />
+                    <StackPanel x:Name="NavItems" Spacing="4">
+                        <design:GlassButton x:Name="NavGeneral" Style="{StaticResource GlassNavSelectedButtonStyle}"
+                                            AutomationProperties.Name="{x:Bind GeneralLabel.Text}" Click="OnNavClick">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Glyph="&#xE713;" FontSize="16" Width="18" AutomationProperties.AccessibilityView="Raw" />
+                                <TextBlock x:Name="GeneralLabel" x:Uid="SettingsNavGeneral" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </design:GlassButton>
+                        <design:GlassButton x:Name="NavAirPods" Style="{StaticResource GlassNavButtonStyle}"
+                                            AutomationProperties.Name="{x:Bind AirPodsLabel.Text}" Click="OnNavClick">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Glyph="&#xE7F6;" FontSize="16" Width="18" AutomationProperties.AccessibilityView="Raw" />
+                                <TextBlock x:Name="AirPodsLabel" x:Uid="SettingsNavAirPods" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </design:GlassButton>
+                        <design:GlassButton x:Name="NavHistory" Style="{StaticResource GlassNavButtonStyle}"
+                                            AutomationProperties.Name="{x:Bind HistoryLabel.Text}" Click="OnNavClick">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Glyph="&#xE9D2;" FontSize="16" Width="18" AutomationProperties.AccessibilityView="Raw" />
+                                <TextBlock x:Name="HistoryLabel" x:Uid="SettingsNavHistory" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </design:GlassButton>
+                        <design:GlassButton x:Name="NavSound" Style="{StaticResource GlassNavButtonStyle}"
+                                            AutomationProperties.Name="{x:Bind SoundLabel.Text}" Click="OnNavClick">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Glyph="&#xE767;" FontSize="16" Width="18" AutomationProperties.AccessibilityView="Raw" />
+                                <TextBlock x:Name="SoundLabel" x:Uid="SettingsNavSound" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </design:GlassButton>
+                        <design:GlassButton x:Name="NavShortcuts" Style="{StaticResource GlassNavButtonStyle}"
+                                            AutomationProperties.Name="{x:Bind ShortcutsLabel.Text}" Click="OnNavClick">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Glyph="&#xE765;" FontSize="16" Width="18" AutomationProperties.AccessibilityView="Raw" />
+                                <TextBlock x:Name="ShortcutsLabel" x:Uid="SettingsNavShortcuts" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </design:GlassButton>
+                        <design:GlassButton x:Name="NavAdvanced" Style="{StaticResource GlassNavButtonStyle}"
+                                            AutomationProperties.Name="{x:Bind AdvancedLabel.Text}" Click="OnNavClick">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Glyph="&#xE9E9;" FontSize="16" Width="18" AutomationProperties.AccessibilityView="Raw" />
+                                <TextBlock x:Name="AdvancedLabel" x:Uid="SettingsNavAdvanced" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </design:GlassButton>
+                        <design:GlassButton x:Name="NavAbout" Style="{StaticResource GlassNavButtonStyle}"
+                                            AutomationProperties.Name="{x:Bind AboutLabel.Text}" Click="OnNavClick">
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <FontIcon Glyph="&#xE946;" FontSize="16" Width="18" AutomationProperties.AccessibilityView="Raw" />
+                                <TextBlock x:Name="AboutLabel" x:Uid="SettingsNavAbout" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </design:GlassButton>
+                    </StackPanel>
+                </Grid>
             </StackPanel>
         </design:GlassSurface>
         </ScrollViewer>
@@ -58,21 +178,27 @@
                       HorizontalScrollMode="Disabled"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
-            <StackPanel Spacing="{StaticResource GlassSpace16}" Padding="0,0,12,16">
+            <StackPanel x:Name="Sections" Spacing="{StaticResource GlassSpace16}" Padding="0,0,12,16">
 
 
                 <!-- ===== General: Appearance, Startup, Notices & tray ===== -->
-                <design:GlassSurface x:Name="GeneralSection" Style="{StaticResource GlassReadableSurfaceStyle}">
+                <StackPanel x:Name="GeneralSection" Spacing="{StaticResource GlassSpace16}">
+                <design:GlassSurface Style="{StaticResource GlassReadableSurfaceStyle}">
                     <StackPanel Spacing="{StaticResource GlassSpace12}">
-                        <TextBlock x:Uid="SettingsGeneralTitle" Style="{StaticResource GlassSectionTitleTextStyle}" AutomationProperties.HeadingLevel="Level2" />
-
-                        <TextBlock x:Uid="SettingsAppearanceHeading" Style="{StaticResource GlassLabelTextStyle}" AutomationProperties.HeadingLevel="Level3" />
+                        <TextBlock x:Uid="SettingsAppearanceHeading" Style="{StaticResource GlassSectionTitleTextStyle}" FontSize="20" AutomationProperties.HeadingLevel="Level2" />
                         <RadioButtons x:Uid="SettingsThemePicker"
                                       MaxColumns="3"
                                       SelectedIndex="{x:Bind Settings.ThemeIndex, Mode=TwoWay}">
-                            <RadioButton x:Uid="SettingsThemeSystemOption" />
-                            <RadioButton x:Uid="SettingsThemeLightOption" />
-                            <RadioButton x:Uid="SettingsThemeDarkOption" />
+                            <RadioButton x:Uid="SettingsThemeSystemOption" Style="{StaticResource ThemeChoiceStyle}">
+                                <RadioButton.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#F7F9FE" Offset="0.5" />
+                                        <GradientStop Color="#131928" Offset="0.5" />
+                                    </LinearGradientBrush>
+                                </RadioButton.Background>
+                            </RadioButton>
+                            <RadioButton x:Uid="SettingsThemeLightOption" Style="{StaticResource ThemeChoiceStyle}" Background="#F7F9FE" />
+                            <RadioButton x:Uid="SettingsThemeDarkOption" Style="{StaticResource ThemeChoiceStyle}" Background="#131928" />
                         </RadioButtons>
                         <RadioButtons x:Uid="SettingsGlassLookPicker"
                                       MaxColumns="2"
@@ -95,14 +221,14 @@
                                       IsOn="{x:Bind Settings.ReduceTransparency, Mode=TwoWay}" />
                         <TextBlock x:Uid="SettingsEffectsNote"
                                    Style="{StaticResource GlassCaptionTextStyle}" TextWrapping="WrapWholeWords" />
-                        <TextBlock x:Name="EffectsText"
-                                   Style="{StaticResource GlassCaptionTextStyle}"
-                                   TextWrapping="WrapWholeWords"
-                                   AutomationProperties.LiveSetting="Polite" />
-
-                        <Rectangle Height="1" Fill="{ThemeResource GlassDividerBrush}" />
+                        <TextBlock x:Name="EffectsText" Style="{StaticResource GlassCaptionTextStyle}"
+                                   TextWrapping="WrapWholeWords" AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+                </design:GlassSurface>
+                <design:GlassSurface Style="{StaticResource GlassReadableSurfaceStyle}">
+                    <StackPanel Spacing="{StaticResource GlassSpace8}">
                         <!-- Startup: the sign-in entry lives in the registry; this toggle reads and writes it live. -->
-                        <TextBlock x:Uid="SettingsStartupHeading" Style="{StaticResource GlassLabelTextStyle}" AutomationProperties.HeadingLevel="Level3" />
+                        <TextBlock x:Uid="SettingsStartupHeading" Style="{StaticResource GlassSectionTitleTextStyle}" AutomationProperties.HeadingLevel="Level3" />
                         <ToggleSwitch x:Uid="SettingsRunOnStartupToggle" x:Name="RunOnStartupToggle"
                                       Style="{StaticResource GlassToggleStyle}"
                                       Toggled="OnRunOnStartupToggled" />
@@ -112,8 +238,11 @@
                                    Style="{StaticResource GlassCaptionTextStyle}" TextWrapping="WrapWholeWords"
                                    AutomationProperties.LiveSetting="Polite" />
 
-                        <Rectangle Height="1" Fill="{ThemeResource GlassDividerBrush}" />
-                        <TextBlock x:Uid="SettingsNoticesHeading" Style="{StaticResource GlassLabelTextStyle}" AutomationProperties.HeadingLevel="Level3" />
+                    </StackPanel>
+                </design:GlassSurface>
+                <design:GlassSurface Style="{StaticResource GlassReadableSurfaceStyle}">
+                    <StackPanel Spacing="{StaticResource GlassSpace12}">
+                        <TextBlock x:Uid="SettingsNoticesHeading" Style="{StaticResource GlassSectionTitleTextStyle}" AutomationProperties.HeadingLevel="Level3" />
                         <ToggleSwitch x:Uid="SettingsCaseCardToggle"
                                       Style="{StaticResource GlassToggleStyle}"
                                       IsOn="{x:Bind Settings.AutoShowCaseCard, Mode=TwoWay}"
@@ -160,7 +289,8 @@
                     </StackPanel>
                 </design:GlassSurface>
 
-                <!-- ===== AirPods: the chosen pair, connect/disconnect behaviour, Fix connection, battery history ===== -->
+                </StackPanel>
+                <!-- ===== AirPods: the chosen pair, connect/disconnect behaviour, Fix connection ===== -->
                 <StackPanel x:Name="AirPodsSection" Spacing="{StaticResource GlassSpace16}">
                 <design:GlassSurface Style="{StaticResource GlassReadableSurfaceStyle}">
                     <StackPanel Spacing="{StaticResource GlassSpace12}">
@@ -168,9 +298,13 @@
 
                         <!-- Paired identity is selected explicitly and stays separate from output routing. -->
                         <TextBlock x:Uid="SettingsYourAirPodsHeading" Style="{StaticResource GlassLabelTextStyle}" AutomationProperties.HeadingLevel="Level3" />
+                        <TextBlock x:Uid="SettingsDemoDeviceHint" Visibility="{x:Bind design:GlassBind.Visible(IsDemo), Mode=OneTime}"
+                                   Style="{StaticResource GlassBodyTextStyle}" TextWrapping="WrapWholeWords" />
                         <TextBlock x:Uid="SettingsYourAirPodsNote"
+                                   Visibility="{x:Bind design:GlassBind.Collapsed(IsDemo), Mode=OneTime}"
                                    Style="{StaticResource GlassCaptionTextStyle}" TextWrapping="WrapWholeWords" />
                         <ComboBox x:Uid="SettingsPairedDevicePicker" x:Name="PairedDevicePicker"
+                                  Visibility="{x:Bind design:GlassBind.Collapsed(IsDemo), Mode=OneTime}"
                                   HorizontalAlignment="Stretch"
                                   ItemsSource="{x:Bind design:BindableItems.From(PairedDevices), Mode=OneTime}"
                                   SelectedItem="{x:Bind SelectedPairedDevice, Mode=OneTime}"
@@ -182,17 +316,23 @@
                                       </DataTemplate>
                                   </ComboBox.ItemTemplate>
                         </ComboBox>
-                        <ComboBox x:Uid="SettingsColorwayPicker" x:Name="ArtworkColorwayPicker"
-                                  HorizontalAlignment="Stretch"
-                                  Visibility="Collapsed"
-                                  ItemsSource="{x:Bind ArtworkColorwayChoices, Mode=OneTime}"
-                                  SelectionChanged="OnArtworkColorwaySelectionChanged">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate x:DataType="views:ArtworkColorwayOption">
-                                    <TextBlock Text="{x:Bind Name, Mode=OneTime}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
+                        <Grid x:Name="ColorwayRow" ColumnDefinitions="*,116" ColumnSpacing="16" Visibility="Collapsed">
+                            <ComboBox x:Uid="SettingsColorwayPicker" x:Name="ArtworkColorwayPicker"
+                                      HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                                      ItemsSource="{x:Bind ArtworkColorwayChoices, Mode=OneTime}"
+                                      SelectionChanged="OnArtworkColorwaySelectionChanged">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate x:DataType="views:ArtworkColorwayOption">
+                                        <TextBlock Text="{x:Bind Name, Mode=OneTime}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Viewbox x:Name="PreviewFrame" Grid.Column="1" Height="86" IsHitTestVisible="False"
+                                     AutomationProperties.AccessibilityView="Raw">
+                                <views:ModelArtwork x:Name="ColorPreview" />
+                            </Viewbox>
+                        </Grid>
+                        <StackPanel Spacing="10" Visibility="{x:Bind design:GlassBind.Collapsed(IsDemo), Mode=OneTime}">
                         <TextBlock Text="{x:Bind PairedDeviceStatusText, Mode=OneTime}"
                                    Style="{StaticResource GlassLabelTextStyle}"
                                    AutomationProperties.LiveSetting="Polite" />
@@ -208,7 +348,9 @@
                             <design:GlassButton x:Uid="SettingsOpenBluetoothButton"
                                                 Click="OnOpenBluetoothSettingsClick" />
                             <design:GlassButton x:Uid="SettingsClearPairedDeviceButton"
+                                                IsEnabled="{x:Bind CanClearDevice, Mode=OneTime}"
                                                 Click="OnClearPairedDeviceClick" />
+                        </StackPanel>
                         </StackPanel>
                         <views:PairingHelpView x:Name="PairingHelp" />
                         <TextBlock x:Uid="SettingsPairedOutputNote"
@@ -363,18 +505,17 @@
                     </StackPanel>
                 </design:GlassSurface>
 
+                </StackPanel>
                 <!-- Battery history: local readings only; nothing is invented. -->
                 <design:GlassSurface x:Name="BatteryHistorySection" Style="{StaticResource GlassReadableSurfaceStyle}">
                     <StackPanel Spacing="{StaticResource GlassSpace8}">
                         <views:BatteryHistoryView x:Name="BatteryHistoryPanel" />
                         <StackPanel Orientation="Horizontal" Spacing="{StaticResource GlassSpace8}">
                             <design:GlassButton x:Uid="SettingsBatteryHistoryRefreshButton" HorizontalAlignment="Left" Click="OnRefreshBatteryHistoryClick" />
-                            <design:GlassButton x:Uid="SettingsBatteryHistoryClearButton" HorizontalAlignment="Left" Click="OnClearBatteryHistoryClick" />
+                            <design:GlassButton x:Name="ClearBatteryHistoryButton" x:Uid="SettingsBatteryHistoryClearButton" HorizontalAlignment="Left" Click="OnClearBatteryHistoryClick" />
                         </StackPanel>
                     </StackPanel>
                 </design:GlassSurface>
-                </StackPanel>
-
                 <!-- ===== Sound: Audio output, Media controls, Phone audio ===== -->
                 <StackPanel x:Name="SoundSection" Spacing="{StaticResource GlassSpace16}">
                 <design:GlassSurface Style="{StaticResource GlassReadableSurfaceStyle}">

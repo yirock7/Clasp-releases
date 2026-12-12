@@ -36,6 +36,6 @@ The build checks that every app XAML file has its compiled `.xbf` resource, `Cla
 
 ## Demo-mode startup check
 
-The installer build launches the published app with `--transport=demo --show=flyout`. Demo mode does not use Bluetooth. On a qualified interactive Windows 11 x64 client, the check requires a visible window, verifies the .NET and Windows App SDK modules load from the publish folder, and confirms an existing settings file's hash is unchanged. It closes only the process it started.
+The installer build launches the published app with `--transport=demo --isolated-demo --show=flyout`. A regular installed copy can stay open. Close any isolated preview before starting the build. The check confirms Demo transport in the preview log and checks that neither current nor legacy settings were created, changed or removed. On an interactive Windows 11 x64 client it also requires a visible window and verifies that the runtime modules load from the publish folder. It closes only the process it started.
 
 The hosted Actions runner may be a Windows Server machine or may lack an interactive desktop. In that case the result is `UNVERIFIED`, not a pass. CI may still upload a test installer artifact, but a tag-triggered draft release is held until the smoke passes on a qualified Windows 11 x64 client. Physical Bluetooth pairing, device behavior, and installation on a clean Windows machine remain separate acceptance checks.

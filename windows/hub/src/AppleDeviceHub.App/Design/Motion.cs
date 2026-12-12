@@ -20,6 +20,7 @@ public static class MotionTokens
     public static readonly TimeSpan Entrance = TimeSpan.FromMilliseconds(280); // brief: 240-320
     public static readonly TimeSpan Dismiss = TimeSpan.FromMilliseconds(150);  // brief: 120-180
     public static readonly TimeSpan Toggle = TimeSpan.FromMilliseconds(190);   // brief: 160-220
+    public static readonly TimeSpan Navigate = TimeSpan.FromMilliseconds(230);
     public static readonly TimeSpan CaseLid = TimeSpan.FromMilliseconds(300);  // brief: 250-350
     public static readonly TimeSpan Materialise = TimeSpan.FromMilliseconds(300); // lens rim and band ramp on open: 250-350
 
@@ -294,6 +295,36 @@ public static class Motion
         k.InsertKeyFrame(1f, 1f, EaseOut(c));
         k.Duration = duration;
         visual.StartAnimation("Opacity", k);
+    }
+
+    /// <summary>Reveal new content after the final layout is in place. A second navigation replaces the first.</summary>
+    public static void Reveal(UIElement element, float offsetY = 10f, int delayMs = 0)
+    {
+        if (!CanAnimate(element)) return;
+        var visual = EnableTranslation(element);
+        visual.StopAnimation("Opacity");
+        StopTranslation(element, Vector3.Zero);
+        visual.Opacity = 1f;
+        if (EffectsPolicy.ReduceMotion || EffectsPolicy.HighContrast) return;
+
+        var compositor = visual.Compositor;
+        var ease = EaseOut(compositor);
+        var delay = TimeSpan.FromMilliseconds(delayMs);
+        var fade = compositor.CreateScalarKeyFrameAnimation();
+        fade.InsertKeyFrame(0f, 0f);
+        fade.InsertKeyFrame(1f, 1f, ease);
+        fade.DelayTime = delay;
+        fade.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+        fade.Duration = MotionTokens.Release;
+        visual.StartAnimation("Opacity", fade);
+
+        var move = compositor.CreateVector3KeyFrameAnimation();
+        move.InsertKeyFrame(0f, new Vector3(0f, offsetY, 0f));
+        move.InsertKeyFrame(1f, Vector3.Zero, ease);
+        move.DelayTime = delay;
+        move.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+        move.Duration = MotionTokens.Navigate;
+        StartTranslation(element, move);
     }
 
     /// <summary>Opacity fade. Allowed under reduced motion, but capped to a short crossfade.</summary>

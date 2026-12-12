@@ -68,7 +68,7 @@ public sealed class UpdateTests
     private const string Feed = """
         [
           { "tag_name": "clasp-v0.1.5", "draft": true, "prerelease": true, "html_url": "https://github.com/yirock7/Clasp-releases/releases/tag/clasp-v0.1.5", "assets": [] },
-          { "tag_name": "clasp-v0.1.4", "draft": false, "prerelease": true, "html_url": "https://github.com/yirock7/Clasp-releases/releases/tag/clasp-v0.1.4",
+          { "tag_name": "clasp-v0.1.4", "draft": false, "prerelease": false, "html_url": "https://github.com/yirock7/Clasp-releases/releases/tag/clasp-v0.1.4",
             "assets": [
               { "name": "Clasp-0.1.4-win-x64-setup.exe", "size": 18000000, "browser_download_url": "https://github.com/yirock7/Clasp-releases/releases/download/clasp-v0.1.4/Clasp-0.1.4-win-x64-setup.exe" },
               { "name": "Clasp-0.1.4-win-x64-setup.exe.sig", "size": 88, "browser_download_url": "https://github.com/yirock7/Clasp-releases/releases/download/clasp-v0.1.4/Clasp-0.1.4-win-x64-setup.exe.sig" }
@@ -96,7 +96,8 @@ public sealed class UpdateTests
         var current = releases[0];
         Assert.True(current.IsInstallable);
         Assert.Equal(18000000, current.InstallerSize);
-        Assert.True(current.IsPrerelease);
+        Assert.False(current.IsPrerelease);
+        Assert.True(releases[1].IsPrerelease);
 
         Assert.False(releases[1].IsInstallable); // no signature
         var foreign = releases[2];
@@ -112,6 +113,23 @@ public sealed class UpdateTests
         Assert.Equal(V("0.1.4"), ReleaseFeed.NewestAbove(releases, V("0.1.3"))!.Version);
         Assert.Null(ReleaseFeed.NewestAbove(releases, V("0.1.4")));
         Assert.Null(ReleaseFeed.NewestAbove(releases, V("9.0.0")));
+    }
+
+    [Fact]
+    public void A_signed_preview_never_hides_a_stable_update_or_prompts_on_its_own()
+    {
+        var preview = Release("0.3.0") with { IsPrerelease = true };
+        var stable = Release("0.2.0");
+        Assert.Same(stable, ReleaseFeed.NewestAbove([preview, stable], V("0.1.4")));
+        Assert.Null(ReleaseFeed.NewestAbove([preview], V("0.1.4")));
+    }
+
+    [Fact]
+    public void A_malformed_size_does_not_break_the_rest_of_the_feed()
+    {
+        var releases = ReleaseFeed.Parse(Feed.Replace("18000000", "\"unknown\"", StringComparison.Ordinal));
+        Assert.Equal(3, releases.Count);
+        Assert.False(releases[0].IsInstallable);
     }
 
     [Fact]
@@ -213,7 +231,7 @@ public sealed class UpdateTests
     private static ReleaseCandidate Release(string version, bool signed = true)
     {
         var v = V(version);
-        return new ReleaseCandidate(v, "clasp-v" + version, ReleaseFeed.ReleasesPageUrl, true, ReleaseFeed.InstallerName(v),
+        return new ReleaseCandidate(v, "clasp-v" + version, ReleaseFeed.ReleasesPageUrl, false, ReleaseFeed.InstallerName(v),
             "https://github.com/yirock7/Clasp-releases/releases/download/x/" + ReleaseFeed.InstallerName(v), 100,
             signed ? "https://github.com/yirock7/Clasp-releases/releases/download/x/" + ReleaseFeed.SignatureName(v) : null);
     }

@@ -22,6 +22,7 @@ public sealed partial class WaitingArtwork : UserControl
 
     private readonly List<ModelArtwork> _layers = new();
     private DetectedDevice? _device;
+    private string? _colorway;
     private bool _paused;
 
     public WaitingArtwork()
@@ -50,10 +51,11 @@ public sealed partial class WaitingArtwork : UserControl
     public bool IsFound => _device is not null;
 
     /// <summary>Tells the art what has been found (null = still looking). Repeating the same device does nothing.</summary>
-    public void Update(DetectedDevice? device)
+    public void Update(DetectedDevice? device, string? colorway = null)
     {
-        if (Equals(device, _device)) return;
+        if (Equals(device, _device) && colorway == _colorway) return;
         _device = device;
+        _colorway = colorway;
         Apply(settle: true);
     }
 
@@ -84,7 +86,7 @@ public sealed partial class WaitingArtwork : UserControl
         if (_device is { } device)
         {
             CycleLayers.Visibility = Visibility.Collapsed;
-            FoundArt.SetModel(device.ModelId, null);
+            FoundArt.SetModel(device.ModelId, _colorway);
             FoundArt.Group = device.Art;
             FoundArt.ShowOpen();
             FoundArt.Visibility = Visibility.Visible;

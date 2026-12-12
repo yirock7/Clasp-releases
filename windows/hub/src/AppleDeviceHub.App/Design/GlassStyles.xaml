@@ -425,8 +425,7 @@
         <Setter Property="CornerRadius" Value="12" />
     </Style>
     <Style x:Key="GlassNavSelectedButtonStyle" TargetType="design:GlassButton" BasedOn="{StaticResource GlassNavButtonStyle}">
-        <Setter Property="Background" Value="{ThemeResource GlassSelectedFillBrush}" />
-        <Setter Property="BorderBrush" Value="{ThemeResource GlassSelectedEdgeBrush}" />
+        <!-- The single selection plate behind the rail follows the active button. -->
         <Setter Property="Foreground" Value="{ThemeResource GlassSelectedTextBrush}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>

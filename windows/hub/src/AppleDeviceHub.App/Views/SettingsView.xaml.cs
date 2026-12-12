@@ -1,12 +1,14 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
+using System.Numerics;
 using AppleDeviceHub.App.Audio;
 using AppleDeviceHub.App.Companion;
 using AppleDeviceHub.App.Design;
 using AppleDeviceHub.Core.Artwork;
 using AppleDeviceHub.Core.Audio;
 using AppleDeviceHub.Core.Battery;
+using AppleDeviceHub.Core.Ble;
 using AppleDeviceHub.Core.Commands;
 using AppleDeviceHub.Core.Connection;
 using AppleDeviceHub.Core.Presentation;
@@ -45,6 +47,9 @@ public sealed partial class SettingsView : UserControl
     private bool _isRefreshingPairedDevices;
     private readonly ObservableCollection<ArtworkColorwayOption> _artworkColorwayChoices = [];
     private bool _projectingArtworkColorway;
+    private (ushort Model, string? Color)? _previewedColor;
+    private bool _windowVisible;
+    private bool _helpInView;
     private bool? _pairingHelpHadDevices;
     private DispatcherQueueTimer? _volumeDebounceTimer;
     private AudioOutputViewModel? _pendingVolumeAudio;
@@ -279,6 +284,8 @@ public sealed partial class SettingsView : UserControl
         _ => Strings.Settings_Paired_Detail_Unreadable,
     };
     public bool HasConnectionController => Connection is not null;
+    public bool IsDemo => _viewModel?.IsDemo == true;
+    public bool CanClearDevice => Connection?.SelectedDeviceId is not null;
     public bool CanRefreshPairedDevices => Connection is not null;
     public bool PairedConnectionIsRefreshing => _isRefreshingPairedDevices;
     public bool CanObserveNearbyAirPods => ViewModel?.IsBroadcastObservation == true;
@@ -433,6 +440,15 @@ public sealed partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+        PairingHelp.SetActive(false);
+        PairingHelp.EffectiveViewportChanged += (_, args) =>
+        {
+            var view = args.EffectiveViewport;
+            bool visible = view.Height > 0 && view.Y < PairingHelp.ActualHeight && view.Bottom > 0;
+            if (_helpInView == visible) return;
+            _helpInView = visible;
+            PairingHelp.SetActive(_windowVisible && visible);
+        };
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
         HookNavFollowsScroll();
@@ -520,7 +536,25 @@ public sealed partial class SettingsView : UserControl
             }
         }
         finally { _projectingArtworkColorway = false; }
-        ArtworkColorwayPicker.Visibility = offer ? Visibility.Visible : Visibility.Collapsed;
+        ColorwayRow.Visibility = offer ? Visibility.Visible : Visibility.Collapsed;
+        if (offer && modelId is ushort id && ArtworkColorwayPicker.SelectedItem is ArtworkColorwayOption choice)
+            PreviewColor(id, choice.Id, animate: false);
+        else
+        {
+            _previewedColor = null;
+            PairingHelp.SetArtwork(modelId, null);
+        }
+    }
+
+    private void PreviewColor(ushort model, string? color, bool animate)
+    {
+        if (_previewedColor == (model, color)) return;
+        _previewedColor = (model, color);
+        ColorPreview.SetModel(model, color);
+        ColorPreview.Group = AppleModelCatalog.ArtworkOf(model);
+        ColorPreview.ShowOpen();
+        PairingHelp.SetArtwork(model, color);
+        if (animate) Motion.Reveal(PreviewFrame, 6);
     }
 
     private void OnArtworkColorwaySelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -530,6 +564,7 @@ public sealed partial class SettingsView : UserControl
         _projectingArtworkColorway = true;
         try { _settings.SetArtworkColorway(CurrentArtworkDeviceId, modelId, option.Id); }
         finally { _projectingArtworkColorway = false; }
+        PreviewColor(modelId, option.Id, animate: true);
     }
 
     public static string SecondsText(int seconds) => seconds == 1
@@ -548,6 +583,13 @@ public sealed partial class SettingsView : UserControl
         BuildHotkeyRows();
         RefreshCompanionPage();
         UpdatePairingHelp();
+        UpdateRailLayout();
+        PositionSelection(animate: false);
+        if (_pendingJump is { } jump)
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (_pendingJump == jump && IsLoaded) JumpTo(jump.Nav, jump.Section);
+            });
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -561,45 +603,79 @@ public sealed partial class SettingsView : UserControl
         }
     }
 
-    private void OnEffectsChanged(object? sender, EventArgs e) => UpdateEffectsText();
+    private void OnEffectsChanged(object? sender, EventArgs e)
+    {
+        UpdateEffectsText();
+        if (EffectsPolicy.ReduceMotion) PositionSelection(animate: false);
+    }
 
     private void UpdateEffectsText()
-        => EffectsText.Text = string.Format(CultureInfo.CurrentCulture, Strings.Settings_Effects_Details, EffectsPolicy.Describe());
+    {
+        EffectsText.Text = string.Format(CultureInfo.CurrentCulture, Strings.Settings_Effects_Details, EffectsPolicy.Describe());
+        EffectsText.Visibility = EffectsPolicy.ReduceMotion || EffectsPolicy.ReduceTransparency
+            ? Visibility.Visible : Visibility.Collapsed;
+    }
 
     private void OnNavClick(object sender, RoutedEventArgs e)
     {
         foreach (var entry in SectionEntries)
         {
             if (!ReferenceEquals(entry.Nav, sender)) continue;
-            JumpTo(entry.Nav, entry.Section); // first row of this item
+            if (entry.Nav == NavHistory) RefreshBatteryHistory();
+            JumpTo(entry.Nav, entry.Section, animate: true);
             return;
         }
     }
 
     // ----- Left rail follows the page -----
 
-    /// <summary>One row per section in on-page order. Battery history has no rail item of its own, so it lights AirPods.</summary>
-    private readonly record struct SectionEntry(FrameworkElement Section, FrameworkElement Nav);
+    /// <summary>One row per section, in the same order as the scrolling content.</summary>
+    private readonly record struct SectionEntry(FrameworkElement Section, GlassButton Nav, TextBlock Label);
 
     private SectionEntry[]? _sectionEntries;
     private FrameworkElement? _selectedNav;
+    private (FrameworkElement Nav, FrameworkElement Section)? _pendingJump;
     private bool _navPinned;
     private bool _selectionUpdateQueued;
 
     private SectionEntry[] SectionEntries => _sectionEntries ??= new SectionEntry[]
     {
-        new(GeneralSection, NavGeneral),
-        new(AirPodsSection, NavAirPods),
-        new(BatteryHistorySection, NavAirPods),
-        new(SoundSection, NavSound),
-        new(ShortcutsSection, NavShortcuts),
-        new(AdvancedSection, NavAdvanced),
-        new(AboutSection, NavAbout),
+        new(GeneralSection, NavGeneral, GeneralLabel),
+        new(AirPodsSection, NavAirPods, AirPodsLabel),
+        new(BatteryHistorySection, NavHistory, HistoryLabel),
+        new(SoundSection, NavSound, SoundLabel),
+        new(ShortcutsSection, NavShortcuts, ShortcutsLabel),
+        new(AdvancedSection, NavAdvanced, AdvancedLabel),
+        new(AboutSection, NavAbout, AboutLabel),
     };
+
+    private void UpdateRailLayout()
+    {
+        // Keep room for the controls on narrow screens. The accessible names stay on the buttons.
+        bool compact = ActualWidth < 700;
+        NavScroller.Width = compact ? 78 : 194;
+        BrandCaption.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var entry in SectionEntries)
+        {
+            entry.Label.Visibility = BrandCaption.Visibility;
+            ToolTipService.SetToolTip(entry.Nav, compact ? entry.Label.Text : null);
+        }
+    }
+
+    private void PositionSelection(bool animate)
+    {
+        if (_selectedNav is not { ActualHeight: > 0 } nav || !Motion.CanAnimate(NavSelection)) return;
+        NavSelection.Height = nav.ActualHeight;
+        var target = new Vector3(0, nav.ActualOffset.Y, 0);
+        Motion.AnimateTranslation(NavSelection, target,
+            animate && !EffectsPolicy.HighContrast ? MotionTokens.Navigate : TimeSpan.Zero);
+    }
 
     private void HookNavFollowsScroll()
     {
         _selectedNav = NavGeneral; // the XAML starts with General selected
+        SizeChanged += (_, _) => UpdateRailLayout();
+        NavItems.SizeChanged += (_, _) => PositionSelection(animate: false);
         ContentScroller.ViewChanged += (_, _) => QueueSelectionUpdate();
         ContentScroller.SizeChanged += (_, _) => QueueSelectionUpdate();
         // Sections change height (expanders, text), which moves the others without a scroll event.
@@ -675,6 +751,7 @@ public sealed partial class SettingsView : UserControl
         var focusState = focused?.FocusState ?? FocusState.Unfocused;
         if (previous is not null) previous.Style = (Style)Application.Current.Resources["GlassNavButtonStyle"];
         nav.Style = (Style)Application.Current.Resources["GlassNavSelectedButtonStyle"];
+        PositionSelection(animate: true);
         // A style swap re-applies the template; make sure keyboard focus did not go anywhere.
         if (focused is not null && focusRoot is not null
             && (ReferenceEquals(focused, previous) || ReferenceEquals(focused, nav))
@@ -685,11 +762,24 @@ public sealed partial class SettingsView : UserControl
     }
 
     /// <summary>A jump (nav click or code) selects its item now and pins it until the user scrolls by hand.</summary>
-    private void JumpTo(FrameworkElement nav, FrameworkElement section)
+    private void JumpTo(FrameworkElement nav, FrameworkElement section, bool animate = false)
     {
+        if (!IsLoaded)
+        {
+            // LayoutUpdated can run before Loaded. Keep the last request until the window is ready.
+            _pendingJump = (nav, section);
+            return;
+        }
+        _pendingJump = null;
         _navPinned = true;
         SelectNav(nav);
-        section.StartBringIntoView();
+        if (!animate) (nav as Control)?.Focus(FocusState.Programmatic);
+        ContentScroller.UpdateLayout();
+        double top = section.TransformToVisual(Sections).TransformPoint(new Windows.Foundation.Point()).Y;
+        double destination = Math.Clamp(top, 0, ContentScroller.ScrollableHeight);
+        double distance = destination - ContentScroller.VerticalOffset;
+        ContentScroller.ChangeView(null, destination, null, disableAnimation: true);
+        if (animate && Math.Abs(distance) > 1) Motion.Reveal(ContentScroller, Math.Sign(distance) * 14);
     }
 
     private void OnConnectionPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -706,7 +796,11 @@ public sealed partial class SettingsView : UserControl
     }
 
     /// <summary>The host window was shown (true) or hidden (false). A hidden window stops the pairing animation.</summary>
-    public void SetWindowVisible(bool visible) => PairingHelp.SetActive(visible);
+    public void SetWindowVisible(bool visible)
+    {
+        _windowVisible = visible;
+        PairingHelp.SetActive(visible && _helpInView);
+    }
 
     /// <summary>
     /// The pairing help opens by itself when no AirPods are paired and closes once one is; in between it stays as the
@@ -859,15 +953,15 @@ public sealed partial class SettingsView : UserControl
 
     private void RefreshBatteryHistory()
     {
-        BatteryHistoryPanel.Show(
-            _companion?.BatterySamples() ?? Array.Empty<BatterySample>(),
-            DateTimeOffset.UtcNow,
-            _companion?.LastHeardAt());
+        var samples = _companion?.BatterySamples() ?? Array.Empty<BatterySample>();
+        BatteryHistoryPanel.Show(samples, DateTimeOffset.UtcNow, _companion?.LastHeardAt());
+        ClearBatteryHistoryButton.IsEnabled = samples.Count > 0 && ViewModel?.IsDemo != true;
     }
 
     /// <summary>Back to the top: Settings is hidden, not closed, so a reopen should not keep the old scroll or pin.</summary>
     public void ResetToTop()
     {
+        _pendingJump = null;
         if (!IsLoaded) return;
         _navPinned = false;
         ContentScroller.ChangeView(null, 0, null, true);
@@ -880,7 +974,7 @@ public sealed partial class SettingsView : UserControl
         var map = new (string Name, FrameworkElement Nav, FrameworkElement Section)[]
         {
             ("general", NavGeneral, GeneralSection), ("airpods", NavAirPods, AirPodsSection),
-            ("history", NavAirPods, BatteryHistorySection), ("sound", NavSound, SoundSection),
+            ("history", NavHistory, BatteryHistorySection), ("sound", NavSound, SoundSection),
             ("shortcuts", NavShortcuts, ShortcutsSection), ("advanced", NavAdvanced, AdvancedSection),
             ("about", NavAbout, AboutSection),
         };
@@ -892,7 +986,7 @@ public sealed partial class SettingsView : UserControl
     public void ShowBatteryHistory()
     {
         RefreshBatteryHistory();
-        JumpTo(NavAirPods, BatteryHistorySection);
+        JumpTo(NavHistory, BatteryHistorySection);
     }
 
     // ----- Startup: the registry is the truth; nothing is saved in settings -----

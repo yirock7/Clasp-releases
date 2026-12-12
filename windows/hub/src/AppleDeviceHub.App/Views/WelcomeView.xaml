@@ -36,7 +36,19 @@
 
                 <!-- ===== Page 1: Welcome to Clasp ===== -->
                 <StackPanel x:Name="Page1" Spacing="{StaticResource GlassSpace12}" VerticalAlignment="Center">
-                    <views:ModelArtwork x:Name="HeroArt" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                    <Grid Height="172" AutomationProperties.AccessibilityView="Raw" IsHitTestVisible="False">
+                        <Ellipse MaxWidth="340" Opacity="0.38">
+                            <Ellipse.Fill>
+                                <RadialGradientBrush>
+                                    <GradientStop Color="{ThemeResource GlassHaloColor}" Offset="0" />
+                                    <GradientStop Color="#00000000" Offset="1" />
+                                </RadialGradientBrush>
+                            </Ellipse.Fill>
+                        </Ellipse>
+                        <Viewbox Stretch="Uniform" HorizontalAlignment="Center">
+                            <views:ModelArtwork x:Name="HeroArt" />
+                        </Viewbox>
+                    </Grid>
                     <TextBlock x:Name="Title1"
                                Style="{StaticResource GlassTitleTextStyle}" FontSize="26"
                                TextAlignment="Center" TextWrapping="WrapWholeWords"
@@ -45,6 +57,26 @@
                                Style="{StaticResource GlassBodyTextStyle}"
                                Foreground="{ThemeResource GlassTextSecondaryBrush}"
                                TextAlignment="Center" TextWrapping="WrapWholeWords" />
+                    <StackPanel Spacing="16" Margin="8,12,8,0" HorizontalAlignment="Center">
+                        <Grid x:Name="FeatureBattery" ColumnDefinitions="24,*" ColumnSpacing="12">
+                            <FontIcon Glyph="&#xE83F;" FontSize="19" Foreground="{ThemeResource GlassAccentFillBrush}"
+                                      AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock Grid.Column="1" x:Uid="WelcomeFeatureBattery" Style="{StaticResource GlassBodyTextStyle}"
+                                       VerticalAlignment="Center" TextWrapping="WrapWholeWords" />
+                        </Grid>
+                        <Grid x:Name="FeatureConnect" ColumnDefinitions="24,*" ColumnSpacing="12">
+                            <FontIcon Glyph="&#xE702;" FontSize="19" Foreground="{ThemeResource GlassAccentFillBrush}"
+                                      AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock Grid.Column="1" x:Uid="WelcomeFeatureConnect" Style="{StaticResource GlassBodyTextStyle}"
+                                       VerticalAlignment="Center" TextWrapping="WrapWholeWords" />
+                        </Grid>
+                        <Grid x:Name="FeatureSound" ColumnDefinitions="24,*" ColumnSpacing="12">
+                            <FontIcon Glyph="&#xE767;" FontSize="19" Foreground="{ThemeResource GlassAccentFillBrush}"
+                                      AutomationProperties.AccessibilityView="Raw" />
+                            <TextBlock Grid.Column="1" x:Uid="WelcomeFeatureSound" Style="{StaticResource GlassBodyTextStyle}"
+                                       VerticalAlignment="Center" TextWrapping="WrapWholeWords" />
+                        </Grid>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- ===== Page 2: Choose your AirPods ===== -->
@@ -67,13 +99,14 @@
 
                     <!-- Ready to pair: filled by code while page 2 shows (hidden when there is no discovery). -->
                     <StackPanel x:Name="PairPanel" Spacing="{StaticResource GlassSpace8}" Visibility="Collapsed">
-                        <StackPanel Orientation="Horizontal" Spacing="{StaticResource GlassSpace8}">
+                        <Grid ColumnDefinitions="Auto,*">
                             <ProgressRing x:Name="PairRing" Width="16" Height="16" IsActive="False" VerticalAlignment="Center"
+                                          Margin="0,0,8,0"
                                           AutomationProperties.AccessibilityView="Raw" />
-                            <TextBlock x:Name="PairStatus" Style="{StaticResource GlassLabelTextStyle}"
+                            <TextBlock x:Name="PairStatus" Grid.Column="1" Style="{StaticResource GlassLabelTextStyle}"
                                        TextWrapping="WrapWholeWords" VerticalAlignment="Center"
                                        AutomationProperties.LiveSetting="Polite" />
-                        </StackPanel>
+                        </Grid>
                         <StackPanel x:Name="PairList" Spacing="{StaticResource GlassSpace4}" />
                     </StackPanel>
 
@@ -143,7 +176,7 @@
                               StrokeThickness="2" StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
                         <Rectangle Canvas.Left="180" Canvas.Top="69" Width="24" Height="24" RadiusX="7" RadiusY="7"
                                    Stroke="{ThemeResource GlassAccentFillBrush}" StrokeThickness="1.5" StrokeDashArray="3 3" />
-                        <views:ClaspGlyph x:Name="GhostLogo" Canvas.Left="183" Canvas.Top="72" Width="18" Height="18" Opacity="0.4" />
+                        <views:ClaspGlyph x:Name="GhostLogo" Canvas.Left="183" Canvas.Top="72" Width="18" Height="18" />
                         <Ellipse Canvas.Left="214" Canvas.Top="75" Width="12" Height="12" Fill="{ThemeResource GlassTextSecondaryBrush}" />
                         <Rectangle Canvas.Left="244" Canvas.Top="73" Width="40" Height="5" RadiusX="2.5" RadiusY="2.5" Fill="{ThemeResource GlassTextSecondaryBrush}" />
                         <Rectangle Canvas.Left="250" Canvas.Top="83" Width="28" Height="5" RadiusX="2.5" RadiusY="2.5" Fill="{ThemeResource GlassTrackBrush}" />
@@ -300,25 +333,17 @@
                                 HorizontalAlignment="Left" VerticalAlignment="Center"
                                 Click="OnSkipClick" />
 
-            <StackPanel x:Name="Dots" Grid.Column="1" Orientation="Horizontal" Spacing="8"
-                        VerticalAlignment="Center">
-                <Grid Width="8" Height="8">
-                    <Ellipse Fill="{ThemeResource GlassTextDisabledBrush}" />
-                    <Ellipse x:Name="Dot1" Fill="{ThemeResource GlassAccentFillBrush}" Visibility="Collapsed" />
-                </Grid>
-                <Grid Width="8" Height="8">
-                    <Ellipse Fill="{ThemeResource GlassTextDisabledBrush}" />
-                    <Ellipse x:Name="Dot2" Fill="{ThemeResource GlassAccentFillBrush}" Visibility="Collapsed" />
-                </Grid>
-                <Grid Width="8" Height="8">
-                    <Ellipse Fill="{ThemeResource GlassTextDisabledBrush}" />
-                    <Ellipse x:Name="Dot3" Fill="{ThemeResource GlassAccentFillBrush}" Visibility="Collapsed" />
-                </Grid>
-                <Grid Width="8" Height="8">
-                    <Ellipse Fill="{ThemeResource GlassTextDisabledBrush}" />
-                    <Ellipse x:Name="Dot4" Fill="{ThemeResource GlassAccentFillBrush}" Visibility="Collapsed" />
-                </Grid>
-            </StackPanel>
+            <Grid x:Name="Dots" Grid.Column="1" Width="68" Height="8" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center"
+                            HorizontalAlignment="Center" AutomationProperties.AccessibilityView="Raw">
+                    <Ellipse Width="6" Height="6" Fill="{ThemeResource GlassTextDisabledBrush}" />
+                    <Ellipse Width="6" Height="6" Fill="{ThemeResource GlassTextDisabledBrush}" />
+                    <Ellipse Width="6" Height="6" Fill="{ThemeResource GlassTextDisabledBrush}" />
+                    <Ellipse Width="6" Height="6" Fill="{ThemeResource GlassTextDisabledBrush}" />
+                </StackPanel>
+                <Border x:Name="StepPill" Width="14" Height="6" CornerRadius="3" HorizontalAlignment="Left"
+                        VerticalAlignment="Center" Background="{ThemeResource GlassAccentFillBrush}" />
+            </Grid>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="{StaticResource GlassSpace8}" HorizontalAlignment="Right">
                 <design:GlassButton x:Name="BackButton" x:Uid="WelcomeBackButton" MinWidth="72" Visibility="Collapsed"
