@@ -1,6 +1,6 @@
 # Heart rate on Windows
 
-> **Note:** the legacy daemon that implemented this was removed from the repository. This page is kept as protocol research and as the reason the AAP driver requests a 1691-byte MTU.
+> **Note:** this page is protocol research. It explains why the AAP driver requests a 1691-byte MTU.
 
 **Short version: heart rate works on Windows.** AirPods Pro 3 stream heart rate at
 1 Hz into the app. The fix was not in the AAP protocol at all. It was the **L2CAP

@@ -10,13 +10,9 @@ Start in [hub](hub/README.md) to work on the Windows 11 app. Follow the [build g
 | [`protocol`](protocol) | The `clasp-engine` wire protocol and fixtures shared by the engine and the app. | In use. |
 | [`docs`](docs) | AAP protocol research notes. | Reference. |
 
-## Removed legacy code
+## Drivers
 
-The retained legacy stack was removed after a security review: the legacy
-daemon (fixed named pipes open to authenticated users), its IPC
-crate, the legacy WinUI client, the ZIP/MSI driver installer with its helper scripts and
-bundled `devcon.exe`, and the two virtual-microphone drivers. Clasp does not install
-drivers. A signed, supported driver install path is future work: Windows only loads kernel drivers that Microsoft has signed.
+The regular installer does not install drivers. Windows only loads kernel drivers that Microsoft has signed, so the [AAP driver source](drivers/aap) is experimental research code and stays outside the release.
 
 See [THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md) for the projects Clasp builds on.
 

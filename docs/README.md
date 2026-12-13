@@ -6,11 +6,11 @@ Clasp runs in the Windows 11 system tray. The regular download uses Windows Blue
 
 | I want to… | Start here |
 | --- | --- |
-| Install Clasp or recover from a crash on 0.9.0 | [Download, verify and install](INSTALLING-AND-UPDATING.md) |
+| Install or update Clasp | [Download, verify and install](INSTALLING-AND-UPDATING.md) |
 | Connect headphones for the first time | [Pair AirPods or Beats](PAIRING-MODES.md) |
 | Find the tray icon or switch sound back to my speakers | [Everyday use](USING-CLASP.md) |
 | Understand a missing or unexpected reading | [Battery readings](USING-CLASP.md#reading-the-battery-rings) |
-| See what changed | [Changelog](../CHANGELOG.md) and [release notes](release-notes/) |
+| See what's new | [What's new in this release](../CHANGELOG.md) |
 | Get help or share results | [Discussions](https://github.com/yirock7/Clasp-releases/discussions) and [issue forms](https://github.com/yirock7/Clasp-releases/issues/new/choose) |
 
 ## Working on Clasp

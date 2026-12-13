@@ -21,7 +21,7 @@ cannot be passed off as a newer release.
 A release is not done until the documents describe the version that ships. Before tagging, go
 through this list against everything that changed since the last release (`git log clasp-vPREVIOUS..main`):
 
-- **`docs/release-notes/vX.Y.Z.md`** and a **`CHANGELOG.md`** entry, in plain words for users.
+- **`docs/release-notes/vX.Y.Z.md`** and **`CHANGELOG.md`**, in plain words for users. The repository shows only the newest release: add the new notes file, delete the previous one, and rewrite `CHANGELOG.md` for the new version instead of appending to it.
 - Update the feature list, device evidence, privacy notes and source links in `README.md`. Check the release link in `docs/BUILDING.md` and the version examples in the issue forms.
 - Update the installer filenames, version and checker tag in `docs/INSTALLING-AND-UPDATING.md`. Verify the commands against the published assets.
 - **`windows/hub/README.md`** and **`docs/ARCHITECTURE.md`**, when how the app works has changed
@@ -65,7 +65,7 @@ gh release create clasp-vX.Y.Z --repo yirock7/Clasp-releases --verify-tag --titl
 ```
 
 Write the release text first as `docs/release-notes/vX.Y.Z.md` (plain words, what changed for users,
-no alarm) and add the version to `CHANGELOG.md`. `--verify-tag` expects the tag to exist already,
+no alarm) and rewrite `CHANGELOG.md` to match. `--verify-tag` expects the tag to exist already,
 so tag the merged `main` commit before publishing. Because the one-line install command fetches the
 checker script from that tag, the tag must contain `windows/hub/tools/Verify-ClaspInstaller.ps1`.
 

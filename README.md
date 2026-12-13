@@ -24,7 +24,7 @@ Open your case next to your laptop. You can see a battery estimate even while so
 - **Look back at a charge.** The clock opens battery history for the last 24 hours or seven days. Long gaps are compressed.
 - **Make it yours.** Choose a device finish where available, switch themes or reduce motion and transparency.
 
-[Everyday controls and troubleshooting](docs/USING-CLASP.md) · [Changes by version](CHANGELOG.md)
+[Everyday controls and troubleshooting](docs/USING-CLASP.md) · [What's new](CHANGELOG.md)
 
 ### How accurate is the battery?
 
@@ -40,7 +40,7 @@ The regular installer needs **no extra driver**. Use your headphones to change n
 2. [Verify the download](docs/INSTALLING-AND-UPDATING.md#check-the-download-first) before opening Setup. Clasp signs updates with its own key. Windows may still show an unknown publisher.
 3. Run Setup for your Windows account. You won’t need administrator rights. [Pair your headphones](docs/PAIRING-MODES.md) or select a pair Windows already knows.
 
-**Already installed?** Choose **Settings > About > Check now**. If 0.9.0 closes on startup, run the verified newer installer over it to keep your settings and battery history. [Update and recovery guide](docs/INSTALLING-AND-UPDATING.md#updating)
+**Already installed?** Choose **Settings > About > Check now**. Run a verified newer installer over your existing copy and you keep your settings and battery history. [Update and recovery guide](docs/INSTALLING-AND-UPDATING.md#updating)
 
 ## Supported devices
 
