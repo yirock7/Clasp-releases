@@ -2,7 +2,7 @@
 
 You’ll need Windows 11 on an x64 PC with Bluetooth. Setup works for your account without administrator rights and includes the runtime. Leave your Bluetooth driver, Secure Boot and other Windows security settings alone.
 
-[Latest release](https://github.com/yirock7/Clasp-releases/releases/latest) · [Recover from a crash](#updating) · [Build from source](BUILDING.md)
+[Latest release](https://github.com/yirock7/Clasp-releases/releases/latest) · [Update](#updating) · [Build from source](BUILDING.md)
 
 ## Check the download first
 
@@ -20,7 +20,7 @@ Invoke-WebRequest https://raw.githubusercontent.com/yirock7/Clasp-releases/clasp
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Verify-ClaspInstaller.ps1 -Installer $installer
 ```
 
-Look for **`Signature OK: Clasp 0.9.2`** with your version number. **Stop if verification fails.** Check that the filenames match, including `.exe.sig`, and download both again if needed.
+Look for **`Signature OK: Clasp 0.9.2`**, or the version you downloaded. **Stop if verification fails.** Check that the filenames match, including `.exe.sig`, and download both again if needed.
 
 Windows may still show **Unknown publisher** because the installer lacks a Windows Authenticode signature. Only proceed if you trust the source and the Clasp signature check passed.
 
@@ -48,7 +48,7 @@ Run the verified installer. Choose whether to add a desktop shortcut and start C
 
 ## Updating
 
-**If 0.9.0 closes on startup**, download the latest installer and signature, [check the download](#check-the-download-first) and run Setup over your existing copy. Skip uninstalling to keep your settings and history.
+**To update by hand**, download the latest installer and signature, [check the download](#check-the-download-first) and run Setup over your existing copy. Skip uninstalling to keep your settings and history.
 
 For normal updates open **Settings > About > Check now**. Choose **Update** when you’re ready. Clasp checks the signature with its built-in key, installs the update and reopens in the tray. A failed signature check stops the update.
 
@@ -62,8 +62,6 @@ You can check manually or choose daily, weekly or monthly checks. A check alone 
 | `%LOCALAPPDATA%\Clasp` | Settings, history and diagnostic files including `hub.log` |
 | `%LOCALAPPDATA%\Clasp\updates` | Downloaded updates and setup logs |
 | `%TEMP%\Clasp-hub-fallback.log` | Backup log if Clasp cannot write its normal log |
-
-Older builds used `%LOCALAPPDATA%\AppleDeviceHub`. Clasp moves those files on startup. If a pinned shortcut points to the old executable, pin Clasp again from Start.
 
 ## Uninstalling
 

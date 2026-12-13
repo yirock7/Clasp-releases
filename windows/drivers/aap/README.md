@@ -75,7 +75,7 @@ The driver is not attestation-signed, so Windows must be in test mode. **Advance
 users only; back up your BitLocker recovery key and make a restore point first.**
 
 No compiled driver is committed to this repository. Build it first (see
-`build-release.ps1`, which needs Visual Studio and the WDK), then point the legacy
+`build-release.ps1`, which needs Visual Studio and the WDK), then point the
 installer at the folder holding `ClaspAAP.sys`, `.inf` and `.cat` (only `signtool`
 from the SDK is needed to sign it):
 
