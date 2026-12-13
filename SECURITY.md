@@ -6,6 +6,8 @@ Please report security problems privately, not in a public issue. On the [Clasp-
 
 Please include what you found, the Clasp version, and the steps to reproduce it. A proof of concept helps but isn't required.
 
+If it isn't a security problem, such as a crash or a wrong battery reading, please use the [bug report form](https://github.com/yirock7/Clasp-releases/issues/new?template=bug_report.yml) instead.
+
 ## What counts
 
 The parts of Clasp that matter most are:

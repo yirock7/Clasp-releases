@@ -1,7 +1,10 @@
+# Build output
 /windows/drivers/aap/.build/
 /docs/driver-release/artifacts/
 /windows/hub/tools/EngineHandshakeProbe/bin/
 /windows/hub/tools/EngineHandshakeProbe/obj/
+
+# Local files that never belong in the public repository
 /internal/
 /AGENTS.md
 /CLAUDE.md

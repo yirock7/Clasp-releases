@@ -1,3 +1,14 @@
+<#
+.SYNOPSIS
+Starts the Release build of Clasp that you built from this checkout.
+
+.DESCRIPTION
+Build first (see docs/BUILDING.md). If Clasp is already running, this script leaves it alone.
+The tray panel opens on start. Add -Settings to open Settings instead.
+
+.EXAMPLE
+.\Start-Clasp.ps1 -Settings
+#>
 param(
     [switch]$Settings
 )

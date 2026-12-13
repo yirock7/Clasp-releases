@@ -1,5 +1,6 @@
-# Checks local relative links (files and #anchors-ignored) in the repository's public Markdown.
-# Usage: .\Check-MarkdownLinks.ps1   (exit code 1 if any link is broken)
+# Checks that every relative link and image in the repository's Markdown files points to a file that exists.
+# Run it before opening a pull request that edits the guides. Anchors (#sections) are not checked.
+# Usage: .\Check-MarkdownLinks.ps1   (exits with code 1 if any link is broken)
 $root = $PSScriptRoot
 $files = git -C $root ls-files --cached --others --exclude-standard -- '*.md' | Where-Object { $_ -notmatch '^(internal|windows/hub/src|windows/hub/tests)/' }
 $bad = 0
