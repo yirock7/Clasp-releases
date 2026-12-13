@@ -1,5 +1,7 @@
 # Contributor Covenant Code of Conduct
 
+In short: be kind, assume good intentions and help each other. The full text below applies to everyone who takes part in Clasp's issues, discussions and pull requests.
+
 ## Our Pledge
 
 We as members, contributors, and leaders pledge to make participation in our
