@@ -105,7 +105,9 @@ public static class AppleModelCatalog
         new(0x1320, "AirPods (3rd generation)", ModelFamily.AirPods, Case, WearRule.EarbudBits, ArtworkGroup.StemEarbuds),
         new(0x1920, "AirPods 4", ModelFamily.AirPods, Case, WearRule.EarbudBits, ArtworkGroup.StemEarbuds),
         new(0x1B20, "AirPods 4 (ANC)", ModelFamily.AirPods, Case, WearRule.EarbudBits, ArtworkGroup.StemEarbuds),
-        // Sources disagree on which AirPods 5 version uses 0x3620 and which uses 0x3020.
+        // Sources disagree on which AirPods 5 version uses 0x3620 and which uses 0x3020. One user's hardware report
+        // (issue #27, not observed by this project) heard 0x3020 from a pair they describe as AirPods 5 with the
+        // wireless charging case, Windows id PID&2030. That supports the row below; 0x3620 is still unconfirmed.
         new(0x3620, "AirPods 5", ModelFamily.AirPods, Case, WearRule.EarbudBits, ArtworkGroup.StemEarbuds),
         new(0x3020, "AirPods 5 (wireless case)", ModelFamily.AirPods, Case, WearRule.EarbudBits, ArtworkGroup.StemEarbuds),
         new(0x0E20, "AirPods Pro", ModelFamily.AirPods, Case, WearRule.EarbudBits, ArtworkGroup.ProEarbuds),

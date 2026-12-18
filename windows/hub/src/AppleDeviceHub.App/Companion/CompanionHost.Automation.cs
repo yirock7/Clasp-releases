@@ -301,7 +301,7 @@ internal sealed partial class CompanionHost
         LocalLog.Write(media is null && wantsMediaControl
             ? "Nearby ear detection remains available for the output switch; media control is unavailable."
             : _settings.BroadcastEarDetection
-            ? "Ear-detection media control on (hardware ear data, plus nearby estimates for the selected AirPods when identity is likely)."
+            ? "Ear-detection media control on (hardware ear data, plus nearby estimates for the selected AirPods once a Windows connection or battery clue supports the match; gate results are logged as origin=broadcast-ear)."
             : "Ear-detection media control on (acts only on hardware ear data).");
     }
 

@@ -74,10 +74,11 @@ public class BroadcastEarDetectionTests
         public readonly BroadcastTransport Transport = new();
         public readonly EarMediaCoordinator Coordinator;
         public readonly List<BroadcastEarResult> Results = new();
+        public readonly List<string> Log = new();
 
         public Rig(bool setting)
         {
-            Coordinator = new EarMediaCoordinator(new EarMediaPolicy { Enabled = true }, Media, () => Now)
+            Coordinator = new EarMediaCoordinator(new EarMediaPolicy { Enabled = true }, Media, () => Now, Log.Add)
             {
                 BroadcastIdentity = () => Identity,
                 WindowsConnected = () => Connected,
@@ -221,6 +222,35 @@ public class BroadcastEarDetectionTests
         await rig.Coordinator.Pending;
         Assert.Empty(rig.Media.Calls);
         Assert.Contains("pairing", rig.Coordinator.LastAction.Reason);
+        await rig.Coordinator.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task Gate_refusals_are_logged_once_per_change_with_the_reason()
+    {
+        // Issue #27: ear detection never triggered and hub.log could not say which gate refused.
+        var rig = new Rig(setting: true) { Identity = IdentityConfidence.Probable };
+        rig.HearStable(In, In);
+        rig.Advance(2);
+        rig.HearStable(Out, In);
+        await rig.Coordinator.Pending;
+
+        var gate = rig.Log.Where(line => line.Contains("origin=broadcast-ear event=gate", StringComparison.Ordinal)).ToList();
+        var only = Assert.Single(gate); // four refused sightings, one unchanged reason: logged once
+        Assert.Contains("verdict=Rejected", only);
+        Assert.Contains("identity=Probable", only);
+        Assert.Contains("windowsConnected=True", only);
+        Assert.Contains("no independent pairing clue", only);
+
+        rig.Identity = IdentityConfidence.LikelyYours; // e.g. after a reconnect lines up with a broadcast
+        rig.Advance(2);
+        rig.HearStable(In, In);
+        await rig.Coordinator.Pending;
+        gate = rig.Log.Where(line => line.Contains("origin=broadcast-ear event=gate", StringComparison.Ordinal)).ToList();
+        Assert.Equal(3, gate.Count); // then Pending, then Stable
+        Assert.Contains("verdict=Pending", gate[1]);
+        Assert.Contains("verdict=Stable", gate[2]);
+        Assert.DoesNotContain(gate, line => line.Contains("InEar", StringComparison.Ordinal) || line.Contains("OutOfEar", StringComparison.Ordinal));
         await rig.Coordinator.DisposeAsync();
     }
 

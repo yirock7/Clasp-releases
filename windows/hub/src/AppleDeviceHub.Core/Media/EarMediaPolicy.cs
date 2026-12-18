@@ -50,7 +50,7 @@ public readonly record struct EarMediaAction(EarMediaActionKind Kind, string? Se
 /// placement reported over a live AirPods control session (<see cref="DataOrigin.Hardware"/>); a
 /// broadcast state passed to it is never used. Broadcast-derived ear evidence (owner decision
 /// 2026-10-20) reaches the policy only through <see cref="OnBroadcastEar"/>, with a reading that
-/// <see cref="Ble.BroadcastEarSource"/> already gated (setting on, identity Probable or better,
+/// <see cref="Ble.BroadcastEarSource"/> already gated (setting on, identity supported by an independent clue,
 /// fresh, stable, AirPods connected in Windows).
 /// <para>
 /// Resume is allowed only for the exact media session this policy paused, only after Windows
