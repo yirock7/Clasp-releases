@@ -6,7 +6,7 @@ Build-Installer.ps1 publishes the unpackaged Clasp WinUI app as a self-contained
 
 From the repository root in PowerShell, with the .NET 10 SDK and Inno Setup 6 available:
 
-    .\windows\hub\installer\Build-Installer.ps1 -Version 0.9.2 -OutputDirectory .\windows\hub\installer\artifacts -CompilerPath 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
+    .\windows\hub\installer\Build-Installer.ps1 -Version 0.9.3 -OutputDirectory .\windows\hub\installer\artifacts -CompilerPath 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
 
 The script builds the app itself. It does not run the installer. It creates Clasp-<version>-win-x64-setup.exe and a matching .exe.sha256 file in the output directory. The checksum file contains the lowercase SHA-256 hash, two spaces, the installer filename, and a newline.
 
@@ -15,7 +15,7 @@ Use the release tag clasp-vX.Y.Z as version X.Y.Z. Keep AppId in Clasp.iss uncha
 ## Check an installed upgrade
 
 On a Windows 11 test PC that has completed the welcome guide, exit Clasp and run
-`windows\hub\installer\tests\Test-InstalledTrayStartup.ps1 -ExpectedVersion 0.9.2` from the repository root.
+`windows\hub\installer\tests\Test-InstalledTrayStartup.ps1 -ExpectedVersion 0.9.3` from the repository root.
 This separate check starts the installed app with its normal Bluetooth and playback controls, checks for a new tray opening and any startup errors, and leaves the app running.
 Use a saved paired device with Light theme, motion and the coloured edge enabled to exercise panel resizing.
 Reopen the panel while device information changes and confirm it settles at the right height.

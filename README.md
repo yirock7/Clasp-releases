@@ -20,7 +20,7 @@ Open your case next to your laptop. You can see a battery estimate even while so
 
 - **See what needs charging.** The panel shows separate earbud and case readings when available. Headphones with one battery get one ring.
 - **Switch between headphones and speakers.** Choose whether Clasp should switch outputs when your headphones connect and restore the previous output when they disconnect.
-- **Control playback.** Show media buttons in the panel, set up shortcuts or enable automatic pause and play. Support depends on the media app.
+- **Control playback.** Show media buttons in the panel, set up shortcuts or choose whether playback pauses when you remove either AirPod or take both out. Support depends on the media app.
 - **Look back at a charge.** The clock opens battery history for the last 24 hours or seven days. Long gaps are compressed.
 - **Make it yours.** Choose a device finish where available, switch themes or reduce motion and transparency.
 
@@ -44,7 +44,7 @@ The regular installer needs **no extra driver**. Use your headphones to change n
 
 ## Supported devices
 
-I’ve tested **AirPods Pro 3** on physical hardware. The other entries describe what Clasp recognises in software. A recognised model can still have missing or incorrect readings.
+I’ve tested **AirPods Pro 3** on physical hardware. A [community report](https://github.com/yirock7/Clasp-releases/issues/27) found working battery estimates on AirPods 5 with a wireless charging case. Automatic pause on that pair still needs confirmation. The other entries describe what Clasp recognises in software. A recognised model can still have missing or incorrect readings.
 
 | Coverage | Models |
 | --- | --- |
@@ -57,13 +57,13 @@ I’ve tested **AirPods Pro 3** on physical hardware. The other entries describe
 
 ## Privacy
 
-Clasp has no accounts or telemetry. Settings, battery history and a small diagnostic log stay under `%LOCALAPPDATA%\Clasp`. The app can listen for nearby Bluetooth broadcasts. You can turn this off in Settings. Pairing starts when you choose a device and press **Pair**.
+Clasp has no accounts or telemetry. Settings, battery history and a small diagnostic log stay under `%LOCALAPPDATA%\Clasp`. The local log can explain why Clasp skipped an automatic pause. The app can listen for nearby Bluetooth broadcasts. You can turn this off in Settings. Pairing starts when you choose a device and press **Pair**.
 
 Update checks contact GitHub, which can see your IP address. You choose how often to check and when to install. Clasp verifies each update against its built-in public key. [Storage, verification and uninstall details](docs/INSTALLING-AND-UPDATING.md) · [Report a vulnerability privately](SECURITY.md)
 
 ## Building from source
 
-This repository contains the Windows app, its tests and the installer. Despite the repository name, you can work directly from this checkout. [Download the current source ZIP](https://github.com/yirock7/Clasp-releases/archive/refs/heads/main.zip) or [browse the exact 0.9.2 source](https://github.com/yirock7/Clasp-releases/tree/clasp-v0.9.2).
+This repository contains the Windows app, its tests and the installer. Despite the repository name, you can work directly from this checkout. [Download the current source ZIP](https://github.com/yirock7/Clasp-releases/archive/refs/heads/main.zip) or [browse the exact 0.9.3 source](https://github.com/yirock7/Clasp-releases/tree/clasp-v0.9.3).
 
 With Git and the .NET 10 SDK on Windows 11, open PowerShell and run
 

@@ -9,7 +9,7 @@ git clone https://github.com/yirock7/Clasp-releases.git Clasp
 cd Clasp
 ```
 
-Work from the folder containing `Start-Clasp.ps1`. If you’re investigating a bug in the published installer, use the [0.9.2 source archive](https://github.com/yirock7/Clasp-releases/archive/refs/tags/clasp-v0.9.2.zip) to match that release.
+Work from the folder containing `Start-Clasp.ps1`. If you’re investigating a bug in the published installer, use the [0.9.3 source archive](https://github.com/yirock7/Clasp-releases/archive/refs/tags/clasp-v0.9.3.zip) to match that release.
 
 ## Set up Windows
 

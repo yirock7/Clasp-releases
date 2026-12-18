@@ -1,19 +1,13 @@
-# What's new in Clasp 0.9.2
+# What's new in Clasp 0.9.3
 
-[Download the latest installer](https://github.com/yirock7/Clasp-releases/releases/latest) or [see how to update](docs/INSTALLING-AND-UPDATING.md#updating).
+## Choose when your AirPods pause playback
 
-## Highlights
+In **Settings > Sound**, turn on **Pause media when AirPods are removed**. Choose **Either AirPod is removed** to pause as soon as one comes out, or **Both AirPods are out** to keep listening with one earbud.
 
-- **Try Clasp without headphones.** Demo mode opens the same tray panel you get in everyday use, with sample battery readings and a simulated volume slider. Nothing changes in your Windows audio. [Open Demo](docs/BUILDING.md#demo-mode).
-- **Battery history.** Open it from Settings or the tray panel. A sliding selector switches between the last 24 hours and 7 days, and long gaps are compressed so each listening session is easy to read.
-- **Live previews.** Compare System, Light and Dark in **Settings > General**. For models with several finishes, pick a colour under **Devices** and see it on the drawing and in the pairing guide.
-- **A friendlier welcome guide.** It shows what Clasp can do, helps you pair and points out where the tray icon lives. Pairing instructions step aside once a device is ready.
-- **No extra driver.** Clasp uses the Bluetooth and audio services already in Windows 11.
+Automatic pause stays off until you enable it. New profiles start with either AirPod selected. Upgrading keeps your current on/off setting and the previous rule of waiting for both AirPods to come out.
 
-## Good to know
+For nearby Bluetooth estimates, also enable **Ear detection (nearby estimate)** under **Devices**. Allow a few seconds for each change. If playback keeps going, the local log can now explain why Clasp skipped a pause.
 
-- Nearby battery estimates come in steps of 10%. A dash means Clasp is still waiting for a reading.
-- Automatic update checks skip GitHub prereleases, and an update only installs when you choose **Update**.
-- Developers can preview experimental listening controls in Demo with `--demo-controls`.
+Thanks to our first AirPods 5 tester for the detailed report and battery comparisons. We still need confirmation of automatic pause on that model.
 
-New to Clasp? Start with the [everyday guide](docs/USING-CLASP.md) or the [guide index](docs/README.md).
+[Download the installer](https://github.com/yirock7/Clasp-releases/releases/tag/clasp-v0.9.3) or [see how to update](docs/INSTALLING-AND-UPDATING.md#updating).
