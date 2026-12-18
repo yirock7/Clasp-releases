@@ -79,6 +79,20 @@ public sealed class EarMediaCoordinator : IAsyncDisposable
     /// <summary>Completes when the last media command issued has finished (tests, shutdown).</summary>
     public Task Pending { get { lock (_gate) return _pending; } }
 
+    public EarPauseTrigger Trigger
+    {
+        get { lock (_gate) return _policy.Trigger; }
+        set
+        {
+            lock (_gate)
+            {
+                if (_policy.Trigger == value) return;
+                _policy.Forget(); // Never resume a pause claimed under the previous rule.
+                _policy.Trigger = value;
+            }
+        }
+    }
+
     public bool Enabled
     {
         get { lock (_gate) return _policy.Enabled; }
@@ -186,6 +200,7 @@ public sealed class EarMediaCoordinator : IAsyncDisposable
     {
         BroadcastEarResult? broadcast = null;
         string? gateLog = null;
+        string? decisionLog = null;
         lock (_gate)
         {
             if (_disposed.IsCancellationRequested || !ReferenceEquals(sender, _transport)) return;
@@ -212,6 +227,13 @@ public sealed class EarMediaCoordinator : IAsyncDisposable
                     ? EarMediaAction.NoneBecause("Windows media sessions are unavailable.")
                     : _policy.OnDeviceState(state, _media.Current, _media.CallActive, now);
             }
+            // Dispatch has its own diagnostic. Explain skipped transitions without logging
+            // repeated sightings, the initial baseline, or any session/device identifiers.
+            if (_policy.Enabled && _media is not null && action.Kind == EarMediaActionKind.None
+                && (broadcast?.Verdict == BroadcastEarVerdict.Stable || state.Origin == DataOrigin.Hardware)
+                && action.Reason is not ("no transition" or "ear placement unavailable")
+                && action != LastAction)
+                decisionLog = $"origin=automatic event=decision action=None trigger={_policy.Trigger} reason={action.Reason}";
             LastAction = action;
             if (_media is not null && action.Kind != EarMediaActionKind.None && action.SessionId is not null)
             {
@@ -221,6 +243,7 @@ public sealed class EarMediaCoordinator : IAsyncDisposable
             }
         }
         if (gateLog is not null) Log(gateLog);
+        if (decisionLog is not null) Log(decisionLog);
         if (broadcast is { } result2) BroadcastEarEvaluated?.Invoke(this, result2);
     }
 

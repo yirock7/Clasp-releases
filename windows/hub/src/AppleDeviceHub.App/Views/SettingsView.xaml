@@ -614,6 +614,13 @@
                         <ToggleSwitch x:Uid="SettingsPauseOnRemovalToggle"
                                       Style="{StaticResource GlassToggleStyle}"
                                       IsOn="{x:Bind Settings.PauseMediaOnEarRemoval, Mode=TwoWay}" />
+                        <ComboBox x:Uid="SettingsEarPausePicker"
+                                  HorizontalAlignment="Stretch"
+                                  IsEnabled="{x:Bind Settings.PauseMediaOnEarRemoval, Mode=OneWay}"
+                                  SelectedIndex="{x:Bind Settings.EarPauseTriggerIndex, Mode=TwoWay}">
+                            <ComboBoxItem x:Uid="SettingsEarPauseEitherItem" />
+                            <ComboBoxItem x:Uid="SettingsEarPauseBothItem" />
+                        </ComboBox>
                         <TextBlock x:Uid="SettingsPauseOnRemovalNote" Style="{StaticResource GlassCaptionTextStyle}"
                                    TextWrapping="WrapWholeWords" />
 

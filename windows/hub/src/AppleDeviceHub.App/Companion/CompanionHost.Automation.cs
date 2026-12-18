@@ -294,9 +294,9 @@ internal sealed partial class CompanionHost
         _earMediaController = media;
         var coordinator = new EarMediaCoordinator(new EarMediaPolicy { Enabled = _settings.PauseMediaOnEarRemoval }, media, diagnosticLog: LocalLog.Write);
         _earMedia = coordinator;
-        coordinator.Attach(_transport);
-        coordinator.BroadcastEarEvaluated += OnBroadcastEarEvaluated;
         ConfigureEarCoordinator(coordinator);
+        coordinator.BroadcastEarEvaluated += OnBroadcastEarEvaluated;
+        coordinator.Attach(_transport);
         ConfigureEarOutputSwitch(force: true);
         LocalLog.Write(media is null && wantsMediaControl
             ? "Nearby ear detection remains available for the output switch; media control is unavailable."
@@ -307,6 +307,7 @@ internal sealed partial class CompanionHost
 
     private void ConfigureEarCoordinator(EarMediaCoordinator coordinator)
     {
+        coordinator.Trigger = _settings.PauseOnEitherAirPod ? EarPauseTrigger.AnyRemoved : EarPauseTrigger.AllRemoved;
         coordinator.Enabled = _settings.PauseMediaOnEarRemoval;
         coordinator.BroadcastIdentity = () => _broadcast?.IdentityConfidence ?? IdentityConfidence.Unknown;
         coordinator.WindowsConnected = () => _observation?.Connected == true;

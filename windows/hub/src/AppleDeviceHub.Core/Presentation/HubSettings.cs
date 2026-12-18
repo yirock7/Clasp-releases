@@ -38,6 +38,7 @@ public sealed class HubSettings : ObservableObject
     private bool _autoShowCaseCard = true;
     private int _caseCardSeconds = 6;
     private bool _pauseMediaOnEarRemoval;
+    private bool _pauseOnEitherAirPod = true;
     private bool _showPlaybackControls = true;
     private bool _restorePreviousAudioOutput;
     private string _audioTargetEndpointId = "";
@@ -464,6 +465,18 @@ public sealed class HubSettings : ObservableObject
     /// </summary>
     public bool PauseMediaOnEarRemoval { get => _pauseMediaOnEarRemoval; set => Set(ref _pauseMediaOnEarRemoval, value); }
 
+    public bool PauseOnEitherAirPod
+    {
+        get => _pauseOnEitherAirPod;
+        set { if (Set(ref _pauseOnEitherAirPod, value)) Raise(nameof(EarPauseTriggerIndex)); }
+    }
+
+    public int EarPauseTriggerIndex
+    {
+        get => PauseOnEitherAirPod ? 0 : 1;
+        set { if (value is 0 or 1) PauseOnEitherAirPod = value == 0; }
+    }
+
     /// <summary>How long the case card stays before dismissing itself (3..15 seconds).</summary>
     public int CaseCardSeconds
     {
@@ -491,7 +504,7 @@ public static partial class HubSettingsStore
         string? UpdateCheckFrequency = null, DateTimeOffset? LastUpdateCheckAt = null,
         bool NearbyDefaultOnApplied = false, bool? WelcomeCompleted = null,
         Dictionary<string, string>? ArtworkColorways = null, string? GlassLookChoice = null,
-        bool? ColoredWindowEdge = null);
+        bool? ColoredWindowEdge = null, bool PauseOnEitherAirPod = false);
 
     /// <summary>Compile-time JSON metadata for <see cref="Dto"/>, so settings still load and save when the
     /// published app is trimmed (reflection-based serialization is switched off in trimmed builds).</summary>
@@ -533,7 +546,7 @@ public static partial class HubSettingsStore
         }
         Log(log, $"Settings could not be read; starting with defaults.{kept}");
         // A file existed, so this is not a new install: never show the welcome guide over it.
-        return new HubSettings { WelcomeCompleted = true };
+        return new HubSettings { WelcomeCompleted = true, PauseOnEitherAirPod = false };
     }
 
     /// <summary>Reads one settings file. Null when it is missing, unreadable or not valid settings JSON; never throws.</summary>
@@ -566,6 +579,8 @@ public static partial class HubSettingsStore
             settings.AutoShowCaseCard = dto.AutoShowCaseCard;
             settings.CaseCardSeconds = dto.CaseCardSeconds;
             settings.PauseMediaOnEarRemoval = dto.PauseMediaOnEarRemoval;
+            // Older files used the last-bud rule, even when pause was off.
+            settings.PauseOnEitherAirPod = dto.PauseOnEitherAirPod;
             settings.ShowPlaybackControls = dto.ShowPlaybackControls ?? true;
             settings.RestorePreviousAudioOutput = dto.RestorePreviousAudioOutput;
             settings.AudioTargetEndpointId = dto.AudioTargetEndpointId;
@@ -672,7 +687,7 @@ public static partial class HubSettingsStore
                 settings.UpdateCheckFrequency.ToString(), settings.LastUpdateCheckAt,
                 settings.NearbyDefaultOnApplied, settings.WelcomeCompleted,
                 new Dictionary<string, string>(settings.ArtworkColorways, StringComparer.Ordinal),
-                settings.GlassLook.ToString(), settings.ColoredWindowEdge);
+                settings.GlassLook.ToString(), settings.ColoredWindowEdge, settings.PauseOnEitherAirPod);
             KeepBackup(path);
             var temp = path + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(dto, SettingsJson.Default.Dto));

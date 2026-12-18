@@ -311,10 +311,13 @@ public class BroadcastEarDetectionTests
         await rig.Coordinator.DisposeAsync();
     }
 
-    [Fact]
-    public async Task Removal_pauses_once_and_putting_back_resumes_once()
+    [Theory]
+    [InlineData(EarPauseTrigger.AnyRemoved)]
+    [InlineData(EarPauseTrigger.AllRemoved)]
+    public async Task Removal_pauses_once_and_putting_back_resumes_once(EarPauseTrigger trigger)
     {
         var rig = new Rig(setting: true);
+        rig.Coordinator.Trigger = trigger;
         rig.HearStable(In, In);            // baseline
         rig.Advance(2);
         rig.Hear(Out, Out);                // first sighting: not stable yet
@@ -474,5 +477,63 @@ public class BroadcastEarDetectionTests
             };
             StateChanged?.Invoke(this, Current);
         }
+    }
+
+    [Theory]
+    [InlineData(IdentityConfidence.LikelyYours, false)]
+    [InlineData(IdentityConfidence.LikelyYours, true)]
+    [InlineData(IdentityConfidence.Probable, false)]
+    public async Task Either_bud_requires_identity_and_resumes_only_under_the_same_rule(
+        IdentityConfidence identity, bool changeRule)
+    {
+        var rig = new Rig(setting: true) { Identity = identity };
+        await using var coordinator = rig.Coordinator;
+        coordinator.Trigger = EarPauseTrigger.AnyRemoved;
+        rig.HearStable(In, In);
+        rig.Advance(2);
+        rig.HearStable(In, Out);
+        await coordinator.Pending;
+        if (identity == IdentityConfidence.Probable)
+            Assert.Empty(rig.Media.Calls);
+        else
+            Assert.Equal(new[] { "pause player#1" }, rig.Media.Calls);
+
+        if (changeRule) coordinator.Trigger = EarPauseTrigger.AllRemoved;
+        rig.Advance(2);
+        rig.HearStable(In, In);
+        await coordinator.Pending;
+        if (identity == IdentityConfidence.Probable)
+            Assert.Empty(rig.Media.Calls);
+        else if (changeRule)
+            Assert.Equal(new[] { "pause player#1" }, rig.Media.Calls);
+        else
+            Assert.Equal(new[] { "pause player#1", "play player#1" }, rig.Media.Calls);
+    }
+
+    [Fact]
+    public async Task Both_rule_explains_one_bud_removal_once_then_pauses_for_both()
+    {
+        var rig = new Rig(setting: true);
+        rig.HearStable(In, In);
+        rig.Advance(2);
+        rig.HearStable(Out, In);
+        await rig.Coordinator.Pending;
+        Assert.Equal(BroadcastEarVerdict.Stable, rig.Results.Last().Verdict);
+        Assert.Equal("a bud is still in an ear", rig.Coordinator.LastAction.Reason);
+        Assert.Empty(rig.Media.Calls);
+        rig.Advance(2);
+        rig.HearStable(Out, In);
+        var decision = Assert.Single(rig.Log, line => line.Contains("event=decision", StringComparison.Ordinal));
+        Assert.Contains("trigger=AllRemoved reason=a bud is still in an ear", decision, StringComparison.Ordinal);
+        Assert.DoesNotContain("player#1", decision, StringComparison.Ordinal);
+        rig.Advance(2);
+        rig.HearStable(In, In);
+        await rig.Coordinator.Pending;
+        Assert.Empty(rig.Media.Calls);
+        rig.Advance(2);
+        rig.HearStable(Out, Out);
+        await rig.Coordinator.Pending;
+        Assert.Equal(new[] { "pause player#1" }, rig.Media.Calls);
+        await rig.Coordinator.DisposeAsync();
     }
 }

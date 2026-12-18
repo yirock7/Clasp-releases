@@ -139,6 +139,7 @@ internal sealed partial class CompanionHost : IAsyncDisposable
                 ApplyPlaybackNeed();
                 break;
             case nameof(HubSettings.PauseMediaOnEarRemoval):
+            case nameof(HubSettings.PauseOnEitherAirPod):
             case nameof(HubSettings.BroadcastEarDetection):
             case nameof(HubSettings.EarRemovedOutputEndpointId):
                 _ = ApplyEarMediaSettingAsync();
