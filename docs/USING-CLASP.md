@@ -25,6 +25,15 @@ Open **Battery history** from the clock button or Settings. Choose **24 hours** 
 
 *This chart uses sample readings in Demo. In everyday use, the Sound section below the chart shows your Windows audio options.*
 
+## Pause playback when you remove an AirPod
+
+In **Settings > Sound**, turn on **Pause media when AirPods are removed**. For nearby Bluetooth estimates, also turn on **Ear detection (nearby estimate)** in **AirPods**. Allow a few seconds for each change.
+
+- **Either AirPod is removed** pauses when you take one out. To resume, put back as many as you were wearing before the pause.
+- **Both AirPods are out** waits until the last AirPod comes out. Put at least one back to resume.
+
+Automatic pause starts off. New profiles select the first option. Upgrading keeps your previous on/off setting and the second option until you change it. Clasp resumes only playback it paused. Using playback controls, switching players or changing the pause rule cancels the pending resume.
+
 ## Sound is coming from the wrong place
 
 1. Check that Clasp shows the headphones as connected.

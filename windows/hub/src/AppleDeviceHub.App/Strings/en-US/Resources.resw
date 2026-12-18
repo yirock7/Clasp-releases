@@ -636,8 +636,20 @@
     <value>Pause media when AirPods are removed</value>
     <comment>Label of a toggle switch in Settings &gt; Sound. One line, up to ~50 characters visible (wraps if longer). Another note quotes this label by name: keep it identical to the quote in SettingsEarDetectionNote.</comment>
   </data>
+  <data name="SettingsEarPausePicker.Header" xml:space="preserve">
+    <value>Pause playback when</value>
+    <comment>Automatic pause rule in Sound settings.</comment>
+  </data>
+  <data name="SettingsEarPauseEitherItem.Content" xml:space="preserve">
+    <value>Either AirPod is removed</value>
+    <comment>Automatic pause rule in Sound settings.</comment>
+  </data>
+  <data name="SettingsEarPauseBothItem.Content" xml:space="preserve">
+    <value>Both AirPods are out</value>
+    <comment>Automatic pause rule in Sound settings.</comment>
+  </data>
   <data name="SettingsPauseOnRemovalNote.Text" xml:space="preserve">
-    <value>Clasp pauses when you take your AirPods out and resumes only what it paused. It cancels the resume if you use playback controls, switch players or disconnect. This doesn't change the ear detection built into your AirPods. It needs ear changes from your AirPods, or "Ear detection (nearby estimate)" turned on in AirPods.</value>
+    <value>Clasp resumes only what it paused. With either AirPod selected, put back as many as you were wearing. With both selected, put back at least one. It cancels the resume if you use playback controls, switch players or disconnect. This doesn't change the ear detection built into your AirPods. It needs ear changes from your AirPods, or "Ear detection (nearby estimate)" turned on in AirPods.</value>
     <comment>Explanation text under a control in Settings &gt; Sound. Wraps over several lines; about 2 to 4 lines at ~480 px wide. Contains the quoted name 'Ear detection (nearby estimate)': keep it identical to SettingsEarDetectionToggle.Header. The final 'AirPods' refers to the AirPods section of this window.</comment>
   </data>
   <data name="SettingsPhoneAudioHeading.Text" xml:space="preserve">

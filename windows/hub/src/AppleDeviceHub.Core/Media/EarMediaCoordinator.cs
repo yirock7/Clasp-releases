@@ -47,6 +47,7 @@ public sealed class EarMediaCoordinator : IAsyncDisposable
     private IAirPodsTransport? _transport;
     private BroadcastObservationTransport? _broadcastSightingTransport;
     private Task _pending = Task.CompletedTask;
+    private string? _lastGateLog;
 
     public EarMediaCoordinator(
         EarMediaPolicy policy,
@@ -78,6 +79,20 @@ public sealed class EarMediaCoordinator : IAsyncDisposable
     /// <summary>Completes when the last media command issued has finished (tests, shutdown).</summary>
     public Task Pending { get { lock (_gate) return _pending; } }
 
+    public EarPauseTrigger Trigger
+    {
+        get { lock (_gate) return _policy.Trigger; }
+        set
+        {
+            lock (_gate)
+            {
+                if (_policy.Trigger == value) return;
+                _policy.Forget(); // Never resume a pause claimed under the previous rule.
+                _policy.Trigger = value;
+            }
+        }
+    }
+
     public bool Enabled
     {
         get { lock (_gate) return _policy.Enabled; }
@@ -103,6 +118,7 @@ public sealed class EarMediaCoordinator : IAsyncDisposable
             lock (_gate)
             {
                 BroadcastEar.Enabled = value;
+                _lastGateLog = null; // a fresh setting logs its first gate result again
                 if (!value) _policy.Forget();
             }
         }
@@ -148,6 +164,7 @@ public sealed class EarMediaCoordinator : IAsyncDisposable
             _broadcastSightingTransport = transport as BroadcastObservationTransport;
             _policy.Forget();
             BroadcastEar.Reset();
+            _lastGateLog = null;
             if (transport is not null && !_disposed.IsCancellationRequested)
             {
                 transport.StateChanged += OnStateChanged;
@@ -182,6 +199,8 @@ public sealed class EarMediaCoordinator : IAsyncDisposable
     private void OnStateChanged(object? sender, DeviceState state)
     {
         BroadcastEarResult? broadcast = null;
+        string? gateLog = null;
+        string? decisionLog = null;
         lock (_gate)
         {
             if (_disposed.IsCancellationRequested || !ReferenceEquals(sender, _transport)) return;
@@ -193,6 +212,7 @@ public sealed class EarMediaCoordinator : IAsyncDisposable
                 var connected = SafeConnected();
                 var result = BroadcastEar.Evaluate(state, identity, connected, now);
                 broadcast = result;
+                gateLog = GateLogLineIfChanged(result, identity, connected);
                 action = result.Verdict switch
                 {
                     BroadcastEarVerdict.Stable when _media is not null => _policy.OnBroadcastEar(state.DeviceId, result.Reading!, _media.Current, _media.CallActive, now),
@@ -207,6 +227,13 @@ public sealed class EarMediaCoordinator : IAsyncDisposable
                     ? EarMediaAction.NoneBecause("Windows media sessions are unavailable.")
                     : _policy.OnDeviceState(state, _media.Current, _media.CallActive, now);
             }
+            // Dispatch has its own diagnostic. Explain skipped transitions without logging
+            // repeated sightings, the initial baseline, or any session/device identifiers.
+            if (_policy.Enabled && _media is not null && action.Kind == EarMediaActionKind.None
+                && (broadcast?.Verdict == BroadcastEarVerdict.Stable || state.Origin == DataOrigin.Hardware)
+                && action.Reason is not ("no transition" or "ear placement unavailable")
+                && action != LastAction)
+                decisionLog = $"origin=automatic event=decision action=None trigger={_policy.Trigger} reason={action.Reason}";
             LastAction = action;
             if (_media is not null && action.Kind != EarMediaActionKind.None && action.SessionId is not null)
             {
@@ -215,7 +242,23 @@ public sealed class EarMediaCoordinator : IAsyncDisposable
                     TaskContinuationOptions.None, _commandScheduler).Unwrap();
             }
         }
+        if (gateLog is not null) Log(gateLog);
+        if (decisionLog is not null) Log(decisionLog);
         if (broadcast is { } result2) BroadcastEarEvaluated?.Invoke(this, result2);
+    }
+
+    /// <summary>
+    /// Under the lock: the diagnostic line for a broadcast ear gate result, or null when it says the same as the
+    /// last one logged. Without it a report of "ear detection never triggers" cannot tell which gate refused
+    /// (issue #27). Only the verdict, the gate's own reason, the identity rating and Windows' connected state are
+    /// written: never an address, a model name or the ear placement itself.
+    /// </summary>
+    private string? GateLogLineIfChanged(BroadcastEarResult result, IdentityConfidence identity, bool connected)
+    {
+        var line = $"origin=broadcast-ear event=gate verdict={result.Verdict} identity={identity} windowsConnected={connected} reason={result.Reason}";
+        if (string.Equals(line, _lastGateLog, StringComparison.Ordinal)) return null;
+        _lastGateLog = line;
+        return line;
     }
 
     private IdentityConfidence SafeIdentity()

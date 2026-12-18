@@ -399,4 +399,21 @@ public class PairedIdentityMatcherTests
         Assert.Equal(IdentityConfidence.Probable, matcher.Observe(7, Message(), later));
         Assert.True(matcher.TrackedCount <= matcher.Options.MaxTracked);
     }
+
+    [Fact]
+    public void Already_connected_at_start_without_a_windows_battery_stays_probable()
+    {
+        // Issue #27: Clasp started while the AirPods were already connected, and Windows reported no battery.
+        // The first connected state is only a baseline and no other clue exists, so the rating never reaches
+        // the independent clue the broadcast ear gate needs. This pins the current (strict) design.
+        var matcher = Matcher();
+        matcher.ObserveWindowsConnection(true, T0);
+        matcher.SetWindowsBattery(null, T0);
+        for (var s = 1; s <= 120; s += 2)
+        {
+            var rating = matcher.Observe(1, Message(), T0.AddSeconds(s));
+            Assert.Equal(IdentityConfidence.Probable, rating);
+            Assert.False(rating.HasIndependentClue());
+        }
+    }
 }

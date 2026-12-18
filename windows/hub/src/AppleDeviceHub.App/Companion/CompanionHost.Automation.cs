@@ -294,19 +294,20 @@ internal sealed partial class CompanionHost
         _earMediaController = media;
         var coordinator = new EarMediaCoordinator(new EarMediaPolicy { Enabled = _settings.PauseMediaOnEarRemoval }, media, diagnosticLog: LocalLog.Write);
         _earMedia = coordinator;
-        coordinator.Attach(_transport);
-        coordinator.BroadcastEarEvaluated += OnBroadcastEarEvaluated;
         ConfigureEarCoordinator(coordinator);
+        coordinator.BroadcastEarEvaluated += OnBroadcastEarEvaluated;
+        coordinator.Attach(_transport);
         ConfigureEarOutputSwitch(force: true);
         LocalLog.Write(media is null && wantsMediaControl
             ? "Nearby ear detection remains available for the output switch; media control is unavailable."
             : _settings.BroadcastEarDetection
-            ? "Ear-detection media control on (hardware ear data, plus nearby estimates for the selected AirPods when identity is likely)."
+            ? "Ear-detection media control on (hardware ear data, plus nearby estimates for the selected AirPods once a Windows connection or battery clue supports the match; gate results are logged as origin=broadcast-ear)."
             : "Ear-detection media control on (acts only on hardware ear data).");
     }
 
     private void ConfigureEarCoordinator(EarMediaCoordinator coordinator)
     {
+        coordinator.Trigger = _settings.PauseOnEitherAirPod ? EarPauseTrigger.AnyRemoved : EarPauseTrigger.AllRemoved;
         coordinator.Enabled = _settings.PauseMediaOnEarRemoval;
         coordinator.BroadcastIdentity = () => _broadcast?.IdentityConfidence ?? IdentityConfidence.Unknown;
         coordinator.WindowsConnected = () => _observation?.Connected == true;
