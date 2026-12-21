@@ -1,13 +1,12 @@
-# What's new in Clasp 0.9.3
+# What's new in Clasp 0.10.0
 
-## Choose when your AirPods pause playback
+## Choose your sound output from the tray panel
 
-In **Settings > Sound**, turn on **Pause media when AirPods are removed**. Choose **Either AirPod is removed** to pause as soon as one comes out, or **Both AirPods are out** to keep listening with one earbud.
+Click the name under **Sound output** to see your available Windows outputs. A check mark shows the one in use. Pick another and Windows switches all sound to it, including calls. The volume slider follows along.
 
-Automatic pause stays off until you enable it. New profiles start with either AirPod selected. Upgrading keeps your current on/off setting and the previous rule of waiting for both AirPods to come out.
+- The list updates while it's open when headphones or speakers connect or disconnect.
+- It works from the keyboard: **Tab** to the name, **Enter** to open, the arrow keys to move and **Enter** to choose.
+- If Windows can't switch, the list stays open and tells you why.
+- The panel now shrinks back when a section closes, so it no longer leaves empty space below the controls.
 
-For nearby Bluetooth estimates, also enable **Ear detection (nearby estimate)** under **Devices**. Allow a few seconds for each change. If playback keeps going, the local log can now explain why Clasp skipped a pause.
-
-Thanks to our first AirPods 5 tester for the detailed report and battery comparisons. We still need confirmation of automatic pause on that model.
-
-[Download the installer](https://github.com/yirock7/Clasp-releases/releases/tag/clasp-v0.9.3) or [see how to update](docs/INSTALLING-AND-UPDATING.md#updating).
+[Download the installer](https://github.com/yirock7/Clasp-releases/releases/tag/clasp-v0.10.0) or [see how to update](docs/INSTALLING-AND-UPDATING.md#updating).

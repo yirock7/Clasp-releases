@@ -8,6 +8,12 @@ If Windows already knows your headphones, open **Settings > Devices**, choose yo
 
 Windows can remember your headphones even when they’re in the case. **Ready to connect** means you can ask Windows to reconnect. Check **Sound output** before changing the volume. If it says **Speakers**, the slider adjusts your speakers.
 
+## Choose where sound plays
+
+Click the name under **Sound output** in the tray panel to see your available Windows outputs. A check mark shows the one in use. Pick another to make it the Windows default for all sound, including calls. The volume slider then follows that output.
+
+From the keyboard, press **Tab** to reach the name and **Enter** to open the list. Move with **Tab** or the arrow keys, then press **Enter** to choose. If Windows can’t switch, the list stays open and tells you why.
+
 ## Reading the battery rings
 
 | What you see | What it means | What to try |
@@ -37,7 +43,7 @@ Automatic pause starts off. New profiles select the first option. Upgrading keep
 ## Sound is coming from the wrong place
 
 1. Check that Clasp shows the headphones as connected.
-2. Open the Windows sound output picker and choose the headphones. If just one app still plays through the speakers, check that app in the Windows volume mixer.
+2. Click the name under **Sound output** in the tray panel and choose the headphones. If just one app still plays through the speakers, check that app in the Windows volume mixer.
 3. In Clasp’s sound settings, choose whether to switch outputs on connection and restore the previous output on disconnect.
 
 Playback buttons depend on the active media app. If they’re unavailable, start a track in your player first. To change noise cancellation or transparency, use the controls on your headphones.
