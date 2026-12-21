@@ -48,6 +48,9 @@ public sealed partial class FlyoutView : UserControl
     private bool _isShown;
     private long _shownGeneration;
     private bool _nearbyDetailsExpanded;
+    private bool _outputChoicesExpanded;
+    private string _outputChoiceMessage = "";
+    private readonly List<AudioOutputChoice> _watchedOutputChoices = new();
     private bool _projectingOutputVolume;
     private bool _outputPointerActive;
     private bool _outputKeyboardActive;
@@ -423,6 +426,11 @@ public sealed partial class FlyoutView : UserControl
     /// <summary>The routine "Default Windows playback output" caption is hidden; only a caption that explains a problem shows.</summary>
     public bool ShowCurrentOutputCaption => !(AudioOutput is { CurrentWindowsOutputId: not null, CanAdjustCurrentOutput: true });
     public bool CanAdjustCurrentOutput => AudioOutput?.CanAdjustCurrentOutput == true;
+    /// <summary>The output name doubles as a picker for the Windows default output.</summary>
+    public bool CanPickOutput => AudioOutput is not null;
+    public bool ShowOutputChoices => _outputChoicesExpanded && AudioOutput is not null;
+    public string OutputPickerGlyph => _outputChoicesExpanded ? "\uE70E" : "\uE70D"; // chevron up / down
+    public string OutputPickerActionName => string.Format(CultureInfo.CurrentCulture, Strings.Flyout_Output_ChooseActionName, CurrentOutputNameText);
     public bool ShowNearbyDetails => _nearbyDetailsExpanded && _viewModel?.HasBroadcastSources == true;
     public string NearbyDetailsActionName => _nearbyDetailsExpanded ? Strings.Flyout_Nearby_HideDetails : Strings.Flyout_Nearby_Details;
 
@@ -543,6 +551,7 @@ public sealed partial class FlyoutView : UserControl
         _playRingsWhenLoaded = false;
         SetRingsActive(false);
         CancelOutputVolumeIntent();
+        CollapseOutputChoices();
         _artworkCueTimer?.Stop();
         Artwork.SuspendCueAnimations();
         Detach();
@@ -679,13 +688,16 @@ public sealed partial class FlyoutView : UserControl
         DetachAudioOutput();
         _subscribedAudioOutput = _audioOutput;
         _subscribedAudioOutput.PropertyChanged += OnAudioOutputPropertyChanged;
+        _subscribedAudioOutput.Outputs.CollectionChanged += OnAudioOutputsChanged;
     }
 
     private void DetachAudioOutput()
     {
         if (_subscribedAudioOutput is null) return;
         _subscribedAudioOutput.PropertyChanged -= OnAudioOutputPropertyChanged;
+        _subscribedAudioOutput.Outputs.CollectionChanged -= OnAudioOutputsChanged;
         _subscribedAudioOutput = null;
+        UnwatchOutputChoices();
     }
 
     private void AttachConnection()
@@ -812,6 +824,7 @@ public sealed partial class FlyoutView : UserControl
                 or nameof(AudioOutputViewModel.CurrentWindowsOutputGeneration))
             {
                 InvalidateOutputIntentForTargetChange();
+                if (_outputChoicesExpanded) RebuildOutputChoices();
             }
             Bindings.Update();
             ProjectOutputVolume();
@@ -1173,6 +1186,151 @@ public sealed partial class FlyoutView : UserControl
         // without pointer or keyboard events. Projection updates are separately guarded above.
         if (_outputCapturedId is null && !CaptureCurrentOutput()) return;
         ScheduleOutputVolumeIntent(e.NewValue);
+    }
+
+    private void OnAudioOutputsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        void Update()
+        {
+            if (_isShown && _outputChoicesExpanded && ReferenceEquals(sender, _audioOutput?.Outputs)) RebuildOutputChoices();
+        }
+
+        if (DispatcherQueue.HasThreadAccess) Update();
+        else DispatcherQueue.TryEnqueue(Update);
+    }
+
+    private void OnOutputPickerClick(object sender, RoutedEventArgs e)
+    {
+        if (AudioOutput is null) return;
+        _outputChoicesExpanded = !_outputChoicesExpanded;
+        _outputChoiceMessage = "";
+        if (_outputChoicesExpanded) RebuildOutputChoices();
+        Bindings.Update();
+        if (_outputChoicesExpanded && OutputChoicesPanel.Children.FirstOrDefault() is Control first)
+            first.Focus(sender is Control { FocusState: FocusState.Keyboard } ? FocusState.Keyboard : FocusState.Programmatic);
+    }
+
+    private void CollapseOutputChoices()
+    {
+        _outputChoicesExpanded = false;
+        _outputChoiceMessage = "";
+        OutputChoicesPanel.Children.Clear();
+        UnwatchOutputChoices();
+    }
+
+    // Availability changes in place (no CollectionChanged), so watch each choice while the list is open.
+    private void WatchOutputChoices(IEnumerable<AudioOutputChoice> choices)
+    {
+        UnwatchOutputChoices();
+        foreach (var choice in choices)
+        {
+            choice.PropertyChanged += OnOutputChoicePropertyChanged;
+            _watchedOutputChoices.Add(choice);
+        }
+    }
+
+    private void UnwatchOutputChoices()
+    {
+        foreach (var choice in _watchedOutputChoices) choice.PropertyChanged -= OnOutputChoicePropertyChanged;
+        _watchedOutputChoices.Clear();
+    }
+
+    private void OnOutputChoicePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (nameof(AudioOutputChoice.IsAvailable) or nameof(AudioOutputChoice.Label))) return;
+        void Update()
+        {
+            if (_isShown && _outputChoicesExpanded) RebuildOutputChoices();
+        }
+
+        if (DispatcherQueue.HasThreadAccess) Update();
+        else DispatcherQueue.TryEnqueue(Update);
+    }
+
+    /// <summary>One flat row per available Windows output; the current default carries a check mark.</summary>
+    private void RebuildOutputChoices()
+    {
+        OutputChoicesPanel.Children.Clear();
+        if (AudioOutput is not { } output) { UnwatchOutputChoices(); return; }
+        WatchOutputChoices(output.Outputs);
+        var currentId = output.CurrentWindowsOutputId;
+        var choices = output.Outputs.Where(choice => choice.IsAvailable).ToArray();
+        foreach (var choice in choices)
+        {
+            var isCurrent = string.Equals(choice.Id, currentId, StringComparison.OrdinalIgnoreCase);
+            var row = new Grid { ColumnSpacing = 8 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.Children.Add(new FontIcon
+            {
+                Glyph = isCurrent ? "\uE73E" : "", // check mark
+                FontSize = 12,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            var label = new TextBlock
+            {
+                Text = choice.Label,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                VerticalAlignment = VerticalAlignment.Center,
+                FontWeight = isCurrent ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
+            };
+            Grid.SetColumn(label, 1);
+            row.Children.Add(label);
+
+            var button = new GlassButton
+            {
+                Style = (Style)Application.Current.Resources["GlassNavButtonStyle"],
+                HorizontalAlignment = HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = HorizontalAlignment.Stretch,
+                MinHeight = 32,
+                Padding = new Thickness(6, 2, 6, 2),
+                Content = row,
+                Tag = choice.Id,
+            };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, isCurrent
+                ? string.Format(CultureInfo.CurrentCulture, Strings.Flyout_Output_ChoiceCurrent, choice.Label)
+                : choice.Label);
+            button.Click += OnOutputChoiceClick;
+            OutputChoicesPanel.Children.Add(button);
+        }
+
+        var message = choices.Length == 0 ? Strings.Flyout_Output_NoOutputs : _outputChoiceMessage;
+        if (!string.IsNullOrWhiteSpace(message))
+        {
+            OutputChoicesPanel.Children.Add(new TextBlock
+            {
+                Text = message,
+                Style = (Style)Application.Current.Resources["GlassCaptionTextStyle"],
+                TextWrapping = TextWrapping.WrapWholeWords,
+            });
+        }
+    }
+
+    private void OnOutputChoiceClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string id } || AudioOutput is not { } output) return;
+        var keyboard = sender is Control { FocusState: FocusState.Keyboard };
+        // Always ask UseOutput, even for the current output: Windows can accept some roles and refuse a later
+        // one, which the Multimedia default alone would hide, and the setter skips roles already set (a retry).
+        var switched = output.UseOutput(id);
+        output.RefreshCurrentWindowsOutput();
+
+        if (switched)
+        {
+            // Switched (or already current): fold the list away and return focus to the picker.
+            CollapseOutputChoices();
+            Bindings.Update();
+            ProjectOutputVolume();
+            OutputPickerButton.Focus(keyboard ? FocusState.Keyboard : FocusState.Programmatic);
+        }
+        else
+        {
+            // Windows refused or the output went away: keep the list open and say why.
+            _outputChoiceMessage = string.IsNullOrWhiteSpace(output.LastActionText)
+                ? Strings.AudioOutput_Action_SwitchFailed
+                : output.LastActionText;
+            RebuildOutputChoices();
+        }
     }
 
     private void OnNearbyDetailsClick(object sender, RoutedEventArgs e)

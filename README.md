@@ -12,14 +12,14 @@ Check battery estimates, reconnect your headphones and see where sound is playin
 
 <p align="center"><strong>Waiting for a reading</strong> &nbsp; · &nbsp; <strong>Case opened nearby</strong></p>
 
-These are the driver-free Windows panels shown in normal use. The first shows a paired device before a battery signal arrives. The second uses sample Bluetooth readings. Device names are generic and optional playback controls are hidden.
+These are the driver-free Windows panels, captured in [Demo mode](docs/BUILDING.md#demo-mode) with sample readings. The purple **Demo** badge doesn't appear with your own devices. The first shows a paired device before a battery signal arrives. The second shows a nearby estimate.
 
 ## What it does
 
 Open your case next to your laptop. You can see a battery estimate even while sound is still playing through the speakers. Select **Connect** to ask Windows to reconnect, then check **Sound output** before moving the volume slider.
 
 - **See what needs charging.** The panel shows separate earbud and case readings when available. Headphones with one battery get one ring.
-- **Switch between headphones and speakers.** Choose whether Clasp should switch outputs when your headphones connect and restore the previous output when they disconnect.
+- **Switch between headphones and speakers.** Click the name under **Sound output** in the tray panel to pick any Windows output. You can also choose whether Clasp should switch outputs when your headphones connect and restore the previous output when they disconnect.
 - **Control playback.** Show media buttons in the panel, set up shortcuts or choose whether playback pauses when you remove either AirPod or take both out. Support depends on the media app.
 - **Look back at a charge.** The clock opens battery history for the last 24 hours or seven days. Long gaps are compressed.
 - **Make it yours.** Choose a device finish where available, switch themes or reduce motion and transparency.
@@ -63,7 +63,7 @@ Update checks contact GitHub, which can see your IP address. You choose how ofte
 
 ## Building from source
 
-This repository contains the Windows app, its tests and the installer. Despite the repository name, you can work directly from this checkout. [Download the current source ZIP](https://github.com/yirock7/Clasp-releases/archive/refs/heads/main.zip) or [browse the exact 0.9.3 source](https://github.com/yirock7/Clasp-releases/tree/clasp-v0.9.3).
+This repository contains the Windows app, its tests and the installer. Despite the repository name, you can work directly from this checkout. [Download the current source ZIP](https://github.com/yirock7/Clasp-releases/archive/refs/heads/main.zip) or [browse the exact 0.10.0 source](https://github.com/yirock7/Clasp-releases/tree/clasp-v0.10.0).
 
 With Git and the .NET 10 SDK on Windows 11, open PowerShell and run
 

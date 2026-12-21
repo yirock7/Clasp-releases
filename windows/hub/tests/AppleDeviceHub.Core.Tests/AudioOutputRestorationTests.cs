@@ -370,6 +370,22 @@ public class AudioOutputRestorationTests
     }
 
     [Fact]
+    public void Use_output_reports_whether_windows_confirmed_every_role()
+    {
+        var controller = new FakeOutputs { Snapshot = Snapshot("speakers") };
+        using var vm = new AudioOutputViewModel(controller, new HubSettings(), action => action());
+
+        Assert.True(vm.UseOutput("pods"));
+
+        // Windows can accept the first roles and refuse a later one; the caller must see the failure.
+        controller.SetDefaultResult = new(false, "not confirmed");
+        Assert.False(vm.UseOutput("pods"));
+        Assert.Equal("not confirmed", vm.LastActionText);
+
+        Assert.False(vm.UseOutput("missing"));
+    }
+
+    [Fact]
     public void Disconnected_target_and_out_of_range_volume_never_trigger_writes()
     {
         var controller = new FakeOutputs { Snapshot = Snapshot("speakers", airPodsAvailable: false) };
@@ -712,6 +728,7 @@ public class AudioOutputRestorationTests
         public Action? BeforeRestore { get; set; }
         public List<AudioOutputRestoreRequest> Writes { get; } = new();
         public List<string> DefaultOutputWrites { get; } = new();
+        public AudioOutputWriteResult? SetDefaultResult { get; set; }
         public List<string> VolumeWrites { get; } = new();
         public Dictionary<string, float> Volumes { get; } = new(StringComparer.OrdinalIgnoreCase);
         public event EventHandler? Changed;
@@ -726,7 +743,7 @@ public class AudioOutputRestorationTests
         public AudioOutputWriteResult TrySetDefaultOutput(string endpointId)
         {
             DefaultOutputWrites.Add(endpointId);
-            return new(true, "default set");
+            return SetDefaultResult ?? new(true, "default set");
         }
         public float? ReadVolume(string endpointId)
             => Snapshot.Endpoints.Any(endpoint => endpoint.Id == endpointId && endpoint.IsAvailable)
