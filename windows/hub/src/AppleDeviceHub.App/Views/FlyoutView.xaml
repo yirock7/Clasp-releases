@@ -56,7 +56,7 @@
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollMode="Auto"
                       VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="ContentStack" Padding="16,12,16,12" Spacing="{StaticResource GlassSpace8}">
+            <StackPanel x:Name="ContentStack" VerticalAlignment="Top" Padding="16,12,16,12" Spacing="{StaticResource GlassSpace8}">
 
                 <!-- ===== Header: device, live connection line, Demo marker, settings ===== -->
                 <Grid ColumnSpacing="{StaticResource GlassSpace8}">
@@ -234,11 +234,32 @@
                                        Style="{StaticResource GlassCaptionTextStyle}"
                                        FontWeight="SemiBold"
                                        AutomationProperties.HeadingLevel="Level2" />
-                            <TextBlock Text="{x:Bind CurrentOutputNameText, Mode=OneTime}"
-                                       Style="{StaticResource GlassBodyTextStyle}"
-                                       FontWeight="SemiBold"
-                                       TextTrimming="CharacterEllipsis"
-                                       AutomationProperties.LiveSetting="Polite" />
+                            <!-- The output name is also the picker: tap it to list the Windows outputs inline
+                                 (an inline list, not a pop-up, so the tray flyout keeps focus and stays open). -->
+                            <design:GlassButton x:Name="OutputPickerButton"
+                                                Style="{StaticResource GlassNavButtonStyle}"
+                                                HorizontalAlignment="Left"
+                                                MinHeight="28"
+                                                Padding="4,2"
+                                                Margin="-4,0,0,0"
+                                                IsEnabled="{x:Bind CanPickOutput, Mode=OneTime}"
+                                                AutomationProperties.Name="{x:Bind OutputPickerActionName, Mode=OneTime}"
+                                                ToolTipService.ToolTip="{x:Bind OutputPickerActionName, Mode=OneTime}"
+                                                Click="OnOutputPickerClick">
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <TextBlock Text="{x:Bind CurrentOutputNameText, Mode=OneTime}"
+                                               Style="{StaticResource GlassBodyTextStyle}"
+                                               FontWeight="SemiBold"
+                                               MaxWidth="250"
+                                               TextTrimming="CharacterEllipsis"
+                                               AutomationProperties.LiveSetting="Polite" />
+                                    <FontIcon Glyph="{x:Bind OutputPickerGlyph, Mode=OneTime}"
+                                              FontSize="10"
+                                              VerticalAlignment="Center"
+                                              Foreground="{ThemeResource GlassTextSecondaryBrush}"
+                                              AutomationProperties.AccessibilityView="Raw" />
+                                </StackPanel>
+                            </design:GlassButton>
                             <!-- Only a caption that explains a problem; the slider keeps the routine text as its help. -->
                             <TextBlock Text="{x:Bind CurrentOutputCaptionText, Mode=OneTime}"
                                        Style="{StaticResource GlassCaptionTextStyle}"
@@ -255,6 +276,12 @@
                                    VerticalAlignment="Center"
                                    AutomationProperties.AccessibilityView="Raw" />
                     </Grid>
+                    <!-- Inline list of Windows sound outputs, filled in code when the picker opens. -->
+                    <StackPanel x:Name="OutputChoicesPanel"
+                                XYFocusKeyboardNavigation="Enabled"
+                                Spacing="2"
+                                Margin="0,2,0,4"
+                                Visibility="{x:Bind design:GlassBind.Visible(ShowOutputChoices), Mode=OneTime}" />
                     <!-- Quiet and loud speaker glyphs mark the ends of the volume slider (this slider only). They are
                          decoration: hidden from screen readers, never hit-tested, and dimmed with the slider. -->
                     <Grid ColumnSpacing="{StaticResource GlassSpace8}">

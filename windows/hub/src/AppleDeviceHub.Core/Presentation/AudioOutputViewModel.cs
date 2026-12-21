@@ -163,14 +163,15 @@ public sealed class AudioOutputViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>Explicit UI action to make an available Windows output the default for every output role.</summary>
-    public void UseOutput(string endpointId)
+    /// <returns>True only when Windows confirmed the output for every role; otherwise <see cref="LastActionText"/> says why.</returns>
+    public bool UseOutput(string endpointId)
     {
-        if (_disposed) return;
+        if (_disposed) return false;
         var target = Outputs.FirstOrDefault(output => output.Id == endpointId);
         if (target is null || !target.IsAvailable)
         {
             LastActionText = Strings.AudioOutput_Action_OutputDisconnected;
-            return;
+            return false;
         }
         try
         {
@@ -181,10 +182,12 @@ public sealed class AudioOutputViewModel : ObservableObject, IDisposable
                 LastManualOutputChoiceAt = DateTimeOffset.UtcNow;
                 Refresh();
             }
+            return result.Applied;
         }
         catch (Exception)
         {
             LastActionText = Strings.AudioOutput_Action_SwitchFailed;
+            return false;
         }
     }
 

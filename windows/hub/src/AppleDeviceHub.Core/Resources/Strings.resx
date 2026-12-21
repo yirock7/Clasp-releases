@@ -2692,6 +2692,18 @@
     <value>Windows output volume, {0}</value>
     <comment>Screen-reader name of the flyout volume slider. {0} is the name of the Windows sound output. Not shown on screen.</comment>
   </data>
+  <data name="Flyout_Output_ChooseActionName" xml:space="preserve">
+    <value>Choose sound output. Current: {0}</value>
+    <comment>Screen-reader name and tooltip of the flyout Sound output name, which opens a list of Windows outputs. {0} is the current output name.</comment>
+  </data>
+  <data name="Flyout_Output_ChoiceCurrent" xml:space="preserve">
+    <value>{0}, current output</value>
+    <comment>Screen-reader name of the checked row in the flyout output list. {0} is the output name. Not shown on screen.</comment>
+  </data>
+  <data name="Flyout_Output_NoOutputs" xml:space="preserve">
+    <value>No sound outputs are available right now.</value>
+    <comment>Caption in the flyout output list when Windows reports no available output. One or two lines.</comment>
+  </data>
   <data name="Flyout_Output_SliderName" xml:space="preserve">
     <value>Windows output volume</value>
     <comment>Screen-reader name of the flyout volume slider when the output has no name. Not shown on screen.</comment>
