@@ -99,6 +99,84 @@ public sealed class PairingDetectionTests
     }
 
     [Fact]
+    public async Task A_selected_device_without_audio_offers_no_connect_even_next_to_others()
+    {
+        var settings = new HubSettings { AirPodsDeviceId = "saved" };
+
+        using var vm = await ReadAsync(settings,
+            Device("saved", "Pro", C1, ProThree, endpoint: false), Device("other", "Studio", C2, StudioPro));
+
+        Assert.True(vm.PairedWithoutAudio);
+        Assert.False(vm.NeedsPairing);
+        Assert.Equal("Paired, but not ready for audio yet", vm.StatusText);
+        Assert.Equal("Windows has no audio output for this device.", vm.DetailText);
+    }
+
+    [Fact]
+    public async Task A_shared_container_with_an_endpoint_is_not_paired_without_audio()
+    {
+        var settings = new HubSettings { AirPodsDeviceId = "a" };
+
+        using var vm = await ReadAsync(settings, Device("a", "Pro", C1, ProThree), Device("b", "Pro", C1, ProThree));
+
+        Assert.False(vm.PairedWithoutAudio);
+        Assert.Equal("Windows can't tell which device this audio belongs to.", vm.DetailText);
+    }
+
+    [Fact]
+    public async Task A_supported_device_without_a_container_is_paired_but_not_listed()
+    {
+        using var vm = await ReadAsync(null, Device("d", "Sam's AirPods", "", endpoint: false));
+
+        Assert.Empty(vm.Devices);
+        Assert.Null(vm.SelectedDeviceId);
+        Assert.False(vm.NeedsPairing);
+        Assert.True(vm.PairedWithoutAudio);
+        Assert.Equal("Paired, but not ready for audio yet", vm.StatusText);
+        Assert.Equal("Windows has no audio output for this device.", vm.DetailText);
+    }
+
+    [Fact]
+    public async Task A_listed_device_with_audio_outweighs_one_without_a_container()
+    {
+        using var vm = await ReadAsync(null,
+            Device("d", "Sam's AirPods", "", endpoint: false), Device("ok", "Pro", C1, ProThree));
+
+        Assert.Equal("ok", vm.SelectedDeviceId);
+        Assert.False(vm.PairedWithoutAudio);
+    }
+
+    [Fact]
+    public async Task An_unrecognised_device_without_a_container_changes_nothing()
+    {
+        using var vm = await ReadAsync(null, Device("d", "Keyboard", "", endpoint: false));
+
+        Assert.True(vm.NeedsPairing);
+        Assert.False(vm.PairedWithoutAudio);
+        Assert.Equal("No paired devices found", vm.StatusText);
+        Assert.Equal("", vm.DetailText);
+    }
+
+    [Theory]
+    [InlineData("Beats Pill")]
+    [InlineData("Beats Studio Pro")]
+    public async Task A_listed_Beats_wins_over_a_name_only_match(string other)
+    {
+        using var vm = await ReadAsync(null, Device("buds", "Buds", C1, StudioPro), Device("other", other, C2));
+
+        Assert.Equal("buds", vm.SelectedDeviceId);
+    }
+
+    [Fact]
+    public async Task A_Beats_Pill_speaker_is_not_headphones()
+    {
+        using var vm = await ReadAsync(null, Device("pill", "Beats Pill", C1));
+
+        Assert.Null(vm.SelectedDeviceId);
+        Assert.True(vm.NeedsPairing);
+    }
+
+    [Fact]
     public async Task Beats_are_recognised_by_name_without_a_model_id()
     {
         using var vm = await ReadAsync(null, Device("beats", "Beats Studio Pro", C1));
