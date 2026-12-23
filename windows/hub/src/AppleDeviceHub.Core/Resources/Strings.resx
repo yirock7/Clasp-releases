@@ -1072,6 +1072,14 @@
     <value>Clasp doesn't recognize '{0}'.</value>
     <comment>Hotkey box error for an unknown key. {0} is the text the user typed. One line.</comment>
   </data>
+  <data name="Companion_Status_Checking" xml:space="preserve">
+    <value>Checking your devices…</value>
+    <comment>Device status headline before Windows' paired devices have been read for the first time. One line.</comment>
+  </data>
+  <data name="Companion_Status_CantCheck" xml:space="preserve">
+    <value>Can't check your devices right now</value>
+    <comment>Device status headline when Windows' paired devices could not be read yet; a detail line below says why. One line.</comment>
+  </data>
   <data name="Companion_Status_Connecting" xml:space="preserve">
     <value>Connecting…</value>
     <comment>Device status headline while a connect request runs. One line.</comment>
@@ -1175,6 +1183,10 @@
   <data name="Companion_Detail_NoAudioOutput" xml:space="preserve">
     <value>Windows has no audio output for this device.</value>
     <comment>Detail line when Windows has no audio output for the paired device. One or two lines.</comment>
+  </data>
+  <data name="Companion_Detail_AlreadyPairedHint" xml:space="preserve">
+    <value>Already paired? Choose your headphones in Clasp's Settings.</value>
+    <comment>Detail line when Windows lists paired audio devices but Clasp recognises none of them as AirPods or Beats. Wraps to 2 lines.</comment>
   </data>
   <data name="Companion_Device_UnnamedBluetooth" xml:space="preserve">
     <value>Bluetooth device</value>
@@ -2716,9 +2728,9 @@
     <value>Details</value>
     <comment>Flyout button that expands the nearby-device details. Also its screen-reader name. At most 18 characters.</comment>
   </data>
-  <data name="Flyout_Pairing_AddDeviceOpened" xml:space="preserve">
-    <value>Windows opened its Add a device window. Open the AirPods case and hold the button until the light flashes white.</value>
-    <comment>Status text after the flyout opened the Windows Add a device window. Two sentences. Menu names must match the Windows UI language.</comment>
+  <data name="Flyout_Pairing_PairInSettings" xml:space="preserve">
+    <value>Windows Bluetooth settings opened. Select Add device, then put your headphones or earbuds in pairing mode.</value>
+    <comment>Status text after the flyout's Pair button opened the Windows Bluetooth settings page. Two sentences. Menu names must match the Windows UI language.</comment>
   </data>
   <data name="Flyout_Pairing_BluetoothSettingsOpened" xml:space="preserve">
     <value>Windows Bluetooth settings opened. Pair or connect your AirPods there.</value>

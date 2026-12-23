@@ -53,7 +53,7 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
     private static readonly Guid KsControlInterfaceId = new("28F54685-06FD-11D2-B27A-00A0C9223196");
 
     private static readonly object MetadataLogGate = new();
-    private static (int Paired, int AssociatedEndpoints, int ReconnectSupportedEndpoints)? _lastMetadataCounts;
+    private static MetadataCounts? _lastMetadataCounts;
     private static int _firstMetadataProgressLogged;
 
     private readonly object _gate = new();
@@ -323,7 +323,7 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
             stage = "paired Bluetooth device discovery";
             var logProgress = Interlocked.Exchange(ref _firstMetadataProgressLogged, 1) == 0;
             if (logProgress) LocalLog.Write("Windows Bluetooth metadata stage started: paired-device discovery.");
-            var paired = ReadPairedBluetoothDevices();
+            var paired = ReadPairedBluetoothDevices(out var skippedNoContainer);
             if (logProgress) LocalLog.Write($"Windows Bluetooth metadata stage complete: paired-device discovery returned {paired.Count} filtered identities.");
             var containerCounts = paired
                 .GroupBy(device => device.ContainerId, StringComparer.OrdinalIgnoreCase)
@@ -335,7 +335,13 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
 
             stage = "Windows render endpoint and reconnect-capability discovery";
             if (logProgress) LocalLog.Write("Windows Bluetooth metadata stage started: associated render endpoints and reconnect capabilities.");
-            var endpoints = ReadAudioEndpoints(uniqueContainers);
+            ConnectionSnapshot last;
+            lock (_gate) last = _lastSnapshot;
+            var knownEndpointIds = last.AudioEndpoints
+                .Where(endpoint => uniqueContainers.Contains(endpoint.ContainerId))
+                .Select(endpoint => endpoint.Id)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var endpoints = ReadAudioEndpoints(uniqueContainers, knownEndpointIds, out var skippedUnreadable, out var lastUnreadableHResult);
             if (logProgress) LocalLog.Write($"Windows Bluetooth metadata stage complete: associated-endpoints={endpoints.Count}; reconnect-supported-endpoints={endpoints.Count(endpoint => endpoint.SupportsReconnect)}.");
             stage = "paired Bluetooth metadata projection";
             var devices = paired.Select(device =>
@@ -379,8 +385,9 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
                     hasHandsfree);
             }).ToArray();
 
-            LogMetadataCounts(paired.Count, endpoints.Count,
-                endpoints.Count(endpoint => endpoint.SupportsReconnect));
+            LogMetadataCounts(new MetadataCounts(paired.Count, endpoints.Count,
+                endpoints.Count(endpoint => endpoint.SupportsReconnect),
+                skippedNoContainer, skippedUnreadable, lastUnreadableHResult));
             return new ConnectionSnapshot(true, devices, endpoints, null);
         }
         catch (Exception exception)
@@ -436,7 +443,7 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
             AppleIdentityRetries.RememberMissing(containerId);
             return WithoutHandsfree(AppleIdentityRetries.TransientFallback(containerId));
         }
-        catch (Exception exception) when (exception is COMException or InvalidOperationException or ArgumentException or UnauthorizedAccessException)
+        catch (Exception exception) when (NativeCallFailure.IsExpected(exception))
         {
             AppleIdentityRetries.RememberMissing(containerId);
             return WithoutHandsfree(AppleIdentityRetries.TransientFallback(containerId));
@@ -463,19 +470,18 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
         return false;
     }
 
-    private static void LogMetadataCounts(int paired, int associatedEndpoints, int reconnectSupportedEndpoints)
+    private static void LogMetadataCounts(MetadataCounts counts)
     {
-        var counts = (Paired: paired, AssociatedEndpoints: associatedEndpoints,
-            ReconnectSupportedEndpoints: reconnectSupportedEndpoints);
         lock (MetadataLogGate)
         {
-            if (_lastMetadataCounts is { } previous && previous.Equals(counts)) return;
+            if (_lastMetadataCounts == counts) return;
             _lastMetadataCounts = counts;
-            LocalLog.Write($"Paired Bluetooth metadata: paired={counts.Paired}; associated-endpoints={counts.AssociatedEndpoints}; reconnect-supported-endpoints={counts.ReconnectSupportedEndpoints}.");
+            LocalLog.Write($"Paired Bluetooth metadata: paired={counts.Paired}; associated-endpoints={counts.AssociatedEndpoints}; reconnect-supported-endpoints={counts.ReconnectSupportedEndpoints}; skipped-no-container={counts.SkippedNoContainer}; skipped-unreadable-endpoints={counts.SkippedUnreadableEndpoints}; last-unreadable-hresult=0x{counts.LastUnreadableHResult:X8}.");
         }
     }
-    private static IReadOnlyList<PairedBluetoothDevice> ReadPairedBluetoothDevices()
+    private static IReadOnlyList<PairedBluetoothDevice> ReadPairedBluetoothDevices(out int skippedNoContainer)
     {
+        skippedNoContainer = 0;
         var selector = BluetoothDevice.GetDeviceSelectorFromPairingState(true);
         var properties = new[] { ItemNameKey, AepContainerIdKey, AepIsPairedKey, AepProtocolIdKey };
         var information = DeviceInformation.FindAllAsync(
@@ -494,6 +500,7 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
                 continue;
 
             var containerId = GetContainerId(device.Properties);
+            if (containerId is null) skippedNoContainer++;
             if (containerId is null || string.IsNullOrWhiteSpace(device.Id)) continue;
             paired.Add(new PairedBluetoothDevice(device.Id, device.Name ?? "", containerId));
         }
@@ -513,8 +520,14 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
         if (raw is Guid id) return id;
         return raw is string text && Guid.TryParse(text, out var parsed) ? parsed : null;
     }
-    private static IReadOnlyList<ConnectionAudioEndpoint> ReadAudioEndpoints(HashSet<string> pairedContainers)
+    private static IReadOnlyList<ConnectionAudioEndpoint> ReadAudioEndpoints(
+        HashSet<string> pairedContainers,
+        HashSet<string> knownEndpointIds,
+        out int skippedUnreadable,
+        out int lastUnreadableHResult)
     {
+        skippedUnreadable = 0;
+        lastUnreadableHResult = 0;
         IMMDeviceEnumerator? enumerator = null;
         IMMDeviceCollection? collection = null;
         try
@@ -533,7 +546,19 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
                     Check(collection.Item(index, out endpoint));
                     Check(endpoint.GetId(out var endpointId));
                     Check(endpoint.GetState(out var state));
-                    var (name, containerId) = ReadEndpointProperties(endpoint);
+                    string name;
+                    string? containerId;
+                    try { (name, containerId) = ReadEndpointProperties(endpoint); }
+                    // One broken endpoint must not fail the whole read. But an endpoint that the last
+                    // complete read tied to a paired device is rethrown: the read stays incomplete,
+                    // because a partial list must never look like a disconnect.
+                    catch (Exception exception) when (NativeCallFailure.IsExpected(exception)
+                        && !knownEndpointIds.Contains(endpointId))
+                    {
+                        skippedUnreadable++;
+                        lastUnreadableHResult = exception.HResult;
+                        continue;
+                    }
                     if (containerId is null || !pairedContainers.Contains(containerId)) continue;
 
                     var currentOutput = string.Equals(defaultPlaybackOutputId, endpointId, StringComparison.OrdinalIgnoreCase);
@@ -653,15 +678,11 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
                     }
                     lastError = queryError;
                 }
-                catch (COMException exception)
+                catch (Exception exception) when (NativeCallFailure.IsExpected(exception))
                 {
                     lastError = ConnectionDriverState.IsMissingInterface(exception.HResult)
                         ? ConnectionDriverState.MissingDriverDetail
                         : Strings.WinConn_CantReconnect;
-                }
-                catch (InvalidCastException)
-                {
-                    lastError = Strings.WinConn_CantReconnect;
                 }
                 finally
                 {
@@ -675,16 +696,11 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
             detail = lastError;
             return false;
         }
-        catch (COMException exception)
+        catch (Exception exception) when (NativeCallFailure.IsExpected(exception))
         {
             detail = ConnectionDriverState.IsMissingInterface(exception.HResult)
                 ? ConnectionDriverState.MissingDriverDetail
                 : Strings.WinConn_CantReconnect;
-            return false;
-        }
-        catch (InvalidCastException)
-        {
-            detail = Strings.WinConn_CantReconnect;
             return false;
         }
         finally { Release(topology); }
@@ -743,7 +759,7 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
 
         // Re-check the exact paired identity on the worker immediately before touching audio
         // topology. Names are display-only; neither a name nor a shared ContainerId is enough.
-        var paired = ReadPairedBluetoothDevices();
+        var paired = ReadPairedBluetoothDevices(out _);
         cancellationToken.ThrowIfCancellationRequested();
         var matchingIds = paired.Where(device =>
             string.Equals(device.Id, deviceId, StringComparison.Ordinal)).ToArray();
@@ -850,11 +866,7 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
 
                             return new(ConnectionAttemptKind.Attempted, request.AskingText);
                         }
-                        catch (COMException)
-                        {
-                            lastError = request.CantText;
-                        }
-                        catch (InvalidCastException)
+                        catch (Exception exception) when (NativeCallFailure.IsExpected(exception))
                         {
                             lastError = request.CantText;
                         }
@@ -867,11 +879,7 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
                         }
                     }
                 }
-                catch (COMException)
-                {
-                    lastError = Strings.WinConn_CantReconnect;
-                }
-                catch (InvalidCastException)
+                catch (Exception exception) when (NativeCallFailure.IsExpected(exception))
                 {
                     lastError = Strings.WinConn_CantReconnect;
                 }
@@ -979,6 +987,14 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
     }
 
     private sealed record PairedBluetoothDevice(string Id, string Name, string ContainerId);
+
+    private sealed record MetadataCounts(
+        int Paired,
+        int AssociatedEndpoints,
+        int ReconnectSupportedEndpoints,
+        int SkippedNoContainer,
+        int SkippedUnreadableEndpoints,
+        int LastUnreadableHResult);
 
     internal struct PropertyKey(Guid formatId, uint propertyId)
     {

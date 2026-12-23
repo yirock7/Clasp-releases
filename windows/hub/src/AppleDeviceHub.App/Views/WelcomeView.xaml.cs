@@ -545,6 +545,7 @@ public sealed partial class WelcomeView : UserControl
         EmptyTitle.Text = _hasDiscovery ? Strings.Welcome_Empty_TitlePairingMode : Strings.Welcome_Empty_TitlePairInWindows;
         EmptyDetail.Text = connection is null
             ? Strings.Welcome_Empty_DetailNoConnection
+            : !connection.HasReadDevices ? connection.StatusText
             : _hasDiscovery ? Strings.Welcome_Empty_DetailInApp : Strings.Welcome_Empty_DetailAfterPairing;
 
         PairingHelp.SetModel(_viewModel?.ModelName);
