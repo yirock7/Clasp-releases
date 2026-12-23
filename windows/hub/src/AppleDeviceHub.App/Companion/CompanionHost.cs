@@ -222,8 +222,10 @@ internal sealed partial class CompanionHost : IAsyncDisposable
         Status.HasSelectedDevice = device is not null;
 
         // Only a complete snapshot reaches this event, so a device that is missing from it is
-        // simply not selected; it is never read as "disconnected".
-        var observation = device is null ? null : ConnectionObservation.From(snapshot, device.Id);
+        // simply not selected; it is never read as "disconnected". Nor is one whose audio endpoint
+        // could not be read: no observation, so nothing acts and no baseline is set.
+        var unknown = _connection.IsConnectionUnknown;
+        var observation = device is null || unknown ? null : ConnectionObservation.From(snapshot, device.Id);
         _observation = observation;
         if (previousConnected != observation?.Connected) _connectionGeneration++;
 
@@ -233,12 +235,16 @@ internal sealed partial class CompanionHost : IAsyncDisposable
             EvaluateConnectionActions(isTick: false);
             ObserveHandoffConnection(observation);
         }
-        _earMedia?.NotifyWindowsConnection(observation?.Connected == true);
-        ConfigureEarOutputSwitch();
+        // These forget a pending resume, the output-switch claim and per-app routes on a disconnect.
+        if (!unknown)
+        {
+            _earMedia?.NotifyWindowsConnection(observation?.Connected == true);
+            ConfigureEarOutputSwitch();
+        }
         EvaluateHandsfree();
         EvaluateKeepAlive();
         UpdateStemContext();
-        UpdatePerAppEndpoint();
+        if (!unknown) UpdatePerAppEndpoint();
         UpdateTray();
         RefreshLastHeard();
         EnsureTick();

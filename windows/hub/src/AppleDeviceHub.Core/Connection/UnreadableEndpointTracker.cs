@@ -4,7 +4,8 @@ namespace AppleDeviceHub.Core.Connection;
 /// Decides when an audio endpoint whose identity cannot be read may be left out of a complete
 /// device read. Only when it also failed in the read attempt just before (so a passing fault never
 /// looks like a disconnect) and it is not known to belong to a paired device. An endpoint that does
-/// not fail in an attempt is forgotten.
+/// not fail in an attempt is forgotten. The snapshot reports a left-out endpoint through
+/// <see cref="ConnectionSnapshot.HasUnreadableEndpoints"/>.
 /// </summary>
 public sealed class UnreadableEndpointTracker
 {

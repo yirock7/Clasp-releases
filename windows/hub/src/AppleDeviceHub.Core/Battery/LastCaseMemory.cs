@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text;
+using AppleDeviceHub.Core.Connection;
 
 namespace AppleDeviceHub.Core.Battery;
 
@@ -23,7 +24,7 @@ public sealed class LastCaseMemory
     public const int MaxDevices = 8;
 
     private readonly IBatteryHistoryStore _store;
-    private readonly Dictionary<string, RememberedCase> _cases = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, RememberedCase> _cases = new(PairedDeviceIdComparer.Instance);
     private bool _dirty;
 
     public LastCaseMemory(IBatteryHistoryStore store) => _store = store ?? throw new ArgumentNullException(nameof(store));
@@ -42,7 +43,7 @@ public sealed class LastCaseMemory
         _cases[deviceId] = new RememberedCase(percent, time);
         while (_cases.Count > MaxDevices)
         {
-            var oldest = _cases.Where(pair => pair.Key != deviceId).OrderBy(pair => pair.Value.Time).Select(pair => pair.Key).FirstOrDefault();
+            var oldest = _cases.Where(pair => !PairedDeviceIdComparer.Instance.Equals(pair.Key, deviceId)).OrderBy(pair => pair.Value.Time).Select(pair => pair.Key).FirstOrDefault();
             if (oldest is null) break;
             _cases.Remove(oldest);
         }
@@ -82,7 +83,9 @@ public sealed class LastCaseMemory
             {
                 var id = Uri.UnescapeDataString(parts[0]);
                 if (id.Length == 0) continue;
-                _cases[id] = new RememberedCase(percent, DateTimeOffset.FromUnixTimeSeconds(secs));
+                var time = DateTimeOffset.FromUnixTimeSeconds(secs);
+                // The same device may be stored under two ids: the newest wins.
+                if (!_cases.TryGetValue(id, out var held) || time >= held.Time) _cases[id] = new RememberedCase(percent, time);
             }
             catch (UriFormatException) { }
         }

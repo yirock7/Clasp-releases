@@ -1,12 +1,9 @@
-# What's new in Clasp 0.10.1
+# What's new in Clasp 0.10.2
 
-## Fixes for headphones that are already paired
+## More fixes for headphones Windows struggles with
 
-- **Pair AirPods or Beats opens Bluetooth settings.** On current Windows 11, the button opened the Cast panel instead.
-- **Clasp no longer asks you to pair before it has checked.** If Windows is slow or can't list your devices yet, the panel now says so. One sound device that Windows can't read no longer stops Clasp from finding your headphones.
-- **Beats are recognized by name** when Windows doesn't share their model number.
-- **Paired headphones with no sound output** now get a clear message and a button to open Bluetooth settings.
-- **A new Bluetooth adapter no longer loses your headphones.** Clasp keeps your chosen device when Windows gives it a new ID.
-- **You'll see a message** if the panel can't open Bluetooth settings.
+- **Renamed headphones are recognized more often.** If Windows doesn't link a pair to its sound device, Clasp now looks up the missing details. You can connect it as usual instead of being told to pair again.
+- **Better handling of sound devices Windows can't read.** Clasp now tries a second way to read them. If your headphones still show no sound output, the panel says it can't check. Until it can, Clasp won't treat them as disconnected or pick another pair for you.
+- **Battery history survives a new Bluetooth adapter.** History, last seen and the last case level now stay with your headphones when Windows gives them a new ID. If an earlier change already split your history, Clasp joins it back together.
 
-[Download the installer](https://github.com/yirock7/Clasp-releases/releases/tag/clasp-v0.10.1) or [see how to update](docs/INSTALLING-AND-UPDATING.md#updating).
+[Download the installer](https://github.com/yirock7/Clasp-releases/releases/tag/clasp-v0.10.2) or [see how to update](docs/INSTALLING-AND-UPDATING.md#updating).

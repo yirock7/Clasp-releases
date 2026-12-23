@@ -83,7 +83,7 @@ internal sealed partial class CompanionHost
             _broadcast.SetRememberedCase(remembered?.Percent, remembered?.Time);
         }
         if (device is null) return;
-        _broadcast.ObserveWindowsConnection(device.IsConnected);
+        if (_connection?.IsConnectionUnknown != true) _broadcast.ObserveWindowsConnection(device.IsConnected);
         _broadcast.SetWindowsBattery(device.WindowsBatteryPercent);
     }
 
