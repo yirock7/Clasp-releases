@@ -1,12 +1,12 @@
-# What's new in Clasp 0.10.0
+# What's new in Clasp 0.10.1
 
-## Choose your sound output from the tray panel
+## Fixes for headphones that are already paired
 
-Click the name under **Sound output** to see your available Windows outputs. A check mark shows the one in use. Pick another and Windows switches all sound to it, including calls. The volume slider follows along.
+- **Pair AirPods or Beats opens Bluetooth settings.** On current Windows 11, the button opened the Cast panel instead.
+- **Clasp no longer asks you to pair before it has checked.** If Windows is slow or can't list your devices yet, the panel now says so. One sound device that Windows can't read no longer stops Clasp from finding your headphones.
+- **Beats are recognized by name** when Windows doesn't share their model number.
+- **Paired headphones with no sound output** now get a clear message and a button to open Bluetooth settings.
+- **A new Bluetooth adapter no longer loses your headphones.** Clasp keeps your chosen device when Windows gives it a new ID.
+- **You'll see a message** if the panel can't open Bluetooth settings.
 
-- The list updates while it's open when headphones or speakers connect or disconnect.
-- It works from the keyboard: **Tab** to the name, **Enter** to open, the arrow keys to move and **Enter** to choose.
-- If Windows can't switch, the list stays open and tells you why.
-- The panel now shrinks back when a section closes, so it no longer leaves empty space below the controls.
-
-[Download the installer](https://github.com/yirock7/Clasp-releases/releases/tag/clasp-v0.10.0) or [see how to update](docs/INSTALLING-AND-UPDATING.md#updating).
+[Download the installer](https://github.com/yirock7/Clasp-releases/releases/tag/clasp-v0.10.1) or [see how to update](docs/INSTALLING-AND-UPDATING.md#updating).

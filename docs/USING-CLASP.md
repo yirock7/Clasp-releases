@@ -8,6 +8,14 @@ If Windows already knows your headphones, open **Settings > Devices**, choose yo
 
 Windows can remember your headphones even when they’re in the case. **Ready to connect** means you can ask Windows to reconnect. Check **Sound output** before changing the volume. If it says **Speakers**, the slider adjusts your speakers.
 
+### Clasp doesn’t recognize your headphones
+
+| What the panel says | What to try |
+| --- | --- |
+| **Checking your devices** or **Can’t check your devices right now** | Wait a few seconds. Clasp keeps trying. Check that Bluetooth is on if the message stays. |
+| **Already paired? Choose your headphones in Clasp’s Settings.** | Open **Settings > Devices** and choose your pair. This can happen after you rename them. |
+| **Paired, but not ready for audio yet** | Click **Open Bluetooth settings**, remove the headphones and pair them again. |
+
 ## Choose where sound plays
 
 Click the name under **Sound output** in the tray panel to see your available Windows outputs. A check mark shows the one in use. Pick another to make it the Windows default for all sound, including calls. The volume slider then follows that output.
