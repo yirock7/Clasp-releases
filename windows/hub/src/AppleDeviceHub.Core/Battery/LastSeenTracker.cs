@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using AppleDeviceHub.Core.Ble;
+using AppleDeviceHub.Core.Connection;
 using AppleDeviceHub.Core.Resources;
 
 namespace AppleDeviceHub.Core.Battery;
@@ -35,7 +36,7 @@ public sealed class LastSeenTracker
     public const int MaxDevices = 8;
 
     private readonly IBatteryHistoryStore _store;
-    private readonly Dictionary<string, LastSeen> _seen = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, LastSeen> _seen = new(PairedDeviceIdComparer.Instance);
     private bool _dirty;
 
     public LastSeenTracker(IBatteryHistoryStore store) => _store = store ?? throw new ArgumentNullException(nameof(store));
@@ -70,7 +71,7 @@ public sealed class LastSeenTracker
     {
         while (_seen.Count > MaxDevices)
         {
-            var oldest = _seen.Where(pair => pair.Key != keep).OrderBy(pair => pair.Value.Time).Select(pair => pair.Key).FirstOrDefault();
+            var oldest = _seen.Where(pair => keep is null || !PairedDeviceIdComparer.Instance.Equals(pair.Key, keep)).OrderBy(pair => pair.Value.Time).Select(pair => pair.Key).FirstOrDefault();
             if (oldest is null) break;
             _seen.Remove(oldest);
         }
@@ -142,7 +143,13 @@ public sealed class LastSeenTracker
             if (!long.TryParse(parts[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var secs)
                 || secs < MinUnixTimeSeconds || secs > MaxUnixTimeSeconds) continue;
             if (!int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out var bucket) || bucket > (int)SignalBucket.Near) continue;
-            try { _seen[Uri.UnescapeDataString(parts[0])] = new LastSeen(DateTimeOffset.FromUnixTimeSeconds(secs), (SignalBucket)bucket); }
+            try
+            {
+                var id = Uri.UnescapeDataString(parts[0]);
+                var time = DateTimeOffset.FromUnixTimeSeconds(secs);
+                // The same device may be stored under two ids: the newest wins.
+                if (!_seen.TryGetValue(id, out var held) || time >= held.Time) _seen[id] = new LastSeen(time, (SignalBucket)bucket);
+            }
             catch (UriFormatException) { }
         }
         // A hand-edited file may hold more devices than the cap: keep the most recently heard.

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using AppleDeviceHub.Core.Ble;
+using AppleDeviceHub.Core.Connection;
 
 namespace AppleDeviceHub.Core.Battery;
 
@@ -31,8 +32,8 @@ public sealed class BatteryHistory
 
     private readonly IBatteryHistoryStore _store;
     private readonly BatteryHistoryOptions _options;
-    private readonly Dictionary<string, List<BatterySample>> _devices = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, DateTimeOffset> _touched = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, List<BatterySample>> _devices = new(PairedDeviceIdComparer.Instance);
+    private readonly Dictionary<string, DateTimeOffset> _touched = new(PairedDeviceIdComparer.Instance);
     private readonly TimeProvider _time;
     private bool _dirty;
 
@@ -124,7 +125,7 @@ public sealed class BatteryHistory
 
         while (_devices.Count > _options.MaxDevices)
         {
-            var oldest = _devices.Keys.Where(k => k != deviceId).OrderBy(k => _touched.GetValueOrDefault(k)).FirstOrDefault();
+            var oldest = _devices.Keys.Where(k => !PairedDeviceIdComparer.Instance.Equals(k, deviceId)).OrderBy(k => _touched.GetValueOrDefault(k)).FirstOrDefault();
             if (oldest is null) break;
             _devices.Remove(oldest);
             _touched.Remove(oldest);
@@ -144,7 +145,8 @@ public sealed class BatteryHistory
         List<BatterySample>? current = null;
         string? currentId = null;
         // Called when a device section is complete (its samples are all known). An empty section is
-        // dropped without touching anything else; otherwise, only now, the least recently updated device
+        // dropped without touching anything else. A second section of the same device (same id, or the
+        // id Windows gave it on another adapter) is merged into the first. Only now, the least recently updated device
         // is evicted if there are too many. So file order never decides which history survives, and at
         // most MaxDevices + 1 devices are in memory (the section being read).
         void FinishSection()
@@ -152,11 +154,16 @@ public sealed class BatteryHistory
             if (currentId is null || current is null) return;
             if (current.Count == 0)
             {
-                if (_devices.TryGetValue(currentId, out var held) && ReferenceEquals(held, current)) _devices.Remove(currentId);
                 _dirty = true;
             }
             else
             {
+                if (_devices.TryGetValue(currentId, out var held))
+                {
+                    _devices[currentId] = Merge(held, current);
+                    _dirty = true;
+                }
+                else _devices[currentId] = current;
                 while (_devices.Count > _options.MaxDevices) { EvictLeastRecentlyUpdated(); }
             }
             current = null;
@@ -174,7 +181,6 @@ public sealed class BatteryHistory
                 catch (UriFormatException) { current = null; currentId = null; continue; }
                 current = new List<BatterySample>();
                 currentId = id;
-                _devices[id] = current;
                 continue;
             }
             if (current is null) continue;
@@ -203,6 +209,21 @@ public sealed class BatteryHistory
             _touched.Remove(oldest);
             _dirty = true;
         }
+    }
+
+    /// <summary>Two time-ordered lists as one, without repeating an identical reading, within the per-device cap.</summary>
+    private List<BatterySample> Merge(List<BatterySample> first, List<BatterySample> second)
+    {
+        var merged = new List<BatterySample>(first.Count + second.Count);
+        var atThisTime = new HashSet<BatterySample>();
+        foreach (var sample in first.Concat(second).OrderBy(s => s.Time)) // OrderBy is stable
+        {
+            if (merged.Count > 0 && sample.Time != merged[^1].Time) atThisTime.Clear();
+            if (atThisTime.Add(sample)) merged.Add(sample);
+        }
+        if (merged.Count > _options.MaxSamplesPerDevice)
+            merged.RemoveRange(0, merged.Count - _options.MaxSamplesPerDevice);
+        return merged;
     }
 
     /// <summary>Removes the device whose newest reading is oldest. Used while loading, after a section is complete.</summary>

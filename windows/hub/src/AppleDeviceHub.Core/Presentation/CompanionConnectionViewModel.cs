@@ -46,6 +46,8 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
     // A supported device Windows lists without a usable ContainerId: not selectable, but paired.
     private bool _hasUnlistedSupportedDevice;
     private string? _selectedDeviceId;
+    // The device that was connected before its state became unknown, so a later disconnect still counts.
+    private string? _connectedBeforeUnknownId;
     private string? _lastAnnouncedDeviceId;
     private bool _isConnecting;
     private bool _isDisconnecting;
@@ -159,6 +161,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
             _operationGeneration++;
             CancelActiveConnect();
             _selectedDeviceId = selected.Id;
+            _connectedBeforeUnknownId = null;
             _settings.AirPodsDeviceId = selected.Id;
             _operationDetail = null;
             SetConnecting(false);
@@ -172,6 +175,13 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
 
     /// <summary>True only when a fresh Windows endpoint snapshot reports this device's endpoint active.</summary>
     public bool IsConnected => SelectedDevice?.IsConnected == true;
+
+    /// <summary>
+    /// True when an audio endpoint could not be read and the selected device has none: it may be
+    /// that one, so the device is neither connected nor known to be disconnected.
+    /// </summary>
+    public bool IsConnectionUnknown => _snapshot.HasUnreadableEndpoints
+        && SelectedDevice is { HasAvailableAudioEndpoint: false, IsConnected: false };
 
     /// <summary>True when Windows uses one of this device's endpoints as a default render output.</summary>
     public bool IsCurrentOutput => SelectedDevice?.IsCurrentOutput == true;
@@ -278,7 +288,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
             var selected = SelectedDevice;
             if (selected is null)
             {
-                if (PairedWithoutAudio) return Strings.Companion_Status_NotReadyForAudio;
+                if (PairedWithoutAudio) return NoAudioStatus;
                 if (_selectedDeviceId is not null) return Strings.Companion_Status_DeviceUnavailable;
                 return _snapshot.Devices.Count == 0 ? Strings.Companion_Status_NoPairedDevices : Strings.Companion_Status_ChooseDevice;
             }
@@ -286,11 +296,19 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
             if (selected.IsConnected)
                 return selected.IsCurrentOutput ? Strings.Companion_Status_ConnectedAsOutput : Strings.Companion_Status_Connected;
             if (!selected.HasAvailableAudioEndpoint)
-                return Strings.Companion_Status_NotReadyForAudio;
+                return NoAudioStatus;
             if (selected.CanReconnect) return Strings.Companion_Status_ReadyToConnect;
             return Strings.Companion_Status_CannotConnect;
         }
     }
+
+    private string NoAudioStatus => _snapshot.HasUnreadableEndpoints
+        ? Strings.Companion_Status_CantCheck
+        : Strings.Companion_Status_NotReadyForAudio;
+
+    private string NoAudioDetail => _snapshot.HasUnreadableEndpoints
+        ? Strings.Companion_Detail_SnapshotUnreadable
+        : Strings.Companion_Detail_NoAudioOutput;
 
     public string DetailText
     {
@@ -299,7 +317,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
             if (!string.IsNullOrWhiteSpace(_operationDetail)) return _operationDetail;
             if (!string.IsNullOrWhiteSpace(_snapshotError)) return _snapshotError;
             if (PairedWithoutAudio)
-                return SelectedDevice?.Detail is { Length: > 0 } own ? own : Strings.Companion_Detail_NoAudioOutput;
+                return SelectedDevice?.Detail is { Length: > 0 } own ? own : NoAudioDetail;
             // Something with audio is paired but not recognised, for example renamed AirPods whose
             // model id Windows does not expose: point at the picker instead of only offering to pair.
             if (NeedsPairing && _snapshot.Devices.Any(device => device.HasAvailableAudioEndpoint))
@@ -735,7 +753,8 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
             {
                 await RefreshAsync().ConfigureAwait(false);
                 var connected = true;
-                if (!await DispatchForOperationAsync(generation, deviceId, () => connected = IsConnected).ConfigureAwait(false))
+                // Unknown is not a confirmed disconnect.
+                if (!await DispatchForOperationAsync(generation, deviceId, () => connected = IsConnected || IsConnectionUnknown).ConfigureAwait(false))
                     return;
                 if (!connected)
                 {
@@ -826,6 +845,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         // device the user just deselected.
         CancelActiveConnect();
         _selectedDeviceId = null;
+        _connectedBeforeUnknownId = null;
         _selectionClearedByUser = true;
         _settings.AirPodsDeviceId = "";
         _operationDetail = null;
@@ -851,7 +871,8 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var oldSelectedConnected = IsConnected;
+        var oldSelectedConnected = IsConnected
+            || (_selectedDeviceId is not null && _selectedDeviceId == _connectedBeforeUnknownId);
         var endpoints = (snapshot.AudioEndpoints ?? Array.Empty<ConnectionAudioEndpoint>())
             .Where(endpoint => endpoint is not null
                 && !string.IsNullOrWhiteSpace(endpoint.Id)
@@ -890,7 +911,9 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
                 ? Strings.Companion_Detail_AmbiguousAudio
                 : hasEndpoint
                     ? device.Detail
-                    : Strings.Companion_Detail_NoAudioOutput;
+                    : snapshot.HasUnreadableEndpoints
+                        ? Strings.Companion_Detail_SnapshotUnreadable
+                        : Strings.Companion_Detail_NoAudioOutput;
             safeDevices.Add(device with
             {
                 Name = string.IsNullOrWhiteSpace(device.Name) ? Strings.Companion_Device_UnnamedBluetooth : device.Name,
@@ -923,7 +946,9 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         var switched = SwitchFromDriverlessSelection();
         var newSelectedConnected = IsConnected;
         if (newSelectedConnected && !switched) _operationDetail = null;
-        if (oldSelectedConnected && !newSelectedConnected)
+        var unknown = IsConnectionUnknown;
+        _connectedBeforeUnknownId = unknown && oldSelectedConnected ? _selectedDeviceId : null;
+        if (oldSelectedConnected && !newSelectedConnected && !unknown)
         {
             _rearmRequired = true;
             _absenceStartedAt = _isNearby ? null : _timeProvider.GetUtcNow();
@@ -974,6 +999,12 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         Log("Selection: the saved device has a new Windows id; matched it by its Bluetooth address.");
     }
 
+    // The endpoint that could not be read may belong to a supported device that looks absent, so
+    // Clasp must not choose another one for the user.
+    private bool AnUnreadEndpointCouldMatter => _snapshot.HasUnreadableEndpoints
+        && (_hasUnlistedSupportedDevice
+            || _snapshot.Devices.Any(device => IsRecognised(device) && !device.HasAvailableAudioEndpoint));
+
     /// <summary>
     /// With nothing selected, picks the paired AirPods when exactly one paired device with a Windows
     /// audio endpoint is AirPods, so Connect works without a trip to Settings. A listed AirPods
@@ -986,7 +1017,8 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
     private void AutoSelectSoleAirPods()
     {
         if (_selectedDeviceId is not null || _selectionClearedByUser
-            || !string.IsNullOrWhiteSpace(_settings.AirPodsDeviceId))
+            || !string.IsNullOrWhiteSpace(_settings.AirPodsDeviceId)
+            || AnUnreadEndpointCouldMatter)
             return;
         var byModel = _snapshot.Devices.Where(device => device.HasAvailableAudioEndpoint && IsListedAirPodsModel(device)).ToArray();
         var candidates = byModel.Length > 0 ? byModel : _snapshot.Devices.Where(IsLikelyAirPods).ToArray();
@@ -1008,7 +1040,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
     /// </summary>
     private bool SwitchFromDriverlessSelection()
     {
-        if (_isConnecting || _isDisconnecting) return false;
+        if (_isConnecting || _isDisconnecting || AnUnreadEndpointCouldMatter) return false;
         var old = SelectedDevice;
         if (old is null || old.IsConnected
             || !string.Equals(old.Detail, ConnectionDriverState.MissingDriverDetail, StringComparison.Ordinal)
@@ -1229,6 +1261,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
     private void RaiseStatusProperties()
     {
         Raise(nameof(IsConnected));
+        Raise(nameof(IsConnectionUnknown));
         Raise(nameof(IsCurrentOutput));
         Raise(nameof(IsConnecting));
         Raise(nameof(IsDisconnecting));

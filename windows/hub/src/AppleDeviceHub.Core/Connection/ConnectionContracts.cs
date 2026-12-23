@@ -49,6 +49,12 @@ public sealed record ConnectionSnapshot(
     IReadOnlyList<ConnectionAudioEndpoint> AudioEndpoints,
     string? DetailText)
 {
+    /// <summary>
+    /// An audio endpoint could not be read and was left out, so a device with no endpoint in this
+    /// snapshot is unknown, not disconnected.
+    /// </summary>
+    public bool HasUnreadableEndpoints { get; init; }
+
     public static ConnectionSnapshot Incomplete(string detailText)
         => new(false, Array.Empty<ConnectionDevice>(), Array.Empty<ConnectionAudioEndpoint>(), detailText);
 }

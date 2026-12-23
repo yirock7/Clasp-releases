@@ -12,7 +12,7 @@ Windows can remember your headphones even when they’re in the case. **Ready to
 
 | What the panel says | What to try |
 | --- | --- |
-| **Checking your devices** or **Can’t check your devices right now** | Wait a few seconds. Clasp keeps trying. Check that Bluetooth is on if the message stays. |
+| **Checking your devices** or **Can’t check your devices right now** | Wait a few seconds. Clasp keeps trying. If the message stays, check that Bluetooth is on. Then remove the headphones in Windows and pair them again. |
 | **Already paired? Choose your headphones in Clasp’s Settings.** | Open **Settings > Devices** and choose your pair. This can happen after you rename them. |
 | **Paired, but not ready for audio yet** | Click **Open Bluetooth settings**, remove the headphones and pair them again. |
 
