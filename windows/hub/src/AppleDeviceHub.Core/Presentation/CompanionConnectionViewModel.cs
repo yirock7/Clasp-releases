@@ -42,6 +42,9 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
     private readonly ITimer _refreshTimer;
     private ConnectionSnapshot _snapshot = new(
         true, Array.Empty<ConnectionDevice>(), Array.Empty<ConnectionAudioEndpoint>(), null);
+    private bool _hasReadDevices;
+    // A supported device Windows lists without a usable ContainerId: not selectable, but paired.
+    private bool _hasUnlistedSupportedDevice;
     private string? _selectedDeviceId;
     private string? _lastAnnouncedDeviceId;
     private bool _isConnecting;
@@ -206,10 +209,15 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
 
     /// <summary>
     /// The word for the selected device in text: "AirPods", "Beats" or "headphones" by its model id.
-    /// "AirPods" when nothing is selected or the id is unknown, which is the original wording.
+    /// Without a model id, "Beats" when only the name says so; otherwise "AirPods" (also when nothing
+    /// is selected), which is the original wording.
     /// </summary>
-    public string SelectedDeviceNoun
-        => SelectedDevice?.ModelId is ushort model ? AppleModelCatalog.FamilyNounOf(model) : "AirPods";
+    public string SelectedDeviceNoun => SelectedDevice switch
+    {
+        { ModelId: ushort model } => AppleModelCatalog.FamilyNounOf(model),
+        { } device when IsBeatsIdentity(device) && !IsAirPodsIdentity(device) => "Beats",
+        _ => "AirPods",
+    };
 
     /// <summary>Windows' reading as a gauge (labelled with the device noun, "AirPods" by default), for the battery ring; unknown when there is none.</summary>
     public BatteryItemViewModel WindowsBattery { get; } = new("AirPods", string.Format(CultureInfo.CurrentCulture, Strings.Companion_Battery_ReportedByWindows, "AirPods"));
@@ -230,10 +238,34 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
             : "";
 
     /// <summary>
-    /// True when Windows lists no paired AirPods with an audio endpoint, so the user still has to
-    /// pair them in Windows before Clasp can connect.
+    /// True once a complete snapshot has been applied. Until then the empty device list means
+    /// "not read yet", never "nothing is paired".
     /// </summary>
-    public bool NeedsPairing => _snapshot.IsComplete && !_snapshot.Devices.Any(IsLikelySupportedDevice);
+    public bool HasReadDevices => _hasReadDevices;
+
+    /// <summary>
+    /// True when Windows lists no supported device and none is selected, so the user still has to
+    /// pair in Windows before Clasp can connect. A paired device without an audio endpoint is not
+    /// a pairing problem (see <see cref="PairedWithoutAudio"/>).
+    /// </summary>
+    public bool NeedsPairing => _hasReadDevices && SelectedDevice is null
+        && !_hasUnlistedSupportedDevice && !_snapshot.Devices.Any(IsRecognised);
+
+    /// <summary>
+    /// True when the selected device has no audio endpoint, or nothing is selected and Windows
+    /// lists supported devices of which none has one: neither Pair nor Connect would help. Never
+    /// true while connecting or disconnecting.
+    /// </summary>
+    public bool PairedWithoutAudio
+    {
+        get
+        {
+            if (!_hasReadDevices || _isConnecting || _isDisconnecting) return false;
+            if (SelectedDevice is { } selected) return !selected.HasAvailableAudioEndpoint && !selected.IsConnected;
+            return (_hasUnlistedSupportedDevice || _snapshot.Devices.Any(IsRecognised))
+                && !_snapshot.Devices.Any(device => IsRecognised(device) && device.HasAvailableAudioEndpoint);
+        }
+    }
 
     public string StatusText
     {
@@ -241,9 +273,12 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         {
             if (_isConnecting) return Strings.Companion_Status_Connecting;
             if (_isDisconnecting) return Strings.Companion_Status_Disconnecting;
+            if (!_hasReadDevices)
+                return _snapshotError is null ? Strings.Companion_Status_Checking : Strings.Companion_Status_CantCheck;
             var selected = SelectedDevice;
             if (selected is null)
             {
+                if (PairedWithoutAudio) return Strings.Companion_Status_NotReadyForAudio;
                 if (_selectedDeviceId is not null) return Strings.Companion_Status_DeviceUnavailable;
                 return _snapshot.Devices.Count == 0 ? Strings.Companion_Status_NoPairedDevices : Strings.Companion_Status_ChooseDevice;
             }
@@ -263,6 +298,12 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         {
             if (!string.IsNullOrWhiteSpace(_operationDetail)) return _operationDetail;
             if (!string.IsNullOrWhiteSpace(_snapshotError)) return _snapshotError;
+            if (PairedWithoutAudio)
+                return SelectedDevice?.Detail is { Length: > 0 } own ? own : Strings.Companion_Detail_NoAudioOutput;
+            // Something with audio is paired but not recognised, for example renamed AirPods whose
+            // model id Windows does not expose: point at the picker instead of only offering to pair.
+            if (NeedsPairing && _snapshot.Devices.Any(device => device.HasAvailableAudioEndpoint))
+                return Strings.Companion_Detail_AlreadyPairedHint;
             return SelectedDevice?.Detail ?? _snapshot.DetailText ?? "";
         }
     }
@@ -291,7 +332,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
                 await DispatchAsync(() =>
                 {
                     _snapshotError = Strings.Companion_Detail_RefreshSlow;
-                    Raise(nameof(DetailText));
+                    RaiseSnapshotErrorProperties();
                 }).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
@@ -303,7 +344,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
                 await DispatchAsync(() =>
                 {
                     _snapshotError = Strings.Companion_Detail_RefreshCanceled;
-                    Raise(nameof(DetailText));
+                    RaiseSnapshotErrorProperties();
                 }).ConfigureAwait(false);
             }
             catch (Exception exception)
@@ -311,7 +352,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
                 await DispatchAsync(() =>
                 {
                     _snapshotError = Strings.Companion_Detail_RefreshFailed; Log($"Refresh failed ({exception.GetType().Name}, 0x{exception.HResult:X8}).");
-                    Raise(nameof(DetailText));
+                    RaiseSnapshotErrorProperties();
                 }).ConfigureAwait(false);
             }
         }
@@ -806,7 +847,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         if (!snapshot.IsComplete)
         {
             _snapshotError = snapshot.DetailText ?? Strings.Companion_Detail_SnapshotUnreadable;
-            Raise(nameof(DetailText));
+            RaiseSnapshotErrorProperties();
             return;
         }
 
@@ -861,6 +902,8 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
                 Detail = detail,
             });
         }
+        _hasUnlistedSupportedDevice = (snapshot.Devices ?? Array.Empty<ConnectionDevice>()).Any(device =>
+            device is not null && !ConnectionIdentity.IsUsableContainerId(device.ContainerId) && IsRecognised(device));
         _snapshot = snapshot with
         {
             Devices = safeDevices
@@ -872,8 +915,10 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         Devices.Clear();
         foreach (var device in _snapshot.Devices) Devices.Add(device);
         _snapshotError = null;
+        _hasReadDevices = true;
 
         MigrateLegacyTargetIfUnambiguous();
+        FollowReidentifiedSelection();
         AutoSelectSoleAirPods();
         var switched = SwitchFromDriverlessSelection();
         var newSelectedConnected = IsConnected;
@@ -914,12 +959,29 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
     }
 
     /// <summary>
+    /// Windows' paired-device id contains this PC's radio address as well as the device's, so a new
+    /// or replaced Bluetooth adapter gives the same headphones a new id. When the saved id is gone
+    /// and exactly one listed device has its device address, the selection follows that device.
+    /// </summary>
+    private void FollowReidentifiedSelection()
+    {
+        if (_selectedDeviceId is null || SelectedDevice is not null || _isConnecting || _isDisconnecting) return;
+        if (BluetoothAddressParser.TryParse(_selectedDeviceId) is not ulong address) return;
+        var matches = _snapshot.Devices.Where(device => BluetoothAddressParser.TryParse(device.Id) == address).ToArray();
+        if (matches.Length != 1) return;
+        _selectedDeviceId = matches[0].Id;
+        _settings.AirPodsDeviceId = matches[0].Id;
+        Log("Selection: the saved device has a new Windows id; matched it by its Bluetooth address.");
+    }
+
+    /// <summary>
     /// With nothing selected, picks the paired AirPods when exactly one paired device with a Windows
     /// audio endpoint is AirPods, so Connect works without a trip to Settings. A listed AirPods
     /// model id decides first; "AirPods" in the name is the fallback. Beats are picked only when no
-    /// AirPods candidate exists at all and exactly one listed Beats model has an endpoint, so an
-    /// owner of both keeps AirPods and two AirPods plus a Beats picks nothing. Other Apple audio
-    /// devices are never picked, and an explicit Clear in Settings is respected for the session.
+    /// AirPods candidate exists at all and exactly one Beats (see <see cref="IsLikelyBeats"/>) has
+    /// an endpoint, so an owner of both keeps AirPods and two AirPods plus a Beats picks nothing.
+    /// Other Apple audio devices are never picked, and an explicit Clear in Settings is respected
+    /// for the session.
     /// </summary>
     private void AutoSelectSoleAirPods()
     {
@@ -929,7 +991,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         var byModel = _snapshot.Devices.Where(device => device.HasAvailableAudioEndpoint && IsListedAirPodsModel(device)).ToArray();
         var candidates = byModel.Length > 0 ? byModel : _snapshot.Devices.Where(IsLikelyAirPods).ToArray();
         if (candidates.Length == 0)
-            candidates = _snapshot.Devices.Where(device => device.HasAvailableAudioEndpoint && IsListedBeatsModel(device)).ToArray();
+            candidates = PreferListedBeats(_snapshot.Devices.Where(IsLikelyBeats));
         if (candidates.Length != 1) return;
         _selectedDeviceId = candidates[0].Id;
         _settings.AirPodsDeviceId = candidates[0].Id;
@@ -939,7 +1001,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
     /// If the selected device is not connected and Windows reports its drivers are gone, it can
     /// never connect, so Clasp moves the selection to a working replacement and says so. It only
     /// switches when exactly one replacement exists: a working AirPods (by model id or name) first,
-    /// and only when there is none, a listed Beats model; it needs an audio endpoint, reconnect
+    /// and only when there is none, a Beats; it needs an audio endpoint, reconnect
     /// support and a usable ContainerId. It never switches mid connect or disconnect, and never
     /// switches away from the same device twice in a session, so choosing the old pair again in
     /// Settings is respected.
@@ -960,7 +1022,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
             && ConnectionIdentity.IsUsableContainerId(device.ContainerId)).ToArray();
         var candidates = others.Where(IsLikelyAirPods).ToArray();
         if (candidates.Length == 0)
-            candidates = others.Where(IsListedBeatsModel).ToArray();
+            candidates = PreferListedBeats(others.Where(IsLikelyBeats));
         if (candidates.Length != 1) return false;
 
         var replacement = candidates[0];
@@ -977,14 +1039,39 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
     private static bool IsListedBeatsModel(ConnectionDevice device)
         => device.ModelId is ushort model && AppleModelCatalog.Find(model)?.Family == ModelFamily.Beats;
 
+    /// <summary>The listed Beats models among the candidates; name-only matches count only when there is none.</summary>
+    private static ConnectionDevice[] PreferListedBeats(IEnumerable<ConnectionDevice> beats)
+    {
+        var all = beats.ToArray();
+        var listed = all.Where(IsListedBeatsModel).ToArray();
+        return listed.Length > 0 ? listed : all;
+    }
+
+    // A listed model id wins over the name; the name only decides when the id says neither.
+    private static bool IsAirPodsIdentity(ConnectionDevice device)
+        => IsListedAirPodsModel(device)
+            || (!IsListedBeatsModel(device) && device.Name.Contains("AirPods", StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsBeatsIdentity(ConnectionDevice device)
+        => IsListedBeatsModel(device)
+            || (!IsListedAirPodsModel(device) && device.Name.Contains("Beats", StringComparison.OrdinalIgnoreCase)
+                // The Beats Pill is a speaker.
+                && !device.Name.Contains("Pill", StringComparison.OrdinalIgnoreCase));
+
+    private static bool IsRecognised(ConnectionDevice device)
+        => IsAirPodsIdentity(device) || IsBeatsIdentity(device);
+
     /// <summary>A paired device with a Windows audio endpoint that is AirPods by model id or by name.</summary>
     public static bool IsLikelyAirPods(ConnectionDevice device)
-        => device.HasAvailableAudioEndpoint
-            && (IsListedAirPodsModel(device) || device.Name.Contains("AirPods", StringComparison.OrdinalIgnoreCase));
+        => device.HasAvailableAudioEndpoint && IsAirPodsIdentity(device);
 
-    /// <summary>A device Clasp can work with: <see cref="IsLikelyAirPods"/>, or a listed Beats model with an audio endpoint.</summary>
+    /// <summary>A paired device with a Windows audio endpoint that is Beats by model id or by name.</summary>
+    public static bool IsLikelyBeats(ConnectionDevice device)
+        => device.HasAvailableAudioEndpoint && IsBeatsIdentity(device);
+
+    /// <summary>A device Clasp can work with: <see cref="IsLikelyAirPods"/> or <see cref="IsLikelyBeats"/>.</summary>
     public static bool IsLikelySupportedDevice(ConnectionDevice device)
-        => IsLikelyAirPods(device) || (device.HasAvailableAudioEndpoint && IsListedBeatsModel(device));
+        => IsLikelyAirPods(device) || IsLikelyBeats(device);
 
     private void TryAutoConnectCurrentEpisode()
     {
@@ -1147,7 +1234,9 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         Raise(nameof(IsDisconnecting));
         Raise(nameof(CanConnect));
         Raise(nameof(CanDisconnect));
+        Raise(nameof(HasReadDevices));
         Raise(nameof(NeedsPairing));
+        Raise(nameof(PairedWithoutAudio));
         Raise(nameof(SelectedDeviceNoun));
         Raise(nameof(WindowsBatteryPercent));
         Raise(nameof(WindowsBatteryText));
@@ -1160,9 +1249,16 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         Raise(nameof(DetailText));
     }
 
+    private void RaiseSnapshotErrorProperties()
+    {
+        Raise(nameof(StatusText));
+        Raise(nameof(DetailText));
+    }
+
     private void SetConnecting(bool value)
     {
         if (!Set(ref _isConnecting, value)) return;
+        Raise(nameof(PairedWithoutAudio));
         Raise(nameof(CanConnect));
         Raise(nameof(CanDisconnect));
         Raise(nameof(StatusText));
@@ -1171,6 +1267,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
     private void SetDisconnecting(bool value)
     {
         if (!Set(ref _isDisconnecting, value)) return;
+        Raise(nameof(PairedWithoutAudio));
         Raise(nameof(CanConnect));
         Raise(nameof(CanDisconnect));
         Raise(nameof(StatusText));
@@ -1191,6 +1288,8 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         _isConnecting = false;
         _isDisconnecting = false;
         Devices.Clear();
+        _hasReadDevices = false;
+        _hasUnlistedSupportedDevice = false;
         _snapshot = ConnectionSnapshot.Incomplete("The connection view has closed.");
     }
 }

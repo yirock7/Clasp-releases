@@ -523,11 +523,15 @@ public sealed partial class WelcomeView : UserControl
         bool needsHelp = !hasDevices && !ready && _viewModel?.IsDemo != true;
         EmptyPanel.Visibility = needsHelp ? Visibility.Visible : Visibility.Collapsed;
         WaitingStatus.Visibility = ready || (_session is not null && !hasDevices) ? Visibility.Collapsed : Visibility.Visible;
+        if (needsHelp && PairingUnknownOrDone) return; // do not open the guide before pairing is known to be needed
         // Only expand or collapse on a state change. Leave a manually opened guide alone on refresh.
         if (_showPairingHelp == needsHelp) return;
         _showPairingHelp = needsHelp;
         PairingHelp.SetExpanded(needsHelp);
     }
+
+    /// <summary>Windows is not read yet, or the device is already paired: an empty list is not a reason to pair.</summary>
+    private bool PairingUnknownOrDone => _connection is { HasReadDevices: false } or { PairedWithoutAudio: true };
 
     private void UpdateDevices()
     {
@@ -542,10 +546,12 @@ public sealed partial class WelcomeView : UserControl
         OpenBluetoothButton.Visibility = _viewModel?.IsDemo != true && (_hasDiscovery || !hasDevices)
             ? Visibility.Visible : Visibility.Collapsed;
         RefreshButton.Visibility = connection is null ? Visibility.Collapsed : Visibility.Visible;
-        EmptyTitle.Text = _hasDiscovery ? Strings.Welcome_Empty_TitlePairingMode : Strings.Welcome_Empty_TitlePairInWindows;
-        EmptyDetail.Text = connection is null
-            ? Strings.Welcome_Empty_DetailNoConnection
+        EmptyTitle.Text = PairingUnknownOrDone ? connection!.StatusText
+            : _hasDiscovery ? Strings.Welcome_Empty_TitlePairingMode : Strings.Welcome_Empty_TitlePairInWindows;
+        EmptyDetail.Text = connection is null ? Strings.Welcome_Empty_DetailNoConnection
+            : PairingUnknownOrDone ? connection.DetailText
             : _hasDiscovery ? Strings.Welcome_Empty_DetailInApp : Strings.Welcome_Empty_DetailAfterPairing;
+        EmptyDetail.Visibility = EmptyDetail.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
 
         PairingHelp.SetModel(_viewModel?.ModelName);
         PairingHelp.SetArtwork(_viewModel?.ArtworkModelId, ColorFor(_viewModel?.ArtworkModelId));

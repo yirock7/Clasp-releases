@@ -807,6 +807,13 @@ public sealed partial class SettingsView : UserControl
     /// </summary>
     private void UpdatePairingHelp()
     {
+        if (Connection is { HasReadDevices: false } or { PairedWithoutAudio: true })
+        {
+            // Not read yet, or paired but without audio: an empty list does not mean "pair", so
+            // leave the help as it is.
+            PairingHelp.SetModel(_viewModel?.ModelName);
+            return;
+        }
         bool hasDevices = Connection?.Devices.Count > 0;
         if (_pairingHelpHadDevices != hasDevices)
         {

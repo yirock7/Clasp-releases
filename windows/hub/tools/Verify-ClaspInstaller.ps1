@@ -8,7 +8,7 @@
   file's SHA-256) and verifies the .sig file against the public key built into Clasp.
 
 .EXAMPLE
-  .\Verify-ClaspInstaller.ps1 -Installer .\Clasp-0.10.0-win-x64-setup.exe
+  .\Verify-ClaspInstaller.ps1 -Installer .\Clasp-0.10.1-win-x64-setup.exe
 
 .NOTES
   -PublicKey exists for testing only. Leave it out when checking a real download.

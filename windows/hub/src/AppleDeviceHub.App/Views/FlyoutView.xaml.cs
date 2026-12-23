@@ -354,6 +354,9 @@ public sealed partial class FlyoutView : UserControl
         ? string.Format(CultureInfo.CurrentCulture, Strings.Flyout_BatterySource_HelpNearbyOtherSet, noun)
         : Strings.Flyout_BatterySource_HelpNearbyOtherPair;
     public bool ShowPairNewAirPods => Connection?.NeedsPairing == true;
+    public bool ShowOpenBluetooth => Connection?.PairedWithoutAudio == true;
+    /// <summary>Exactly one of Connect, Pair and Open Bluetooth settings shows.</summary>
+    public bool ShowPairedConnectButton => !ShowPairNewAirPods && !ShowOpenBluetooth;
 
     /// <summary>
     /// The source picker is only for the two moments a person has to choose: no paired AirPods are known
@@ -443,6 +446,7 @@ public sealed partial class FlyoutView : UserControl
             if (_bluetoothLaunchStatusText == value) return;
             _bluetoothLaunchStatusText = value;
             Bindings.Update();
+            AnnounceLiveRegion(BluetoothLaunchStatusLine);
         }
     }
 
@@ -488,6 +492,7 @@ public sealed partial class FlyoutView : UserControl
         AttachPlayback();
         AttachAudioOutput();
         AttachConnection();
+        _bluetoothLaunchStatusText = ""; // a message from the last visit must not reappear
         Bindings.Update();
         ClearHiddenBroadcastPick();
         ModeSelector.RefreshAvailability();
@@ -573,7 +578,10 @@ public sealed partial class FlyoutView : UserControl
                 focused.Focus(FocusState.Keyboard);
             return;
         }
-        if (ShowPairedConnection && TryFocus(ShowPairNewAirPods ? PairNewAirPodsButton : PairedConnectButton, state)) return;
+        var primary = ShowPairNewAirPods ? PairNewAirPodsButton
+            : ShowOpenBluetooth ? OpenBluetoothButton
+            : PairedConnectButton;
+        if (ShowPairedConnection && TryFocus(primary, state)) return;
         if (TryFocus(ConnectButton, state)) return;
         if (TryFocus(OutputVolumeSlider, state)) return;
         SettingsIconButton.Focus(state);
@@ -1444,27 +1452,19 @@ public sealed partial class FlyoutView : UserControl
         }
     }
 
-    /// <summary>Opens Windows' own "Add a device" dialog; Clasp never pairs devices itself.</summary>
+    /// <summary>Opens Windows' Bluetooth settings, where "Add device" pairs; Clasp never pairs from here.</summary>
     private void OnPairNewAirPodsClick(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo("ms-settings-connectabledevices:devicediscovery") { UseShellExecute = true });
-            BluetoothLaunchStatusText = Strings.Flyout_Pairing_AddDeviceOpened;
-        }
-        catch (Exception ex)
-        {
-            LocalLog.Write($"Windows Add a device could not be opened ({ex.GetType().Name}).");
-            OnOpenBluetoothSettingsClick(sender, e);
-        }
-    }
+        => OpenBluetoothSettings(Strings.Flyout_Pairing_PairInSettings);
 
     private void OnOpenBluetoothSettingsClick(object sender, RoutedEventArgs e)
+        => OpenBluetoothSettings(Strings.Flyout_Pairing_BluetoothSettingsOpened);
+
+    private void OpenBluetoothSettings(string successText)
     {
         try
         {
             Process.Start(new ProcessStartInfo("ms-settings:bluetooth") { UseShellExecute = true });
-            BluetoothLaunchStatusText = Strings.Flyout_Pairing_BluetoothSettingsOpened;
+            BluetoothLaunchStatusText = successText;
         }
         catch (Exception ex)
         {

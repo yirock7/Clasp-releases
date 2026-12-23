@@ -204,7 +204,7 @@
                                Style="{StaticResource GlassCaptionTextStyle}" TextWrapping="WrapWholeWords"
                                Visibility="{x:Bind design:GlassBind.VisibleIfText(PairedConnectionDetailText), Mode=OneTime}" />
                     <design:GlassButton x:Name="PairedConnectButton"
-                                        Visibility="{x:Bind design:GlassBind.Collapsed(ShowPairNewAirPods), Mode=OneTime}"
+                                        Visibility="{x:Bind design:GlassBind.Visible(ShowPairedConnectButton), Mode=OneTime}"
                                         Style="{StaticResource GlassAccentButtonStyle}"
                                         HorizontalAlignment="Stretch"
                                         MinHeight="40"
@@ -219,6 +219,17 @@
                                         HorizontalAlignment="Stretch" MinHeight="40" CornerRadius="20"
                                         Visibility="{x:Bind design:GlassBind.Visible(ShowPairNewAirPods), Mode=OneTime}"
                                         Click="OnPairNewAirPodsClick" />
+                    <design:GlassButton x:Name="OpenBluetoothButton"
+                                        x:Uid="FlyoutOpenBluetoothButton"
+                                        Style="{StaticResource GlassAccentButtonStyle}"
+                                        HorizontalAlignment="Stretch" MinHeight="40" CornerRadius="20"
+                                        Visibility="{x:Bind design:GlassBind.Visible(ShowOpenBluetooth), Mode=OneTime}"
+                                        Click="OnOpenBluetoothSettingsClick" />
+                    <TextBlock x:Name="BluetoothLaunchStatusLine"
+                               Text="{x:Bind BluetoothLaunchStatusText, Mode=OneTime}"
+                               Style="{StaticResource GlassCaptionTextStyle}" TextWrapping="WrapWholeWords"
+                               AutomationProperties.LiveSetting="Polite"
+                               Visibility="{x:Bind design:GlassBind.VisibleIfText(BluetoothLaunchStatusText), Mode=OneTime}" />
                 </StackPanel>
 
                 <StackPanel x:Name="OutputSection" Spacing="2"

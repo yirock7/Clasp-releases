@@ -67,12 +67,13 @@ public sealed class ModelAwareAutoSelectTests
     }
 
     [Fact]
-    public async Task A_Beats_without_an_audio_endpoint_is_not_picked_and_does_not_count()
+    public async Task A_Beats_without_an_audio_endpoint_is_not_picked_but_is_already_paired()
     {
         var (vm, _) = await RefreshAsync(Device("beats", "Studio", C2, StudioPro, endpoint: false));
         using var _vm = vm;
         Assert.Null(vm.SelectedDeviceId);
-        Assert.True(vm.NeedsPairing);
+        Assert.False(vm.NeedsPairing);
+        Assert.True(vm.PairedWithoutAudio);
     }
 
     [Fact]

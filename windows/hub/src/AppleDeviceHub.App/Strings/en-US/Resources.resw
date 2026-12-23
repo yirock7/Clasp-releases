@@ -117,8 +117,16 @@
     <comment>Flyout button that opens Windows Bluetooth pairing. At most 24 characters.</comment>
   </data>
   <data name="FlyoutPairNewAirPodsButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
-    <value>Opens Windows Bluetooth pairing. Put your headphones or earbuds in pairing mode.</value>
-    <comment>Screen-reader help text of the Pair new AirPods button in the flyout. Two short sentences.</comment>
+    <value>Opens Windows Bluetooth settings. Select Add device, then put your headphones or earbuds in pairing mode.</value>
+    <comment>Screen-reader help text of the Pair new AirPods button in the flyout. Two sentences. Menu names must match the Windows UI language.</comment>
+  </data>
+  <data name="FlyoutOpenBluetoothButton.Content" xml:space="preserve">
+    <value>Open Bluetooth settings</value>
+    <comment>Flyout button shown when paired headphones have no audio output in Windows. At most 24 characters.</comment>
+  </data>
+  <data name="FlyoutOpenBluetoothButton.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.HelpText" xml:space="preserve">
+    <value>Opens Windows Bluetooth settings, where you can remove the device and pair it again.</value>
+    <comment>Screen-reader help text of the Open Bluetooth settings button in the flyout. One sentence.</comment>
   </data>
   <data name="FlyoutSoundOutputHeading.Text" xml:space="preserve">
     <value>Sound output</value>
