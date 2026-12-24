@@ -204,11 +204,13 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
     /// <summary>Auto-connect only starts when Windows is idle; it never queues behind a read.</summary>
     private bool CanConnectNow => CanConnect && !_controller.IsBusy;
 
-    /// <summary>The selected device is connected and its audio driver supports the one-shot requests.</summary>
+    /// <summary>
+    /// The selected device is connected and its audio driver supports the one-shot requests. Like
+    /// <see cref="CanConnect"/>, it ignores the momentary busy flag: a click during a read waits for it.
+    /// </summary>
     public bool CanDisconnect => !_disposed
         && !_isConnecting
         && !_isDisconnecting
-        && !_controller.IsBusy
         && SelectedDevice is { IsConnected: true, CanReconnect: true };
 
     /// <summary>
@@ -464,13 +466,16 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         => (long)(_timeProvider.GetUtcNow() - since).TotalMilliseconds;
 
     /// <summary>
-    /// Sends the user's reconnect request. If Windows is mid-read (or answers Busy) the click waits,
-    /// bounded by <see cref="UserConnectBusyWaitLimit"/>, instead of vanishing. Requests never overlap:
+    /// Sends the user's connect or disconnect request. If Windows is mid-read (or answers Busy) the click
+    /// waits, bounded by <see cref="UserConnectBusyWaitLimit"/>, instead of vanishing. Requests never overlap:
     /// this only sends once the controller reports idle, and the caller awaits each result.
+    /// <paramref name="name"/> is for the log; <paramref name="waitingDetail"/> is shown while the click waits.
     /// </summary>
     private async Task<ConnectionAttemptResult> SendUserRequestAsync(
+        string name,
+        string waitingDetail,
+        Func<CancellationToken, Task<ConnectionAttemptResult>> send,
         string deviceId,
-        string containerId,
         int generation,
         CancellationTokenSource operationCancellation,
         DateTimeOffset startedAt)
@@ -481,28 +486,28 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         while (true)
         {
             token.ThrowIfCancellationRequested();
-            // Every pass (and so every request) re-checks, on the UI thread, that this connect is
+            // Every pass (and so every request) re-checks, on the UI thread, that this click is
             // still current: same generation, not disposed, the device still selected.
             await EnsureCurrentAsync(generation, deviceId, operationCancellation).ConfigureAwait(false);
             if (_controller.IsBusy)
             {
-                if (_timeProvider.GetUtcNow() >= limit) return BusyGiveUp(startedAt);
+                if (_timeProvider.GetUtcNow() >= limit) return BusyGiveUp(name, startedAt);
             }
             else
             {
-                var result = await _controller.ReconnectAsync(deviceId, containerId, token).ConfigureAwait(false);
-                Log($"Connect: request 1 result {result.Kind} after {ElapsedMs(startedAt)} ms.");
+                var result = await send(token).ConfigureAwait(false);
+                Log($"{name}: request 1 result {result.Kind} after {ElapsedMs(startedAt)} ms.");
                 if (result.Kind != ConnectionAttemptKind.Busy) return result;
-                if (_timeProvider.GetUtcNow() >= limit) return BusyGiveUp(startedAt);
+                if (_timeProvider.GetUtcNow() >= limit) return BusyGiveUp(name, startedAt);
             }
 
             if (!waiting)
             {
                 waiting = true;
-                Log("Connect: waiting for Windows to finish its current operation.");
+                Log($"{name}: waiting for Windows to finish its current operation.");
                 await DispatchOrCancelAsync(generation, deviceId, operationCancellation, () =>
                 {
-                    _operationDetail = Strings.Companion_Detail_WindowsBusyWaiting;
+                    _operationDetail = waitingDetail;
                     Raise(nameof(DetailText));
                 }).ConfigureAwait(false);
             }
@@ -510,13 +515,13 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         }
     }
 
-    private ConnectionAttemptResult BusyGiveUp(DateTimeOffset startedAt)
+    private ConnectionAttemptResult BusyGiveUp(string name, DateTimeOffset startedAt)
     {
-        Log($"Connect: gave up, Windows stayed busy for {ElapsedMs(startedAt)} ms.");
+        Log($"{name}: gave up, Windows stayed busy for {ElapsedMs(startedAt)} ms.");
         return new(ConnectionAttemptKind.Busy, Strings.Companion_Detail_WindowsBusyGaveUp);
     }
 
-    /// <summary>Throws OperationCanceledException (and cancels the operation) unless this connect is still current.</summary>
+    /// <summary>Throws OperationCanceledException (and cancels the operation) unless this operation is still current.</summary>
     private async Task EnsureCurrentAsync(
         int generation,
         string deviceId,
@@ -527,7 +532,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
             .ConfigureAwait(false);
     }
 
-    /// <summary>Runs on the UI thread if this connect is still current; otherwise cancels it.</summary>
+    /// <summary>Runs on the UI thread if this operation is still current; otherwise cancels it.</summary>
     private async Task DispatchOrCancelAsync(
         int generation,
         string deviceId,
@@ -558,8 +563,11 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
             ConnectionAttemptResult result;
             if (userRequested)
             {
-                result = await SendUserRequestAsync(deviceId, containerId, generation, operationCancellation, startedAt)
-                    .ConfigureAwait(false);
+                result = await SendUserRequestAsync(
+                    "Connect",
+                    Strings.Companion_Detail_WindowsBusyWaiting,
+                    token => _controller.ReconnectAsync(deviceId, containerId, token),
+                    deviceId, generation, operationCancellation, startedAt).ConfigureAwait(false);
             }
             else
             {
@@ -742,9 +750,14 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
 
     private async Task DisconnectCoreAsync(string deviceId, string containerId, int generation)
     {
+        using var operationCancellation = CancellationTokenSource.CreateLinkedTokenSource(_lifetimeToken);
         try
         {
-            var result = await _controller.DisconnectAsync(deviceId, containerId, _lifetimeToken).ConfigureAwait(false);
+            var result = await SendUserRequestAsync(
+                "Disconnect",
+                Strings.Companion_Detail_WindowsBusyWaitingDisconnect,
+                token => _controller.DisconnectAsync(deviceId, containerId, token),
+                deviceId, generation, operationCancellation, _timeProvider.GetUtcNow()).ConfigureAwait(false);
             if (result.Kind != ConnectionAttemptKind.Attempted)
             {
                 await DispatchForOperationAsync(generation, deviceId, () => _operationDetail = result.Detail).ConfigureAwait(false);
@@ -776,9 +789,9 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
                 _operationDetail = Strings.Companion_Detail_DisconnectStillActive)
                 .ConfigureAwait(false);
         }
-        catch (OperationCanceledException) when (_lifetimeToken.IsCancellationRequested)
+        catch (OperationCanceledException) when (operationCancellation.IsCancellationRequested)
         {
-            // The view closed while the request was pending.
+            // The view closed, or another device was selected, while the request was pending.
         }
         catch (Exception)
         {

@@ -8,7 +8,7 @@ namespace AppleDeviceHub.Core.Tests.Connection;
 /// <summary>
 /// "Connect works on the first click": a click during a running metadata read waits instead of
 /// vanishing, a Busy answer is retried, and a user connect waits ~30 s and sends one automatic
-/// second request at ~8 s. Time is fully fake; each step waits until the connect code has parked
+/// second request at ~8 s. Disconnect waits for a running read the same way. Time is fully fake; each step waits until the connect code has parked
 /// on its next delay, so the tests do not depend on wall-clock speed.
 /// </summary>
 public sealed class ConnectFirstClickTests
@@ -358,6 +358,88 @@ public sealed class ConnectFirstClickTests
         Assert.False(h.ViewModel.IsConnecting);
     }
 
+    [Fact]
+    public async Task A_disconnect_click_during_a_running_read_waits_for_it_then_sends_exactly_one_request()
+    {
+        var h = await Harness.CreateAsync(AlwaysAttempted, connected: true);
+        h.Controller.IsBusy = true; // the flyout's metadata read is running
+        Assert.True(h.ViewModel.CanDisconnect); // the button and the tray item stay usable
+        var confirmed = 0;
+        h.ViewModel.UserDisconnectConfirmed += (_, _) => confirmed++;
+
+        var disconnect = h.ViewModel.DisconnectAsync();
+
+        for (var i = 0; i < 5; i++) await h.StepAsync(TimeSpan.FromMilliseconds(100), disconnect);
+        Assert.Equal(0, h.Controller.DisconnectCalls);
+        Assert.True(h.ViewModel.IsDisconnecting);
+        Assert.Equal("Windows is busy. Disconnecting as soon as it's done.", h.ViewModel.DetailText);
+
+        h.Controller.IsBusy = false; // the read finished
+        h.ConnectedAfter = null; // the next poll sees the AirPods disconnected
+        await h.RunToCompletionAsync(disconnect, TimeSpan.FromMilliseconds(100));
+
+        Assert.Equal(1, h.Controller.DisconnectCalls);
+        Assert.Equal(1, confirmed);
+        Assert.False(h.ViewModel.IsConnected);
+        Assert.False(h.ViewModel.IsDisconnecting);
+    }
+
+    [Fact]
+    public async Task A_busy_answer_to_a_disconnect_is_retried()
+    {
+        var results = new Queue<ConnectionAttemptKind>([
+            ConnectionAttemptKind.Busy, ConnectionAttemptKind.Busy, ConnectionAttemptKind.Attempted]);
+        var h = await Harness.CreateAsync(AlwaysAttempted, connected: true);
+        h.Controller.Disconnect = (_, _, _) =>
+        {
+            var kind = results.Dequeue();
+            if (kind == ConnectionAttemptKind.Attempted) h.ConnectedAfter = null;
+            return Task.FromResult(new ConnectionAttemptResult(kind, "scripted"));
+        };
+
+        await h.RunToCompletionAsync(h.ViewModel.DisconnectAsync(), TimeSpan.FromMilliseconds(100));
+
+        Assert.Equal(3, h.Controller.DisconnectCalls);
+        Assert.Equal(1, h.Controller.MaxConcurrentRequests);
+        Assert.False(h.ViewModel.IsConnected);
+    }
+
+    [Fact]
+    public async Task A_disconnect_blocked_for_the_whole_bound_says_so_and_can_be_clicked_again()
+    {
+        var h = await Harness.CreateAsync(AlwaysAttempted, connected: true);
+        h.Controller.IsBusy = true;
+
+        await h.RunToCompletionAsync(h.ViewModel.DisconnectAsync(), TimeSpan.FromMilliseconds(100), maxSteps: 80);
+
+        Assert.Equal(0, h.Controller.DisconnectCalls);
+        Assert.Equal(BusyText, h.ViewModel.DetailText);
+        Assert.False(h.ViewModel.IsDisconnecting);
+        Assert.True(h.ViewModel.CanDisconnect);
+    }
+
+    [Theory]
+    [InlineData("change")]
+    [InlineData("clear")]
+    [InlineData("dispose")]
+    public async Task A_waiting_disconnect_is_dropped_when_its_device_is_no_longer_selected(string how)
+    {
+        var h = await Harness.CreateAsync(AlwaysAttempted, twoDevices: true, connected: true);
+        h.Controller.IsBusy = true;
+        var disconnect = h.ViewModel.DisconnectAsync();
+        for (var i = 0; i < 3; i++) await h.StepAsync(TimeSpan.FromMilliseconds(100), disconnect);
+        Assert.True(h.ViewModel.IsDisconnecting);
+
+        if (how == "change") h.ViewModel.SelectedDeviceId = "device-b";
+        else if (how == "clear") h.ViewModel.ClearSelection();
+        else h.ViewModel.Dispose();
+        h.Controller.IsBusy = false; // the read finishes
+        await h.RunToCompletionAsync(disconnect, TimeSpan.FromMilliseconds(100));
+
+        Assert.Equal(0, h.Controller.DisconnectCalls);
+        Assert.False(h.ViewModel.IsDisconnecting);
+    }
+
     private sealed class Harness
     {
         private int _timers;
@@ -375,7 +457,8 @@ public sealed class ConnectFirstClickTests
         public static async Task<Harness> CreateAsync(
             Func<string, string, CancellationToken, Task<ConnectionAttemptResult>> reconnect,
             bool twoDevices = false,
-            bool autoConnect = false)
+            bool autoConnect = false,
+            bool connected = false)
         {
             var clock = new CountingClock(new DateTimeOffset(2026, 11, 4, 12, 0, 0, TimeSpan.Zero));
             var logs = new List<string>();
@@ -400,6 +483,7 @@ public sealed class ConnectFirstClickTests
                 ViewModel = viewModel,
                 Logs = logs,
                 Start = clock.GetUtcNow(),
+                ConnectedAfter = connected ? TimeSpan.Zero : null,
             };
             controller.Read = _ => Task.FromResult(harness.BuildSnapshot(twoDevices));
             await viewModel.RefreshAsync();
@@ -456,13 +540,16 @@ public sealed class ConnectFirstClickTests
     private sealed class ScriptedController : IAirPodsConnectionController
     {
         private int _reconnectCalls;
+        private int _disconnectCalls;
         private int _inFlight;
         private int _maxInFlight;
 
         public Func<CancellationToken, Task<ConnectionSnapshot>>? Read { get; set; }
         public Func<string, string, CancellationToken, Task<ConnectionAttemptResult>>? Reconnect { get; set; }
+        public Func<string, string, CancellationToken, Task<ConnectionAttemptResult>> Disconnect { get; set; } = AlwaysAttempted;
         public bool IsBusy { get; set; }
         public int ReconnectCalls => Volatile.Read(ref _reconnectCalls);
+        public int DisconnectCalls => Volatile.Read(ref _disconnectCalls);
         public int MaxConcurrentRequests => Volatile.Read(ref _maxInFlight);
 
         public event EventHandler? Changed { add { } remove { } }
@@ -470,15 +557,27 @@ public sealed class ConnectFirstClickTests
         public Task<ConnectionSnapshot> ReadSnapshotAsync(CancellationToken cancellationToken = default)
             => Read!(cancellationToken);
 
-        public async Task<ConnectionAttemptResult> ReconnectAsync(
+        public Task<ConnectionAttemptResult> ReconnectAsync(
             string deviceId, string expectedContainerId, CancellationToken cancellationToken = default)
         {
             Interlocked.Increment(ref _reconnectCalls);
+            return TrackAsync(() => Reconnect!(deviceId, expectedContainerId, cancellationToken));
+        }
+
+        public Task<ConnectionAttemptResult> DisconnectAsync(
+            string deviceId, string expectedContainerId, CancellationToken cancellationToken = default)
+        {
+            Interlocked.Increment(ref _disconnectCalls);
+            return TrackAsync(() => Disconnect(deviceId, expectedContainerId, cancellationToken));
+        }
+
+        private async Task<ConnectionAttemptResult> TrackAsync(Func<Task<ConnectionAttemptResult>> request)
+        {
             var now = Interlocked.Increment(ref _inFlight);
             int seen;
             while ((seen = Volatile.Read(ref _maxInFlight)) < now
                 && Interlocked.CompareExchange(ref _maxInFlight, now, seen) != seen) { }
-            try { return await Reconnect!(deviceId, expectedContainerId, cancellationToken); }
+            try { return await request(); }
             finally { Interlocked.Decrement(ref _inFlight); }
         }
     }

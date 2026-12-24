@@ -1144,9 +1144,13 @@
     <value>Windows is busy. Connecting as soon as it's done.</value>
     <comment>Detail line while Connect waits for Windows to finish another operation. One or two lines.</comment>
   </data>
+  <data name="Companion_Detail_WindowsBusyWaitingDisconnect" xml:space="preserve">
+    <value>Windows is busy. Disconnecting as soon as it's done.</value>
+    <comment>Detail line while Disconnect waits for Windows to finish another operation. One or two lines.</comment>
+  </data>
   <data name="Companion_Detail_WindowsBusyGaveUp" xml:space="preserve">
     <value>Windows is busy. Try again in a moment.</value>
-    <comment>Detail line when Windows stayed busy and Connect gave up. One or two lines.</comment>
+    <comment>Detail line when Windows stayed busy and Connect or Disconnect gave up. One or two lines.</comment>
   </data>
   <data name="Companion_Detail_WaitingForAudio" xml:space="preserve">
     <value>Connecting. Waiting for audio to be ready.</value>
