@@ -12,7 +12,7 @@ public class CommandConfirmationTests
     [InlineData(ClaspCommand.ShowFlyout, false)]
     [InlineData(ClaspCommand.ShowSettings, false)]
     [InlineData(ClaspCommand.Connect, true)]
-    [InlineData(ClaspCommand.Disconnect, false)]
+    [InlineData(ClaspCommand.Disconnect, true)]
     public void Decides_which_external_commands_need_confirmation(ClaspCommand command, bool expected)
         => Assert.Equal(expected, CommandConfirmation.RequiresConfirmation(command));
 
@@ -38,6 +38,11 @@ public class CommandConfirmationTests
     public void Connect_prompt_says_the_sound_will_move()
         => Assert.Equal("A link asked Clasp to connect your AirPods and switch your sound to them. Allow?",
             CommandConfirmation.PromptText(ClaspCommand.Connect, "ignored name"));
+
+    [Fact]
+    public void Disconnect_prompt_is_plain()
+        => Assert.Equal("A link asked Clasp to disconnect your AirPods. Allow?",
+            CommandConfirmation.PromptText(ClaspCommand.Disconnect, "ignored name"));
 
     [Fact]
     public void PlayPause_prompt_is_plain()

@@ -129,16 +129,16 @@ public sealed class HubSettings : ObservableObject
     public bool ObserveNearbyAirPods { get => _observeNearbyAirPods; set => Set(ref _observeNearbyAirPods, value); }
 
     /// <summary>
-    /// Saved so the one-time "nearby detection is now on by default" change is applied once. A settings file written
-    /// before that change holds an explicit false the owner never chose; the first load flips it to true and sets this,
-    /// and from then on a false the owner chose is kept. Always true for new and migrated settings.
-    /// </summary>
-    /// <summary>
     /// The welcome guide has been finished or skipped. False only for a brand-new install: a settings file written by
     /// an older version has no such key and loads as true, so upgrading users never get the guide unasked.
     /// </summary>
     public bool WelcomeCompleted { get => _welcomeCompleted; set => Set(ref _welcomeCompleted, value); }
 
+    /// <summary>
+    /// Saved so the one-time "nearby detection is now on by default" change is applied once. A settings file written
+    /// before that change holds an explicit false the owner never chose; the first load flips it to true and sets this,
+    /// and from then on a false the owner chose is kept. Always true for new and migrated settings.
+    /// </summary>
     public bool NearbyDefaultOnApplied { get => _nearbyDefaultOnApplied; set => Set(ref _nearbyDefaultOnApplied, value); }
 
     /// <summary>Opt in to one reconnect attempt for a fresh nearby episode. Off by default.</summary>
@@ -573,61 +573,61 @@ public static partial class HubSettingsStore
     private static HubSettings FromDto(Dto dto)
     {
         var settings = new HubSettings();
-            settings.Theme = Enum.IsDefined(dto.Theme) ? dto.Theme : AppTheme.System;
-            settings.ReduceMotion = dto.ReduceMotion;
-            settings.ReduceTransparency = dto.ReduceTransparency;
-            settings.AutoShowCaseCard = dto.AutoShowCaseCard;
-            settings.CaseCardSeconds = dto.CaseCardSeconds;
-            settings.PauseMediaOnEarRemoval = dto.PauseMediaOnEarRemoval;
-            // Older files used the last-bud rule, even when pause was off.
-            settings.PauseOnEitherAirPod = dto.PauseOnEitherAirPod;
-            settings.ShowPlaybackControls = dto.ShowPlaybackControls ?? true;
-            settings.RestorePreviousAudioOutput = dto.RestorePreviousAudioOutput;
-            settings.AudioTargetEndpointId = dto.AudioTargetEndpointId;
-            settings.AudioTargetContainerId = dto.AudioTargetContainerId;
-            settings.AudioFallbackEndpointId = dto.AudioFallbackEndpointId;
-            settings.AirPodsDeviceId = dto.AirPodsDeviceId;
-            // A file from before nearby detection became on-by-default has no marker: its false was never a choice.
-            settings.ObserveNearbyAirPods = dto.NearbyDefaultOnApplied ? dto.ObserveNearbyAirPods : true;
-            settings.NearbyDefaultOnApplied = true;
-            settings.AutoConnectAirPods = dto.AutoConnectAirPods;
-            settings.AutoPlayOnConnect = dto.AutoPlayOnConnect;
-            settings.AutoPauseOnDisconnect = dto.AutoPauseOnDisconnect;
-            settings.DefaultVolumeOnConnect = dto.DefaultVolumeOnConnect;
-            settings.SwitchOutputToAirPodsOnConnect = dto.SwitchOutputToAirPodsOnConnect;
-            settings.BroadcastEarDetection = dto.BroadcastEarDetection;
-            settings.EarRemovedOutputEndpointId = dto.EarRemovedOutputEndpointId ?? "";
-            settings.HandsfreeMode = ParseEnum(dto.HandsfreeMode, HandsfreeMode.AlwaysOn);
-            settings.LowAudioLatency = dto.LowAudioLatency;
-            settings.HandoffNoticeEnabled = dto.HandoffNoticeEnabled;
-            settings.LowBatteryThresholdPercent = dto.LowBatteryThresholdPercent;
-            settings.ShowTrayBatteryPercentage = dto.ShowTrayBatteryPercentage;
-            settings.DimTrayIconWhenAudioElsewhere = dto.DimTrayIconWhenAudioElsewhere;
-            settings.AllowClaspLinks = dto.AllowClaspLinks;
-            settings.HotkeyConnect = dto.HotkeyConnect ?? "";
-            settings.HotkeyDisconnect = dto.HotkeyDisconnect ?? "";
-            settings.HotkeyOutputAirPods = dto.HotkeyOutputAirPods ?? "";
-            settings.HotkeyOutputPrevious = dto.HotkeyOutputPrevious ?? "";
-            settings.HotkeyFixConnection = dto.HotkeyFixConnection ?? "";
-            settings.HotkeyShowFlyout = dto.HotkeyShowFlyout ?? "";
-            settings.HotkeyShowSettings = dto.HotkeyShowSettings ?? "";
-            settings.HotkeyPlayPause = dto.HotkeyPlayPause ?? "";
-            settings.StemActionsEnabled = dto.StemActionsEnabled;
-            settings.StemPlayPauseAction = ParseEnum(dto.StemPlayPauseAction, StemAction.PassThrough);
-            settings.StemNextAction = ParseEnum(dto.StemNextAction, StemAction.PassThrough);
-            settings.StemPreviousAction = ParseEnum(dto.StemPreviousAction, StemAction.PassThrough);
-            settings.PerAppOutputEnabled = dto.PerAppOutputEnabled;
-            settings.PerAppRulesText = dto.PerAppRulesText ?? "";
-            settings.PhoneAudioDeviceId = dto.PhoneAudioDeviceId ?? "";
-            settings.LoadArtworkColorways(dto.ArtworkColorways);
-            // 0.7.0 stored "GlassLook" on every save, so its value can't tell a real choice from the old Classic default.
-            // That key is ignored; the choice lives in "GlassLookChoice" and a file without it gets the Enhanced default.
-            settings.GlassLook = ParseEnum(dto.GlassLookChoice, GlassLook.Enhanced);
-            settings.ColoredWindowEdge = dto.ColoredWindowEdge ?? true;
-            settings.UpdateCheckFrequency = ParseEnum(dto.UpdateCheckFrequency, UpdateCheckFrequency.NotAsked);
-            settings.LastUpdateCheckAt = dto.LastUpdateCheckAt;
-            // A file with no WelcomeCompleted key was written by an older version: the guide counts as already seen.
-            settings.WelcomeCompleted = dto.WelcomeCompleted ?? true;
+        settings.Theme = Enum.IsDefined(dto.Theme) ? dto.Theme : AppTheme.System;
+        settings.ReduceMotion = dto.ReduceMotion;
+        settings.ReduceTransparency = dto.ReduceTransparency;
+        settings.AutoShowCaseCard = dto.AutoShowCaseCard;
+        settings.CaseCardSeconds = dto.CaseCardSeconds;
+        settings.PauseMediaOnEarRemoval = dto.PauseMediaOnEarRemoval;
+        // Older files used the last-bud rule, even when pause was off.
+        settings.PauseOnEitherAirPod = dto.PauseOnEitherAirPod;
+        settings.ShowPlaybackControls = dto.ShowPlaybackControls ?? true;
+        settings.RestorePreviousAudioOutput = dto.RestorePreviousAudioOutput;
+        settings.AudioTargetEndpointId = dto.AudioTargetEndpointId;
+        settings.AudioTargetContainerId = dto.AudioTargetContainerId;
+        settings.AudioFallbackEndpointId = dto.AudioFallbackEndpointId;
+        settings.AirPodsDeviceId = dto.AirPodsDeviceId;
+        // A file from before nearby detection became on-by-default has no marker: its false was never a choice.
+        settings.ObserveNearbyAirPods = dto.NearbyDefaultOnApplied ? dto.ObserveNearbyAirPods : true;
+        settings.NearbyDefaultOnApplied = true;
+        settings.AutoConnectAirPods = dto.AutoConnectAirPods;
+        settings.AutoPlayOnConnect = dto.AutoPlayOnConnect;
+        settings.AutoPauseOnDisconnect = dto.AutoPauseOnDisconnect;
+        settings.DefaultVolumeOnConnect = dto.DefaultVolumeOnConnect;
+        settings.SwitchOutputToAirPodsOnConnect = dto.SwitchOutputToAirPodsOnConnect;
+        settings.BroadcastEarDetection = dto.BroadcastEarDetection;
+        settings.EarRemovedOutputEndpointId = dto.EarRemovedOutputEndpointId ?? "";
+        settings.HandsfreeMode = ParseEnum(dto.HandsfreeMode, HandsfreeMode.AlwaysOn);
+        settings.LowAudioLatency = dto.LowAudioLatency;
+        settings.HandoffNoticeEnabled = dto.HandoffNoticeEnabled;
+        settings.LowBatteryThresholdPercent = dto.LowBatteryThresholdPercent;
+        settings.ShowTrayBatteryPercentage = dto.ShowTrayBatteryPercentage;
+        settings.DimTrayIconWhenAudioElsewhere = dto.DimTrayIconWhenAudioElsewhere;
+        settings.AllowClaspLinks = dto.AllowClaspLinks;
+        settings.HotkeyConnect = dto.HotkeyConnect ?? "";
+        settings.HotkeyDisconnect = dto.HotkeyDisconnect ?? "";
+        settings.HotkeyOutputAirPods = dto.HotkeyOutputAirPods ?? "";
+        settings.HotkeyOutputPrevious = dto.HotkeyOutputPrevious ?? "";
+        settings.HotkeyFixConnection = dto.HotkeyFixConnection ?? "";
+        settings.HotkeyShowFlyout = dto.HotkeyShowFlyout ?? "";
+        settings.HotkeyShowSettings = dto.HotkeyShowSettings ?? "";
+        settings.HotkeyPlayPause = dto.HotkeyPlayPause ?? "";
+        settings.StemActionsEnabled = dto.StemActionsEnabled;
+        settings.StemPlayPauseAction = ParseEnum(dto.StemPlayPauseAction, StemAction.PassThrough);
+        settings.StemNextAction = ParseEnum(dto.StemNextAction, StemAction.PassThrough);
+        settings.StemPreviousAction = ParseEnum(dto.StemPreviousAction, StemAction.PassThrough);
+        settings.PerAppOutputEnabled = dto.PerAppOutputEnabled;
+        settings.PerAppRulesText = dto.PerAppRulesText ?? "";
+        settings.PhoneAudioDeviceId = dto.PhoneAudioDeviceId ?? "";
+        settings.LoadArtworkColorways(dto.ArtworkColorways);
+        // 0.7.0 stored "GlassLook" on every save, so its value can't tell a real choice from the old Classic default.
+        // That key is ignored; the choice lives in "GlassLookChoice" and a file without it gets the Enhanced default.
+        settings.GlassLook = ParseEnum(dto.GlassLookChoice, GlassLook.Enhanced);
+        settings.ColoredWindowEdge = dto.ColoredWindowEdge ?? true;
+        settings.UpdateCheckFrequency = ParseEnum(dto.UpdateCheckFrequency, UpdateCheckFrequency.NotAsked);
+        settings.LastUpdateCheckAt = dto.LastUpdateCheckAt;
+        // A file with no WelcomeCompleted key was written by an older version: the guide counts as already seen.
+        settings.WelcomeCompleted = dto.WelcomeCompleted ?? true;
         return settings;
     }
 

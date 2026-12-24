@@ -72,6 +72,8 @@ internal sealed partial class CompanionHost
     /// </summary>
     private void OnUserDisconnectConfirmed(object? sender, EventArgs e)
     {
+        // The AirPods left because the user asked, so this is not a hand-off to another device.
+        _handoff.NoteUserDisconnect(DateTimeOffset.UtcNow);
         ClearConnectionOrigin();
         var previous = _outputBeforeUserConnect;
         _outputBeforeUserConnect = null;

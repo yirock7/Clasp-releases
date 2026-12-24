@@ -263,17 +263,12 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
                 // If every waiter timed out, keep this finished result for one future refresh.
                 // It is consumed once by ReadSnapshotAsync; read completion never raises Changed.
                 if (_activeReadTimedOut && !_disposed) _pendingReadResult = snapshot;
-                completion.TrySetResult(snapshot);
                 _activeRead = null;
                 _activeReadTimedOut = false;
                 _activeOperation = null;
             }
-            else
-            {
-                completion.TrySetResult(snapshot);
-            }
+            completion.TrySetResult(snapshot);
         }
-
     }
 
     private Task<ConnectionAttemptResult> StartConnectLocked(OneShot request, string deviceId, string containerId, CancellationToken cancellationToken)
@@ -766,7 +761,7 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
                     var ksIid = KsControlInterfaceId;
                     Check(adapter.Activate(ref ksIid, ClsctxAll, IntPtr.Zero, out var rawKs));
                     ks = CastComInterface<IKsControl>(rawKs);
-                    if (QueryReconnectSupport(ks, out var queryError))
+                    if (QueryOneShotSupport(ks, OneShot.Reconnect, out var queryError))
                     {
                         detail = null;
                         return true;
@@ -800,8 +795,6 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
         }
         finally { Release(topology); }
     }
-    private static bool QueryReconnectSupport(IKsControl ks, out string detail)
-        => QueryOneShotSupport(ks, OneShot.Reconnect, out detail);
 
     private static bool QueryOneShotSupport(IKsControl ks, OneShot request, out string detail)
     {
@@ -953,7 +946,7 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
                                 out _);
                             if (requestResult < 0)
                             {
-                                var kind = requestResult == unchecked((int)0x80070490)
+                                var kind = requestResult == NotFound
                                     || requestResult == unchecked((int)0x80070032)
                                     ? ConnectionAttemptKind.Unsupported
                                     : ConnectionAttemptKind.Failed;
@@ -977,7 +970,7 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
                 }
                 catch (Exception exception) when (NativeCallFailure.IsExpected(exception))
                 {
-                    lastError = Strings.WinConn_CantReconnect;
+                    lastError = request.CantText;
                 }
                 finally
                 {

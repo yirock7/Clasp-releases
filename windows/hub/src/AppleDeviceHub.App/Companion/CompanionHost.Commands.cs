@@ -38,8 +38,9 @@ internal sealed partial class CompanionHost
 
     /// <summary>
     /// Runs a command. <paramref name="external"/> is true for anything that arrived from outside Clasp
-    /// (links, the pipe, the command line): sound changes and Fix connection then need the user's
-    /// answer to a prompt first (see <see cref="CommandConfirmation"/>). Clasp's own hotkeys pass false.
+    /// (links, the pipe, the command line): anything that changes sound, playback or the connection then
+    /// needs the user's answer to a prompt first (see <see cref="CommandConfirmation"/>). Clasp's own
+    /// hotkeys pass false.
     /// </summary>
     private async Task RunCommandAsync(ClaspCommand command, string origin, bool external = false)
     {
@@ -214,10 +215,7 @@ internal sealed partial class CompanionHost
                 return await ConnectCommandAsync();
 
             case ClaspCommand.Disconnect:
-                // Clasp's connection controller has no disconnect: it can ask Windows to reconnect
-                // and nothing else, and Clasp does not make Bluetooth calls it was not built for.
-                // (Any disconnect Clasp does start must first call HandoffDetector.NoteUserDisconnect.)
-                return CommandExecutionResult.Failed("Clasp cannot disconnect AirPods yet. Use Windows Bluetooth settings, or put the AirPods in their case.");
+                return await DisconnectCommandAsync();
 
             case ClaspCommand.OutputAirPods:
                 return UseOutputCommand(
@@ -253,6 +251,19 @@ internal sealed partial class CompanionHost
         await _connection.ConnectAsync(_commandOrigin == ConnectionOrigin.None ? ConnectionOrigin.Hotkey : _commandOrigin);
         return _connection.IsConnected
             ? CommandExecutionResult.Ok("Connected.")
+            : CommandExecutionResult.Failed(string.IsNullOrWhiteSpace(_connection.DetailText) ? _connection.StatusText : _connection.DetailText);
+    }
+
+    private async Task<CommandExecutionResult> DisconnectCommandAsync()
+    {
+        if (_connection is null) return CommandExecutionResult.Failed("Paired-device controls are not available in this session.");
+        if (!_connection.HasSelectedDevice) return CommandExecutionResult.Failed("Choose your AirPods in Clasp settings first.");
+        // Unknown is not disconnected: only a real reading may say there is nothing to do.
+        if (!_connection.IsConnected && !_connection.IsConnectionUnknown) return CommandExecutionResult.Ok("The AirPods are already disconnected.");
+        if (!_connection.CanDisconnect) return CommandExecutionResult.Failed("Clasp cannot disconnect right now. " + _connection.StatusText);
+        await _connection.DisconnectAsync();
+        return !_connection.IsConnected && !_connection.IsConnectionUnknown
+            ? CommandExecutionResult.Ok("Disconnected.")
             : CommandExecutionResult.Failed(string.IsNullOrWhiteSpace(_connection.DetailText) ? _connection.StatusText : _connection.DetailText);
     }
 

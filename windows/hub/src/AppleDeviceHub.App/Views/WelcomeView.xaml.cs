@@ -639,8 +639,10 @@ public sealed partial class WelcomeView : UserControl
     {
         if (_updatingToggles || _companion is null) return;
         var result = CompanionHost.SetRunOnStartup(RunOnStartupToggle.IsOn);
-        SetStartupMessage(result.Succeeded ? "" : result.Message);
         if (!result.Succeeded) RefreshToggles(); // show what Windows really has
+        // Last, because the refresh writes its own message. Plain on and off need no caption, but a failure or
+        // Task Manager's switch does.
+        SetStartupMessage(result is { Succeeded: true, Status: StartupStatus.On or StartupStatus.Off } ? "" : result.Message);
     }
 
     private void OnNearbyToggled(object sender, RoutedEventArgs e)

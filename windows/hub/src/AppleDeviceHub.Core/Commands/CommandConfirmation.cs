@@ -12,10 +12,10 @@ public static class CommandConfirmation
 {
     /// <summary>
     /// True when an externally requested command connects the AirPods (which also moves the sound to
-    /// them), changes sound, repairs the connection or controls media playback.
+    /// them), disconnects them, changes sound, repairs the connection or controls media playback.
     /// </summary>
     public static bool RequiresConfirmation(ClaspCommand command) => command is
-        ClaspCommand.Connect or ClaspCommand.OutputAirPods or ClaspCommand.OutputPrevious
+        ClaspCommand.Connect or ClaspCommand.Disconnect or ClaspCommand.OutputAirPods or ClaspCommand.OutputPrevious
         or ClaspCommand.FixConnection or ClaspCommand.PlayPause;
 
     /// <summary>
@@ -34,6 +34,7 @@ public static class CommandConfirmation
                 ? Strings.Command_Confirm_OutputPreviousUnnamed
                 : string.Format(CultureInfo.CurrentCulture, Strings.Command_Confirm_OutputNamed, name),
             ClaspCommand.Connect => Strings.Command_Confirm_Connect,
+            ClaspCommand.Disconnect => Strings.Command_Confirm_Disconnect,
             ClaspCommand.PlayPause => Strings.Command_Confirm_PlayPause,
             ClaspCommand.FixConnection => Strings.Command_Confirm_FixConnection,
             _ => throw new ArgumentOutOfRangeException(nameof(command), "This command does not need confirmation."),

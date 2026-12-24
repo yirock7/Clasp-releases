@@ -325,15 +325,18 @@ fn decode_ear(pkt: &[u8]) -> Fields {
     f
 }
 
+// Declared here and not inside `tests`: an inline module adds a folder that does not exist to the
+// path, which Windows accepts but other systems do not.
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "../aap.rs"]
+mod upstream_aap;
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::clasp::link::fake::FakeLink;
     use crate::clasp::protocol::tests::{load_fixtures, unhex};
-
-    #[allow(dead_code)]
-    #[path = "../../../aap.rs"]
-    mod upstream_aap;
 
     #[test]
     fn aap_fixtures() {

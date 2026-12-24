@@ -297,7 +297,6 @@ public sealed partial class FlyoutView : UserControl
     {
         { IsConnected: true, IsCurrentOutput: true } => Strings.Flyout_Connection_ConnectedCurrentOutput,
         { IsConnected: true } => Strings.Flyout_Connection_ConnectedSoundElsewhere,
-        { HasSelectedDevice: true } connection => connection.StatusText,
         { } connection => connection.StatusText,
         _ => Strings.Flyout_Connection_CantCheck,
     };
@@ -1055,6 +1054,7 @@ public sealed partial class FlyoutView : UserControl
         var buds = vm.ArtworkBudsOut;
         Artwork.SetBudsOut(buds.Left, buds.Right);
     }
+
     /// <summary>
     /// A slow breathing glow behind the case while a connection attempt runs: a progress cue,
     /// bounded by the view model's connect timeout. Reduced motion: a steady glow instead.
