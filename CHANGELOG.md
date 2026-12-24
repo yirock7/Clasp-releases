@@ -1,9 +1,14 @@
-# What's new in Clasp 0.10.2
+# What's new in Clasp 0.10.3
 
-## More fixes for headphones Windows struggles with
+## Disconnect works when you expect it to
 
-- **Renamed headphones are recognized more often.** If Windows doesn't link a pair to its sound device, Clasp now looks up the missing details. You can connect it as usual instead of being told to pair again.
-- **Better handling of sound devices Windows can't read.** Clasp now tries a second way to read them. If your headphones still show no sound output, the panel says it can't check. Until it can, Clasp won't treat them as disconnected or pick another pair for you.
-- **Battery history survives a new Bluetooth adapter.** History, last seen and the last case level now stay with your headphones when Windows gives them a new ID. If an earlier change already split your history, Clasp joins it back together.
+- **The Disconnect shortcut works.** It always said Clasp couldn't disconnect, even when the button in the panel could. A `clasp://disconnect` link works now too, and Clasp asks you before it disconnects.
+- **Clasp no longer ignores a Disconnect click.** If Clasp is checking your devices when you click, it waits a few seconds and then disconnects. If Windows stays busy, you'll see a message.
+- **No more mistaken notice.** Disconnecting in Clasp could tell you that your AirPods moved to another device.
 
-[Download the installer](https://github.com/yirock7/Clasp-releases/releases/tag/clasp-v0.10.2) or [see how to update](docs/INSTALLING-AND-UPDATING.md#updating).
+## Other fixes
+
+- **Sign-in messages stay on screen.** If Windows blocks Clasp from starting when you sign in, Settings and the welcome guide now keep showing you why.
+- **The case stays closed while you're disconnected.** The simpler drawing, used in High Contrast and for some models, could show an open lid.
+
+[Download the installer](https://github.com/yirock7/Clasp-releases/releases/tag/clasp-v0.10.3) or [see how to update](docs/INSTALLING-AND-UPDATING.md#updating).
