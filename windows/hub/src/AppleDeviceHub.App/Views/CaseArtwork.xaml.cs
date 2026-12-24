@@ -23,7 +23,9 @@ public sealed partial class CaseArtwork : UserControl
     private static readonly Vector3 BudsStartOffset = new(0f, -6f, 0f);
     private const float GlowRest = 0.55f;
 
-    private bool _hasPlayed;
+    // What was last asked for. Loading re-applies it, unless an animation is already running.
+    private bool _open = true;
+    private bool _animating;
 
     public CaseArtwork()
     {
@@ -32,7 +34,7 @@ public sealed partial class CaseArtwork : UserControl
         Motion.EnableTranslation(Buds);
         Loaded += (_, _) =>
         {
-            if (!_hasPlayed) ShowOpen();
+            if (!_animating) Apply(_open);
         };
     }
 
@@ -58,7 +60,6 @@ public sealed partial class CaseArtwork : UserControl
     /// <summary>Play the opening once. Calling again restarts from closed (no queued motion).</summary>
     public void PlayOpen()
     {
-        _hasPlayed = true;
         if (EffectsPolicy.ReduceMotion)
         {
             ShowOpen();
@@ -66,6 +67,7 @@ public sealed partial class CaseArtwork : UserControl
         }
 
         ShowClosed();
+        _open = _animating = true;
         var lid = Motion.VisualOf(Lid);
         var inner = Motion.VisualOf(LidInner);
         var buds = Motion.VisualOf(Buds);
@@ -124,6 +126,7 @@ public sealed partial class CaseArtwork : UserControl
     {
         if (EffectsPolicy.ReduceMotion || !Motion.CanAnimate(Lid)) { ShowOpen(); return; }
         Apply(open: false);
+        _open = _animating = true;
         var lid = Motion.VisualOf(Lid);
         var inner = Motion.VisualOf(LidInner);
         var buds = Motion.VisualOf(Buds);
@@ -178,6 +181,8 @@ public sealed partial class CaseArtwork : UserControl
 
     private void Apply(bool open)
     {
+        _open = open;
+        _animating = false;
         if (Motion.IsShuttingDown) return;
         var lid = Motion.VisualOf(Lid);
         var inner = Motion.VisualOf(LidInner);
