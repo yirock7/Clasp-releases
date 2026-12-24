@@ -6,21 +6,21 @@ You’ll need Windows 11 on an x64 PC with Bluetooth. Setup works for your accou
 
 ## Check the download first
 
-Under **Assets**, download the installer and its matching signature to the same folder. For 0.10.2, the two files are
+Under **Assets**, download the installer and its matching signature to the same folder. For 0.10.3, the two files are
 
-- `Clasp-0.10.2-win-x64-setup.exe`
-- `Clasp-0.10.2-win-x64-setup.exe.sig`
+- `Clasp-0.10.3-win-x64-setup.exe`
+- `Clasp-0.10.3-win-x64-setup.exe.sig`
 
 Open PowerShell **in that folder**. If you downloaded a newer version, change the first line. These commands fetch the checker from a fixed source revision and verify the files without starting Setup.
 
 ```powershell
-$version = '0.10.2'
+$version = '0.10.3'
 $installer = ".\Clasp-$version-win-x64-setup.exe"
-Invoke-WebRequest https://raw.githubusercontent.com/yirock7/Clasp-releases/clasp-v0.10.2/windows/hub/tools/Verify-ClaspInstaller.ps1 -OutFile Verify-ClaspInstaller.ps1 -ErrorAction Stop
+Invoke-WebRequest https://raw.githubusercontent.com/yirock7/Clasp-releases/clasp-v0.10.3/windows/hub/tools/Verify-ClaspInstaller.ps1 -OutFile Verify-ClaspInstaller.ps1 -ErrorAction Stop
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Verify-ClaspInstaller.ps1 -Installer $installer
 ```
 
-Look for **`Signature OK: Clasp 0.10.2`**, or the version you downloaded. **Stop if verification fails.** Check that the filenames match, including `.exe.sig`, and download both again if needed.
+Look for **`Signature OK: Clasp 0.10.3`**, or the version you downloaded. **Stop if verification fails.** Check that the filenames match, including `.exe.sig`, and download both again if needed.
 
 Windows may still show **Unknown publisher** because the installer lacks a Windows Authenticode signature. Only proceed if you trust the source and the Clasp signature check passed.
 
