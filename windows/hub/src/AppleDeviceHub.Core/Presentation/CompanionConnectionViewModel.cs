@@ -1290,7 +1290,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
 
     private void SetConnecting(bool value)
     {
-        if (!Set(ref _isConnecting, value)) return;
+        if (!Set(ref _isConnecting, value, nameof(IsConnecting))) return;
         Raise(nameof(PairedWithoutAudio));
         Raise(nameof(CanConnect));
         Raise(nameof(CanDisconnect));
@@ -1299,7 +1299,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
 
     private void SetDisconnecting(bool value)
     {
-        if (!Set(ref _isDisconnecting, value)) return;
+        if (!Set(ref _isDisconnecting, value, nameof(IsDisconnecting))) return;
         Raise(nameof(PairedWithoutAudio));
         Raise(nameof(CanConnect));
         Raise(nameof(CanDisconnect));

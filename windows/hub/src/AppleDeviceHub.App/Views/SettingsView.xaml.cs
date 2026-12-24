@@ -1019,8 +1019,8 @@ public sealed partial class SettingsView : UserControl
     {
         if (_startupRefreshing || _companion is null) return;
         var result = CompanionHost.SetRunOnStartup(RunOnStartupToggle.IsOn);
-        RunOnStartupStatus.Text = result.Message;
         if (!result.Succeeded) RefreshStartupToggle(); // show what Windows really has
+        RunOnStartupStatus.Text = result.Message; // last, because the refresh writes its own status line
     }
 
     // ----- Phone audio -----

@@ -742,6 +742,70 @@ public sealed class CompanionConnectionViewModelTests
     }
 
     [Fact]
+    public async Task Connecting_and_disconnecting_announce_their_own_properties_as_they_start()
+    {
+        var settings = new HubSettings { AirPodsDeviceId = "airpods" };
+        ConnectionSnapshot State(bool connected) => Snapshot([Device("airpods", "AirPods Pro", TargetContainer)],
+            [Endpoint("airpods-out", "Headphones", TargetContainer, available: connected, reconnect: true)]);
+        var controller = new FakeConnectionController { Snapshot = State(connected: true) };
+        using var viewModel = new CompanionConnectionViewModel(controller, settings, RunInline);
+        await viewModel.RefreshAsync();
+        var raised = new List<string?>();
+        viewModel.PropertyChanged += (_, e) => raised.Add(e.PropertyName);
+        string?[] raisedBeforeRequest = [];
+        controller.Disconnect = (_, _, _) =>
+        {
+            raisedBeforeRequest = [.. raised];
+            controller.Snapshot = State(connected: false);
+            return Task.FromResult(new ConnectionAttemptResult(ConnectionAttemptKind.Attempted, "accepted"));
+        };
+        controller.Reconnect = (_, _, _) =>
+        {
+            raisedBeforeRequest = [.. raised];
+            controller.Snapshot = State(connected: true);
+            return Task.FromResult(new ConnectionAttemptResult(ConnectionAttemptKind.Attempted, "accepted"));
+        };
+
+        await viewModel.DisconnectAsync();
+        Assert.Contains(nameof(CompanionConnectionViewModel.IsDisconnecting), raisedBeforeRequest);
+
+        raised.Clear();
+        await viewModel.ConnectAsync();
+        Assert.Contains(nameof(CompanionConnectionViewModel.IsConnecting), raisedBeforeRequest);
+        Assert.True(viewModel.IsConnected);
+    }
+
+    [Fact]
+    public async Task A_disconnect_made_in_Clasp_is_never_taken_for_a_handoff()
+    {
+        var settings = new HubSettings { AirPodsDeviceId = "airpods" };
+        ConnectionSnapshot State(bool connected) => Snapshot([Device("airpods", "AirPods Pro", TargetContainer)],
+            [Endpoint("airpods-out", "Headphones", TargetContainer, available: connected, reconnect: true)]);
+        var controller = new FakeConnectionController { Snapshot = State(connected: true) };
+        controller.Disconnect = (_, _, _) =>
+        {
+            controller.Snapshot = State(connected: false);
+            return Task.FromResult(new ConnectionAttemptResult(ConnectionAttemptKind.Attempted, "accepted"));
+        };
+        using var viewModel = new CompanionConnectionViewModel(controller, settings, RunInline);
+        // Wired the way the app does it (CompanionHost).
+        var handoff = new HandoffDetector();
+        var watched = false;
+        viewModel.SnapshotApplied += (_, _) =>
+        {
+            handoff.ObserveConnection(viewModel.IsConnected, DateTimeOffset.UtcNow);
+            watched |= handoff.State == HandoffState.Watching;
+        };
+        viewModel.UserDisconnectConfirmed += (_, _) => handoff.NoteUserDisconnect(DateTimeOffset.UtcNow);
+        await viewModel.RefreshAsync();
+
+        await viewModel.DisconnectAsync();
+
+        Assert.True(watched); // the change itself looks like a hand-off until the user's request is known
+        Assert.Equal(HandoffState.Cancelled, handoff.State);
+    }
+
+    [Fact]
     public async Task A_device_with_missing_drivers_stays_disabled_and_explains_why()
     {
         var settings = new HubSettings { AirPodsDeviceId = "gone" };

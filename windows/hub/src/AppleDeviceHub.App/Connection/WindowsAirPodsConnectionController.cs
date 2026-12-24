@@ -977,7 +977,7 @@ public sealed partial class WindowsAirPodsConnectionController : IAirPodsConnect
                 }
                 catch (Exception exception) when (NativeCallFailure.IsExpected(exception))
                 {
-                    lastError = Strings.WinConn_CantReconnect;
+                    lastError = request.CantText;
                 }
                 finally
                 {
