@@ -38,8 +38,9 @@ internal sealed partial class CompanionHost
 
     /// <summary>
     /// Runs a command. <paramref name="external"/> is true for anything that arrived from outside Clasp
-    /// (links, the pipe, the command line): sound changes and Fix connection then need the user's
-    /// answer to a prompt first (see <see cref="CommandConfirmation"/>). Clasp's own hotkeys pass false.
+    /// (links, the pipe, the command line): anything that changes sound, playback or the connection then
+    /// needs the user's answer to a prompt first (see <see cref="CommandConfirmation"/>). Clasp's own
+    /// hotkeys pass false.
     /// </summary>
     private async Task RunCommandAsync(ClaspCommand command, string origin, bool external = false)
     {

@@ -169,6 +169,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
             TryAutoConnectCurrentEpisode();
         }
     }
+
     public string? SelectedDeviceName => SelectedDevice?.Name;
 
     public bool HasSelectedDevice => SelectedDevice is not null;
@@ -369,7 +370,8 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
             {
                 await DispatchAsync(() =>
                 {
-                    _snapshotError = Strings.Companion_Detail_RefreshFailed; Log($"Refresh failed ({exception.GetType().Name}, 0x{exception.HResult:X8}).");
+                    _snapshotError = Strings.Companion_Detail_RefreshFailed;
+                    Log($"Refresh failed ({exception.GetType().Name}, 0x{exception.HResult:X8}).");
                     RaiseSnapshotErrorProperties();
                 }).ConfigureAwait(false);
             }
@@ -694,7 +696,8 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         {
             await DispatchForOperationAsync(generation, deviceId, () =>
             {
-                _operationDetail = Strings.Companion_Detail_ConnectFailed; Log($"Connect: failed ({exception.GetType().Name}, 0x{exception.HResult:X8}).");
+                _operationDetail = Strings.Companion_Detail_ConnectFailed;
+                Log($"Connect: failed ({exception.GetType().Name}, 0x{exception.HResult:X8}).");
                 SetConnecting(false);
                 RaiseStatusProperties();
             }).ConfigureAwait(false);
@@ -837,6 +840,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
             // Dispatcher shutdown must not escape from a BLE observation callback.
         }
     }
+
     public void ClearSelection()
     {
         if (_disposed) return;
@@ -852,6 +856,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         SetConnecting(false);
         RaiseSelectionProperties();
     }
+
     /// <summary>
     /// The selected paired device from the last complete snapshot (including its Apple model id
     /// and optional Windows battery), or null when none is selected or it is not listed.
@@ -1163,37 +1168,6 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         catch (Exception) { /* the owner window is closing */ }
     }
 
-    private Task DispatchAsync(Action action)
-    {
-        if (_disposed) return Task.CompletedTask;
-        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        try
-        {
-            _dispatch(() =>
-            {
-                if (_disposed)
-                {
-                    completion.TrySetResult();
-                    return;
-                }
-                try
-                {
-                    action();
-                    completion.TrySetResult();
-                }
-                catch (Exception exception)
-                {
-                    completion.TrySetException(exception);
-                }
-            });
-        }
-        catch (Exception exception)
-        {
-            completion.TrySetException(exception);
-        }
-        return completion.Task;
-    }
-
     private void CancelActiveConnect()
     {
         // A cancelled attempt (selection change, deselect, disconnect, shutdown) leaves no origin behind.
@@ -1204,7 +1178,19 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         try { cancellation.Cancel(); } catch (ObjectDisposedException) { }
     }
 
+    private Task DispatchAsync(Action action) => DispatchWhenAsync(static () => true, action);
+
     private Task<bool> DispatchForOperationAsync(int generation, string deviceId, Action action)
+        => DispatchWhenAsync(
+            () => generation == _operationGeneration
+                && string.Equals(_selectedDeviceId, deviceId, StringComparison.Ordinal),
+            action);
+
+    /// <summary>
+    /// Runs <paramref name="action"/> through the dispatcher and returns whether it ran. A failure in it is
+    /// rethrown to the caller that awaits the task.
+    /// </summary>
+    private Task<bool> DispatchWhenAsync(Func<bool> stillWanted, Action action)
     {
         if (_disposed) return Task.FromResult(false);
         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -1212,11 +1198,9 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
         {
             _dispatch(() =>
             {
-                // Fence inside the dispatcher callback. A selection change can happen after
+                // Check inside the dispatcher callback. Disposal or a selection change can happen after
                 // the await queues this action but before the UI thread executes it.
-                if (_disposed
-                    || generation != _operationGeneration
-                    || !string.Equals(_selectedDeviceId, deviceId, StringComparison.Ordinal))
+                if (_disposed || !stillWanted())
                 {
                     completion.TrySetResult(false);
                     return;
@@ -1240,6 +1224,7 @@ public sealed class CompanionConnectionViewModel : ObservableObject, IDisposable
 
         return completion.Task;
     }
+
     private void RaiseSelectionProperties()
     {
         Raise(nameof(SelectedDeviceId));

@@ -33,7 +33,6 @@ public sealed class BatteryHistory
     private readonly IBatteryHistoryStore _store;
     private readonly BatteryHistoryOptions _options;
     private readonly Dictionary<string, List<BatterySample>> _devices = new(PairedDeviceIdComparer.Instance);
-    private readonly Dictionary<string, DateTimeOffset> _touched = new(PairedDeviceIdComparer.Instance);
     private readonly TimeProvider _time;
     private bool _dirty;
 
@@ -74,8 +73,8 @@ public sealed class BatteryHistory
             if (sample.SameValues(last)) return false;
         }
         list.Add(sample);
-        _touched[deviceId] = sample.Time;
-        Prune(deviceId, sample.Time);
+        TrimToLimits(list, sample.Time);
+        while (_devices.Count > _options.MaxDevices) EvictLeastRecentlyUpdated(keep: deviceId);
         _dirty = true;
         return true;
     }
@@ -87,22 +86,24 @@ public sealed class BatteryHistory
     private bool PruneAll(DateTimeOffset now)
     {
         bool changed = false;
-        var cutoff = now - _options.MaxAge;
-        foreach (var id in _devices.Keys.ToArray())
+        foreach (var (id, list) in _devices.ToArray())
         {
-            var list = _devices[id];
-            int drop = 0;
-            while (drop < list.Count && list[drop].Time < cutoff) drop++;
-            if (list.Count - drop > _options.MaxSamplesPerDevice) drop = list.Count - _options.MaxSamplesPerDevice;
-            if (drop > 0) { list.RemoveRange(0, drop); changed = true; }
-            if (list.Count == 0)
-            {
-                _devices.Remove(id);
-                _touched.Remove(id);
-                changed = true;
-            }
+            changed |= TrimToLimits(list, now);
+            if (list.Count == 0) _devices.Remove(id);
         }
         return changed;
+    }
+
+    /// <summary>Drops one device's oldest samples past the age limit and the per-device cap. Returns true when any went.</summary>
+    private bool TrimToLimits(List<BatterySample> list, DateTimeOffset now)
+    {
+        var cutoff = now - _options.MaxAge;
+        int drop = 0;
+        while (drop < list.Count && list[drop].Time < cutoff) drop++;
+        drop = Math.Max(drop, list.Count - _options.MaxSamplesPerDevice);
+        if (drop <= 0) return false;
+        list.RemoveRange(0, drop);
+        return true;
     }
 
     /// <summary>Forgets every reading of every device. Call <see cref="Flush"/> to write the empty history.</summary>
@@ -110,33 +111,13 @@ public sealed class BatteryHistory
     {
         if (_devices.Count == 0 && !_dirty) return;
         _devices.Clear();
-        _touched.Clear();
         _dirty = true;
-    }
-
-    private void Prune(string deviceId, DateTimeOffset now)
-    {
-        var list = _devices[deviceId];
-        var cutoff = now - _options.MaxAge;
-        int drop = 0;
-        while (drop < list.Count && list[drop].Time < cutoff) drop++;
-        if (list.Count - drop > _options.MaxSamplesPerDevice) drop = list.Count - _options.MaxSamplesPerDevice;
-        if (drop > 0) list.RemoveRange(0, drop);
-
-        while (_devices.Count > _options.MaxDevices)
-        {
-            var oldest = _devices.Keys.Where(k => !PairedDeviceIdComparer.Instance.Equals(k, deviceId)).OrderBy(k => _touched.GetValueOrDefault(k)).FirstOrDefault();
-            if (oldest is null) break;
-            _devices.Remove(oldest);
-            _touched.Remove(oldest);
-        }
     }
 
     /// <summary>Replaces memory with the stored history. A missing or damaged store gives an empty history.</summary>
     public void Load()
     {
         _devices.Clear();
-        _touched.Clear();
         _dirty = false;
         var text = _store.Read(StoreName);
         if (string.IsNullOrEmpty(text)) return;
@@ -164,7 +145,7 @@ public sealed class BatteryHistory
                     _dirty = true;
                 }
                 else _devices[currentId] = current;
-                while (_devices.Count > _options.MaxDevices) { EvictLeastRecentlyUpdated(); }
+                while (_devices.Count > _options.MaxDevices) EvictLeastRecentlyUpdated();
             }
             current = null;
             currentId = null;
@@ -194,21 +175,8 @@ public sealed class BatteryHistory
             }
         }
         FinishSection();
-        foreach (var id in _devices.Keys.ToArray())
-        {
-            if (_devices[id].Count == 0) _devices.Remove(id);
-            else _touched[id] = _devices[id][^1].Time;
-        }
         // A file left alone for months must not bring back readings past the limit.
         if (PruneAll(_time.GetUtcNow())) _dirty = true;
-        // A hand-edited file may hold more devices than the cap: keep the most recently updated.
-        while (_devices.Count > _options.MaxDevices)
-        {
-            var oldest = _devices.Keys.OrderBy(k => _touched.GetValueOrDefault(k)).First();
-            _devices.Remove(oldest);
-            _touched.Remove(oldest);
-            _dirty = true;
-        }
     }
 
     /// <summary>Two time-ordered lists as one, without repeating an identical reading, within the per-device cap.</summary>
@@ -226,17 +194,16 @@ public sealed class BatteryHistory
         return merged;
     }
 
-    /// <summary>Removes the device whose newest reading is oldest. Used while loading, after a section is complete.</summary>
-    private void EvictLeastRecentlyUpdated()
+    /// <summary>
+    /// Removes the device whose newest reading is oldest, never <paramref name="keep"/> (the one being recorded).
+    /// A device in memory always has at least one reading.
+    /// </summary>
+    private void EvictLeastRecentlyUpdated(string? keep = null)
     {
-        string? oldest = null;
-        var oldestTime = DateTimeOffset.MaxValue;
-        foreach (var (id, list) in _devices)
-        {
-            var time = list.Count == 0 ? DateTimeOffset.MinValue : list[^1].Time;
-            if (time < oldestTime) { oldest = id; oldestTime = time; }
-        }
-        if (oldest is not null) _devices.Remove(oldest);
+        var oldest = _devices
+            .Where(device => !PairedDeviceIdComparer.Instance.Equals(device.Key, keep))
+            .MinBy(device => device.Value[^1].Time);
+        _devices.Remove(oldest.Key);
         _dirty = true;
     }
 
