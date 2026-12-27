@@ -27,7 +27,7 @@
     </Style>
     <Style x:Key="GlassBodyTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="{ThemeResource GlassBodyFontSize}" />
-        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{ThemeResource GlassTextPrimaryBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
@@ -39,7 +39,7 @@
     </Style>
     <Style x:Key="GlassCaptionTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="{ThemeResource GlassCaptionFontSize}" />
-        <Setter Property="FontWeight" Value="Medium" />
+        <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Foreground" Value="{ThemeResource GlassTextSecondaryBrush}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>

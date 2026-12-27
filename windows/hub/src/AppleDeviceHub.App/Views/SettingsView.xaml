@@ -14,7 +14,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
-    FontWeight="Medium"
+    FontWeight="Normal"
     Background="Transparent">
 
     <UserControl.Resources>
@@ -95,7 +95,7 @@
             Background="{ThemeResource GlassOpaqueFillBrush}"
             Visibility="Collapsed" />
     <!-- Top inset clears the caption buttons (the window extends content into the title bar). -->
-    <Grid Padding="16,40,16,16" ColumnSpacing="{StaticResource GlassSpace16}">
+    <Grid Padding="14,38,20,16" ColumnSpacing="22">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
@@ -103,12 +103,12 @@
 
         <!-- ===== Glass navigation chrome ===== -->
         <ScrollViewer x:Name="NavScroller" Width="194" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
-        <design:GlassSurface Style="{StaticResource GlassNestedSurfaceStyle}" VerticalAlignment="Top" TracksPointerLight="True">
+        <Border Padding="4,8,10,8" BorderThickness="0,0,1,0" BorderBrush="{ThemeResource GlassDividerBrush}" VerticalAlignment="Stretch">
             <StackPanel Spacing="{StaticResource GlassSpace4}">
                 <StackPanel Orientation="Horizontal" Spacing="10" Margin="8,6,8,14">
-                    <views:ClaspLogo x:Name="BrandMark" Width="36" Height="36" VerticalAlignment="Center" />
+                    <views:ClaspLogo x:Name="BrandMark" Width="26" Height="26" VerticalAlignment="Center" />
                     <StackPanel x:Name="BrandCaption" VerticalAlignment="Center">
-                        <TextBlock Text="Clasp" Style="{StaticResource GlassSectionTitleTextStyle}" FontSize="18" />
+                        <TextBlock Text="Clasp" Style="{StaticResource GlassSectionTitleTextStyle}" FontSize="16" />
                         <TextBlock x:Uid="SettingsRailTitle" Style="{StaticResource GlassCaptionTextStyle}" AutomationProperties.HeadingLevel="Level1" />
                     </StackPanel>
                 </StackPanel>
@@ -169,7 +169,7 @@
                     </StackPanel>
                 </Grid>
             </StackPanel>
-        </design:GlassSurface>
+        </Border>
         </ScrollViewer>
 
         <!-- ===== Readable content ===== -->
@@ -200,14 +200,26 @@
                             <RadioButton x:Uid="SettingsThemeLightOption" Style="{StaticResource ThemeChoiceStyle}" Background="#F7F9FE" />
                             <RadioButton x:Uid="SettingsThemeDarkOption" Style="{StaticResource ThemeChoiceStyle}" Background="#131928" />
                         </RadioButtons>
-                        <RadioButtons x:Uid="SettingsGlassLookPicker"
-                                      MaxColumns="2"
-                                      SelectedIndex="{x:Bind Settings.GlassLookIndex, Mode=TwoWay}">
-                            <RadioButton x:Uid="SettingsGlassLookClassicOption" />
-                            <RadioButton x:Uid="SettingsGlassLookEnhancedOption" />
-                        </RadioButtons>
-                        <TextBlock x:Uid="SettingsGlassLookNote"
-                                   Style="{StaticResource GlassCaptionTextStyle}" TextWrapping="WrapWholeWords" />
+                        <StackPanel Spacing="{StaticResource GlassSpace8}">
+                            <RadioButtons x:Uid="SettingsBackgroundPicker" x:Name="BackgroundPicker" MaxColumns="2"
+                                          SelectedIndex="{x:Bind Settings.BackgroundIndex, Mode=TwoWay}">
+                                <RadioButton x:Uid="SettingsBackgroundLiveOption" />
+                                <RadioButton x:Uid="SettingsBackgroundWallpaperOption" />
+                            </RadioButtons>
+                            <TextBlock x:Uid="SettingsBackgroundNote" Style="{StaticResource GlassCaptionTextStyle}"
+                                       TextWrapping="WrapWholeWords" />
+                            <Grid>
+                                <TextBlock x:Uid="SettingsTintLabel" Style="{StaticResource GlassLabelTextStyle}" />
+                                <TextBlock HorizontalAlignment="Right" Style="{StaticResource GlassCaptionTextStyle}"
+                                           Text="{x:Bind views:SettingsView.PercentText(TintSlider.Value), Mode=OneWay}"
+                                           AutomationProperties.AccessibilityView="Raw" />
+                            </Grid>
+                            <Slider x:Uid="SettingsTintSlider" x:Name="TintSlider" Style="{StaticResource GlassSliderStyle}"
+                                    IsThumbToolTipEnabled="False"
+                                    Minimum="0" Maximum="100" StepFrequency="1" SmallChange="1" LargeChange="10"
+                                    Value="{x:Bind design:GlassBind.ToDouble(Settings.TintPercent), Mode=OneWay}"
+                                    ValueChanged="OnTintChanged" />
+                        </StackPanel>
                         <ToggleSwitch x:Uid="SettingsColoredEdgeToggle"
                                       Style="{StaticResource GlassToggleStyle}"
                                       IsOn="{x:Bind Settings.ColoredWindowEdge, Mode=TwoWay}" />

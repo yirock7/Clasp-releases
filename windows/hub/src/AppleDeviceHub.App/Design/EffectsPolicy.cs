@@ -1,5 +1,6 @@
 using System.Globalization;
 using AppleDeviceHub.Core.Resources;
+using AppleDeviceHub.Core.Presentation;
 using Microsoft.UI.Dispatching;
 using Windows.UI.ViewManagement;
 
@@ -18,8 +19,7 @@ public static class EffectsPolicy
     private static DispatcherQueue? s_queue;
     private static bool s_overrideReduceMotion;
     private static bool s_overrideReduceTransparency;
-    private static bool s_enhancedLook;
-    private static bool s_coloredEdge = true;
+    private static bool s_coloredEdge;
 
     /// <summary>Windows "Animation effects" setting.</summary>
     public static bool SystemAnimationsEnabled { get; private set; } = true;
@@ -36,15 +36,22 @@ public static class EffectsPolicy
     /// <summary>Use opaque surfaces and no desktop backdrop. Always true in high contrast.</summary>
     public static bool ReduceTransparency => s_overrideReduceTransparency || !SystemTransparencyEnabled || HighContrast;
 
-    /// <summary>
-    /// The Enhanced glass look is chosen in Settings and the glass is actually drawn. Reduced transparency and High
-    /// Contrast turn it off with the rest of the glass layers. The look's motion (button squash and wobble) also
-    /// checks <see cref="ReduceMotion"/> itself, because every spring already does.
-    /// </summary>
-    public static bool EnhancedGlass => s_enhancedLook && !ReduceTransparency;
-
     /// <summary>The coloured glow around windows is on (Settings &gt; General); off, windows keep their plain glass edge.</summary>
     public static bool ColoredWindowEdge => s_coloredEdge;
+
+    public static PanelBackground Background { get; private set; } = HubSettings.DefaultBackground;
+    public static int TintPercent { get; private set; } = HubSettings.DefaultTintPercent;
+
+    // A drag updates only connected compositors. Rebuilding the controls and all their
+    // animations on every slider step would make the slider itself stutter.
+    internal static event EventHandler? TintChanged;
+
+    internal static void SetTint(int percent)
+    {
+        if (TintPercent == percent) return;
+        TintPercent = percent;
+        TintChanged?.Invoke(null, EventArgs.Empty);
+    }
 
     /// <summary>Raised on the UI thread whenever any of the values above may have changed.</summary>
     public static event EventHandler? Changed;
@@ -69,14 +76,15 @@ public static class EffectsPolicy
     }
 
     /// <summary>Apply the app's Settings overrides. Call on the UI thread.</summary>
-    public static void SetOverrides(bool reduceMotion, bool reduceTransparency, bool enhancedLook = false, bool coloredEdge = true)
+    public static void SetOverrides(bool reduceMotion, bool reduceTransparency, bool coloredEdge = false,
+        PanelBackground background = HubSettings.DefaultBackground)
     {
         if (s_overrideReduceMotion == reduceMotion && s_overrideReduceTransparency == reduceTransparency
-            && s_enhancedLook == enhancedLook && s_coloredEdge == coloredEdge) return;
+            && s_coloredEdge == coloredEdge && Background == background) return;
+        Background = background;
         s_coloredEdge = coloredEdge;
         s_overrideReduceMotion = reduceMotion;
         s_overrideReduceTransparency = reduceTransparency;
-        s_enhancedLook = enhancedLook;
         Changed?.Invoke(null, EventArgs.Empty);
     }
 

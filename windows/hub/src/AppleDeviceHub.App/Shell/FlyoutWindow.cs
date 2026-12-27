@@ -315,9 +315,7 @@ internal sealed class FlyoutWindow : Window
 
         var monitor = MonitorFor(_iconRect, _cursor);
 
-        // Put the (hidden) window on the target monitor first so WinUI adopts that monitor's
-        // DPI before the final size is applied.
-        AppWindow.Move(new PointInt32(monitor.WorkArea.X + 8, monitor.WorkArea.Y + 8));
+        PrepareMonitor(monitor);
         var placement = PlaceFor(monitor);
         LocalLog.Write($"Flyout open: anchor={placement.AnchorSource} edge={placement.Edge} dpi={monitor.Dpi} bounds={placement.Bounds}");
 
@@ -332,8 +330,9 @@ internal sealed class FlyoutWindow : Window
         _regrabFailedLogged = false;
         InstallForegroundHook();
         InstallMouseHook();
+        bool alreadyVisible = _isOpen;
         _isOpen = true;
-        Motion.PlayEntrance(_view, _edge);
+        Motion.PlayEntrance(_view, _edge, alreadyVisible);
         _view.PlayEntranceGlint();
         _view.OnShown(generation, byKeyboard);
     }
@@ -366,7 +365,7 @@ internal sealed class FlyoutWindow : Window
             _fromOverflow = false; // a passive peek never reacts to the hidden-icons popup
             var monitor = MonitorFor(_iconRect, _cursor);
 
-            AppWindow.Move(new PointInt32(monitor.WorkArea.X + 8, monitor.WorkArea.Y + 8));
+            PrepareMonitor(monitor);
             var placement = PlaceFor(monitor);
             LocalLog.Write($"Flyout passive open: anchor={placement.AnchorSource} edge={placement.Edge} dpi={monitor.Dpi} bounds={placement.Bounds}");
 
@@ -376,8 +375,9 @@ internal sealed class FlyoutWindow : Window
             WindowChrome.RemoveNativeFrame(_hwnd);
             _openedAtTicks = Environment.TickCount64;
             InstallMouseHook();
+            bool alreadyVisible = _isOpen;
             _isOpen = true;
-            Motion.PlayEntrance(_view, _edge);
+            Motion.PlayEntrance(_view, _edge, alreadyVisible);
             _view.PlayEntranceGlint();
             _view.OnShown(generation, byKeyboard: false, takeFocus: false);
             _view.PlayCaseOpen();
@@ -627,6 +627,15 @@ internal sealed class FlyoutWindow : Window
         return MonitorDetails.FromPoint(anchor.Item1, anchor.Item2);
     }
 
+    // Let WinUI adopt the target DPI before measuring on a new display. On the same
+    // display, a redundant move can flash the panel in the corner during a quick reopen.
+    private void PrepareMonitor(MonitorDetails monitor)
+    {
+        var position = AppWindow.Position;
+        if (!monitor.Bounds.Contains(position.X, position.Y))
+            AppWindow.Move(new PointInt32(monitor.WorkArea.X + 8, monitor.WorkArea.Y + 8));
+    }
+
     /// <summary>Measure the content at the flyout width and place the window against its anchor.</summary>
     private PlacementResult PlaceFor(MonitorDetails monitor)
     {
@@ -644,7 +653,10 @@ internal sealed class FlyoutWindow : Window
             : FlyoutPlacement.Place(_iconRect, _cursor, monitor.Bounds, monitor.WorkArea, width, height, margin, taskbarEdge);
         _edge = placement.Edge;
         var b = placement.Bounds;
-        AppWindow.MoveAndResize(new RectInt32(b.X, b.Y, b.Width, b.Height));
+        var position = AppWindow.Position;
+        var size = AppWindow.Size;
+        if (position.X != b.X || position.Y != b.Y || size.Width != b.Width || size.Height != b.Height)
+            AppWindow.MoveAndResize(new RectInt32(b.X, b.Y, b.Width, b.Height));
         return placement;
     }
 

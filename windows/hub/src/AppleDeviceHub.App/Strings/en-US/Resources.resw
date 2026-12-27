@@ -236,29 +236,31 @@
     <value>Theme</value>
     <comment>Header above the Theme radio buttons (System / Light / Dark) in Settings &gt; General. One word.</comment>
   </data>
-  <data name="SettingsGlassLookPicker.Header" xml:space="preserve">
-    <value>Glass look</value>
-    <comment>Header above the Glass look radio buttons (Classic / Enhanced) in Settings &gt; General. Two words at most.</comment>
+  <data name="SettingsBackgroundPicker.Header" xml:space="preserve">
+    <value>Panel background</value>
   </data>
-  <data name="SettingsGlassLookClassicOption.Content" xml:space="preserve">
-    <value>Classic</value>
-    <comment>Choice (radio button) for Glass look in Settings &gt; General: the original, quieter look. One word.</comment>
+  <data name="SettingsBackgroundLiveOption.Content" xml:space="preserve">
+    <value>Live</value>
   </data>
-  <data name="SettingsGlassLookEnhancedOption.Content" xml:space="preserve">
-    <value>Enhanced</value>
-    <comment>Choice (radio button) for Glass look in Settings &gt; General: the livelier look. One word.</comment>
+  <data name="SettingsBackgroundWallpaperOption.Content" xml:space="preserve">
+    <value>Wallpaper</value>
   </data>
-  <data name="SettingsGlassLookNote.Text" xml:space="preserve">
-    <value>Enhanced adds a soft bounce to buttons and a highlight that follows your pointer.</value>
-    <comment>Explanation text under the Glass look choice in Settings &gt; General. Wraps over several lines; about 2 to 4 lines at ~480 px wide.</comment>
+  <data name="SettingsBackgroundNote.Text" xml:space="preserve">
+    <value>Live blurs what’s behind Clasp. Wallpaper uses your desktop colors. Increase the tint for a more solid background.</value>
+  </data>
+  <data name="SettingsTintLabel.Text" xml:space="preserve">
+    <value>Tint strength</value>
+  </data>
+  <data name="SettingsTintSlider.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Background tint strength, percent</value>
   </data>
   <data name="SettingsColoredEdgeToggle.Header" xml:space="preserve">
-    <value>Colour the window edge</value>
+    <value>Window edge glow</value>
     <comment>Label of a toggle switch in Settings &gt; General. On: a thin outline in the app icon's colours, slowly drifting, around each Clasp window. Off: just the plain glass edge. One line, up to ~50 characters visible.</comment>
   </data>
   <data name="SettingsColoredEdgeNote.Text" xml:space="preserve">
     <value>A soft outline moves slowly around each window.</value>
-    <comment>Explanation text under the "Colour the window edge" toggle in Settings &gt; General. Wraps over about 2 lines at ~480 px wide.</comment>
+    <comment>Explanation text under the "Window edge glow" toggle in Settings &gt; General. Wraps over about 2 lines at ~480 px wide.</comment>
   </data>
   <data name="SettingsReduceMotionToggle.Header" xml:space="preserve">
     <value>Reduce motion</value>

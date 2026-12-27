@@ -9,6 +9,12 @@ using AppleDeviceHub.Core.Updates;
 
 namespace AppleDeviceHub.Core.Presentation;
 
+public enum PanelBackground
+{
+    Live,
+    Wallpaper,
+}
+
 public enum AppTheme
 {
     System = 0,
@@ -33,8 +39,11 @@ public sealed class HubSettings : ObservableObject
     private AppTheme _theme;
     private bool _reduceMotion;
     private bool _reduceTransparency;
-    private GlassLook _glassLook = GlassLook.Enhanced;
-    private bool _coloredWindowEdge = true;
+    public const PanelBackground DefaultBackground = PanelBackground.Wallpaper;
+    private PanelBackground _background = DefaultBackground;
+    private int _tintPercent = DefaultTintPercent;
+    public const int DefaultTintPercent = 46;
+    private bool _coloredWindowEdge;
     private bool _autoShowCaseCard = true;
     private int _caseCardSeconds = 6;
     private bool _pauseMediaOnEarRemoval;
@@ -433,27 +442,28 @@ public sealed class HubSettings : ObservableObject
         set => Theme = (AppTheme)Math.Clamp(value, 0, 2);
     }
 
+    public PanelBackground Background
+    {
+        get => _background;
+        set { if (Set(ref _background, value)) Raise(nameof(BackgroundIndex)); }
+    }
+
+    public int BackgroundIndex
+    {
+        get => (int)Background;
+        set { if (value is 0 or 1) Background = (PanelBackground)value; }
+    }
+
+    public int TintPercent
+    {
+        get => _tintPercent;
+        set => Set(ref _tintPercent, Math.Clamp(value, 0, 100));
+    }
+
     public bool ReduceMotion { get => _reduceMotion; set => Set(ref _reduceMotion, value); }
     public bool ReduceTransparency { get => _reduceTransparency; set => Set(ref _reduceTransparency, value); }
 
-    /// <summary>Classic (the quieter look) or Enhanced (livelier buttons and rim light). Default Enhanced since 0.8.0.</summary>
-    public GlassLook GlassLook
-    {
-        get => _glassLook;
-        set { if (Set(ref _glassLook, value)) Raise(nameof(GlassLookIndex)); }
-    }
-
-    /// <summary>Classic, Enhanced as 0, 1 (for RadioButtons SelectedIndex).</summary>
-    public int GlassLookIndex
-    {
-        get => (int)_glassLook;
-        set => GlassLook = (GlassLook)Math.Clamp(value, 0, 1);
-    }
-
-    /// <summary>
-    /// A soft glow in the app icon's colours around each window (the default). Off, the windows keep their plain glass
-    /// edge, as before 0.6.0.
-    /// </summary>
+    /// <summary>Opt in to the soft glow around each window.</summary>
     public bool ColoredWindowEdge { get => _coloredWindowEdge; set => Set(ref _coloredWindowEdge, value); }
     public bool AutoShowCaseCard { get => _autoShowCaseCard; set => Set(ref _autoShowCaseCard, value); }
 
@@ -503,8 +513,9 @@ public static partial class HubSettingsStore
         bool PerAppOutputEnabled = false, string? PerAppRulesText = "", string? PhoneAudioDeviceId = "",
         string? UpdateCheckFrequency = null, DateTimeOffset? LastUpdateCheckAt = null,
         bool NearbyDefaultOnApplied = false, bool? WelcomeCompleted = null,
-        Dictionary<string, string>? ArtworkColorways = null, string? GlassLookChoice = null,
-        bool? ColoredWindowEdge = null, bool PauseOnEitherAirPod = false);
+        Dictionary<string, string>? ArtworkColorways = null,
+        bool WindowEdgeGlow = false, bool PauseOnEitherAirPod = false,
+        string? PanelBackgroundChoice = null, int? TintPercent = null);
 
     /// <summary>Compile-time JSON metadata for <see cref="Dto"/>, so settings still load and save when the
     /// published app is trimmed (reflection-based serialization is switched off in trimmed builds).</summary>
@@ -576,6 +587,8 @@ public static partial class HubSettingsStore
         settings.Theme = Enum.IsDefined(dto.Theme) ? dto.Theme : AppTheme.System;
         settings.ReduceMotion = dto.ReduceMotion;
         settings.ReduceTransparency = dto.ReduceTransparency;
+        settings.Background = ParseEnum(dto.PanelBackgroundChoice, HubSettings.DefaultBackground);
+        settings.TintPercent = dto.TintPercent ?? HubSettings.DefaultTintPercent;
         settings.AutoShowCaseCard = dto.AutoShowCaseCard;
         settings.CaseCardSeconds = dto.CaseCardSeconds;
         settings.PauseMediaOnEarRemoval = dto.PauseMediaOnEarRemoval;
@@ -620,10 +633,9 @@ public static partial class HubSettingsStore
         settings.PerAppRulesText = dto.PerAppRulesText ?? "";
         settings.PhoneAudioDeviceId = dto.PhoneAudioDeviceId ?? "";
         settings.LoadArtworkColorways(dto.ArtworkColorways);
-        // 0.7.0 stored "GlassLook" on every save, so its value can't tell a real choice from the old Classic default.
-        // That key is ignored; the choice lives in "GlassLookChoice" and a file without it gets the Enhanced default.
-        settings.GlassLook = ParseEnum(dto.GlassLookChoice, GlassLook.Enhanced);
-        settings.ColoredWindowEdge = dto.ColoredWindowEdge ?? true;
+        // Older releases wrote ColoredWindowEdge=true even without a user choice.
+        // Only remember explicit opt-ins made with the new default.
+        settings.ColoredWindowEdge = dto.WindowEdgeGlow;
         settings.UpdateCheckFrequency = ParseEnum(dto.UpdateCheckFrequency, UpdateCheckFrequency.NotAsked);
         settings.LastUpdateCheckAt = dto.LastUpdateCheckAt;
         // A file with no WelcomeCompleted key was written by an older version: the guide counts as already seen.
@@ -687,7 +699,8 @@ public static partial class HubSettingsStore
                 settings.UpdateCheckFrequency.ToString(), settings.LastUpdateCheckAt,
                 settings.NearbyDefaultOnApplied, settings.WelcomeCompleted,
                 new Dictionary<string, string>(settings.ArtworkColorways, StringComparer.Ordinal),
-                settings.GlassLook.ToString(), settings.ColoredWindowEdge, settings.PauseOnEitherAirPod);
+                settings.ColoredWindowEdge, settings.PauseOnEitherAirPod,
+                settings.Background.ToString(), settings.TintPercent);
             KeepBackup(path);
             var temp = path + ".tmp";
             File.WriteAllText(temp, JsonSerializer.Serialize(dto, SettingsJson.Default.Dto));

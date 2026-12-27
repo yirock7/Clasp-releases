@@ -88,6 +88,7 @@ public partial class App : Application
     private int _playbackGeneration;
     private bool _isQuitting;
     private bool _isolatedDemo;
+    private DispatcherQueueTimer? _tintSaveTimer;
     private volatile bool _quitCleanupDone;
     private int _nearbyEvaluationQueued;
     private UpdateViewModel? _updates;
@@ -645,22 +646,42 @@ public partial class App : Application
         else _tray?.SetTooltip(TooltipText());
     }
 
-    /// <summary>Push the look settings (reduce motion and transparency, glass look, window edge colour) to the design layer.</summary>
+    /// <summary>Push the look settings (reduce motion and transparency, panel background, window edge colour) to the design layer.</summary>
     private void ApplyEffectsOverrides()
     {
+        EffectsPolicy.SetTint(_settings.TintPercent);
         EffectsPolicy.SetOverrides(_settings.ReduceMotion, _settings.ReduceTransparency,
-            _settings.GlassLook == GlassLook.Enhanced, _settings.ColoredWindowEdge);
+            _settings.ColoredWindowEdge, _settings.Background);
     }
 
     private void OnSettingChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (_isQuitting) return;
+        if (e.PropertyName == nameof(HubSettings.BackgroundIndex)) return;
+        if (e.PropertyName == nameof(HubSettings.TintPercent))
+        {
+            EffectsPolicy.SetTint(_settings.TintPercent);
+            if (!_isolatedDemo && _queue is not null)
+            {
+                // A settings save also reads and backs up the previous file. Do it once per drag.
+                if (_tintSaveTimer is null)
+                {
+                    _tintSaveTimer = _queue.CreateTimer();
+                    _tintSaveTimer.Interval = TimeSpan.FromMilliseconds(250);
+                    _tintSaveTimer.IsRepeating = false;
+                    _tintSaveTimer.Tick += (_, _) => SaveSettings();
+                }
+                _tintSaveTimer.Stop();
+                _tintSaveTimer.Start();
+            }
+            return;
+        }
         _host?.OnSettingChanged(e.PropertyName);
         switch (e.PropertyName)
         {
+            case nameof(HubSettings.Background):
             case nameof(HubSettings.ReduceMotion):
             case nameof(HubSettings.ReduceTransparency):
-            case nameof(HubSettings.GlassLook):
             case nameof(HubSettings.ColoredWindowEdge):
                 ApplyEffectsOverrides();
                 break;
@@ -677,6 +698,12 @@ public partial class App : Application
                 _ = ApplyNearbyObservationSettingAsync();
                 break;
         }
+        SaveSettings();
+    }
+
+    private void SaveSettings()
+    {
+        _tintSaveTimer?.Stop();
         if (!_isolatedDemo && !HubSettingsStore.Save(_settings, HubSettingsStore.DefaultPath))
             LocalLog.Write("Settings could not be saved; continuing with in-memory settings.");
     }
@@ -821,6 +848,7 @@ public partial class App : Application
         if (_isQuitting) return;
         _isQuitting = true;
         Design.Motion.IsShuttingDown = true; // no new composition animations while everything unloads
+        if (_tintSaveTimer?.IsRunning == true) SaveSettings();
         LocalLog.Write("Quit requested.");
         _updateTimer?.Stop();
         _updateTimer = null;

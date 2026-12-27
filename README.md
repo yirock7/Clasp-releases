@@ -12,7 +12,7 @@ Check battery estimates, reconnect your headphones and see where sound is playin
 
 <p align="center"><strong>Waiting for a reading</strong> &nbsp; · &nbsp; <strong>Case opened nearby</strong></p>
 
-These are the driver-free Windows panels, captured in [Demo mode](docs/BUILDING.md#demo-mode) with sample readings. The purple **Demo** badge doesn't appear with your own devices. The first shows a paired device before a battery signal arrives. The second shows a nearby estimate.
+These examples show the previous panel styling, captured in [Demo mode](docs/BUILDING.md#demo-mode) with sample readings. The purple **Demo** badge doesn't appear with your own devices. The first shows a paired device before a battery signal arrives. The second shows a nearby estimate.
 
 ## What it does
 
@@ -22,7 +22,7 @@ Open your case next to your laptop. You can see a battery estimate even while so
 - **Switch between headphones and speakers.** Click the name under **Sound output** in the tray panel to pick any Windows output. You can also choose whether Clasp should switch outputs when your headphones connect and restore the previous output when they disconnect.
 - **Control playback.** Show media buttons in the panel, set up shortcuts or choose whether playback pauses when you remove either AirPod or take both out. Support depends on the media app.
 - **Look back at a charge.** The clock opens battery history for the last 24 hours or seven days. Long gaps are compressed.
-- **Make it yours.** Choose a device finish where available, switch themes or reduce motion and transparency.
+- **Make it yours.** Choose a device finish, switch themes and adjust the panel tint. Use wallpaper colours or blur the windows behind Clasp. You can also reduce motion and transparency.
 
 [Everyday controls and troubleshooting](docs/USING-CLASP.md) · [What's new](CHANGELOG.md)
 
@@ -63,7 +63,7 @@ Update checks contact GitHub, which can see your IP address. You choose how ofte
 
 ## Building from source
 
-This repository contains the Windows app, its tests and the installer. Despite the repository name, you can work directly from this checkout. [Download the current source ZIP](https://github.com/yirock7/Clasp-releases/archive/refs/heads/main.zip) or [browse the exact 0.10.3 source](https://github.com/yirock7/Clasp-releases/tree/clasp-v0.10.3).
+This repository contains the Windows app, its tests and the installer. Despite the repository name, you can work directly from this checkout. [Download the current source ZIP](https://github.com/yirock7/Clasp-releases/archive/refs/heads/main.zip) or [browse the exact 0.11.0 source](https://github.com/yirock7/Clasp-releases/tree/clasp-v0.11.0).
 
 With Git and the .NET 10 SDK on Windows 11, open PowerShell and run
 

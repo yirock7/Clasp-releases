@@ -1,3 +1,4 @@
+using AppleDeviceHub.Core.Presentation;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
@@ -8,23 +9,17 @@ using Windows.UI;
 namespace AppleDeviceHub.App.Design;
 
 /// <summary>
-/// Desktop acrylic for the floating windows (flyout, case card), with two differences from the
-/// stock <see cref="DesktopAcrylicBackdrop"/>:
-/// <list type="bullet">
-/// <item>Explicit, lighter frosting per theme, so the desktop behind shows through the glass. In a
-/// packet 2.2 A/B capture of the case card over the same wallpaper, the stock backdrop showed no
-/// colour from behind and this one did (relative result only; see docs/packet-2.2/RESULTS.md).</item>
-/// <item><c>IsInputActive</c> is always true. The case card never takes focus
-/// (<c>WS_EX_NOACTIVATE</c>), and the stock backdrop then shows its flat "inactive" colour
-/// instead of blur (microsoft-ui-xaml #10570).</item>
-/// </list>
+/// One native material per window. Live uses desktop acrylic. Wallpaper uses Mica.
+/// Keep both active for the case preview, which deliberately never takes focus.
 /// Reduced transparency and high contrast never get here: <see cref="Shell.WindowChrome"/>
 /// removes the backdrop and the views switch to their opaque fills.
 /// </summary>
 [System.Diagnostics.CodeAnalysis.SuppressMessage("Design", "CA1001", Justification = "The controller is created in OnTargetConnected and disposed in OnTargetDisconnected, the backdrop's own lifetime hooks; SystemBackdrop is not IDisposable.")]
 public sealed partial class GlassBackdrop : SystemBackdrop
 {
-    private DesktopAcrylicController? _controller;
+    internal PanelBackground Background { get; } = EffectsPolicy.Background;
+
+    private ISystemBackdropControllerWithTargets? _controller;
     private SystemBackdropConfiguration? _defaultConfiguration;
     private SystemBackdropConfiguration? _configuration;
     private ICompositionSupportsSystemBackdrop? _connectedTarget;
@@ -55,7 +50,7 @@ public sealed partial class GlassBackdrop : SystemBackdrop
         catch (ArgumentException ex)
         {
             // A bounded recovery for the native target-validation failure: keep this
-            // connected window's acrylic controller, but seed its configuration from the
+            // connected window's controller, but seed its configuration from the
             // current XAML root. Later callbacks refresh this local configuration from the
             // cached root instead of repeating the failing native lookup.
             _usesFallbackConfiguration = true;
@@ -65,20 +60,24 @@ public sealed partial class GlassBackdrop : SystemBackdrop
 
         // Keep WinUI's managed configuration as the source of theme/accessibility changes.
         // The controller gets its own copy so we can preserve the case card's always-active
-        // acrylic even when the owning window is inactive.
+        // backdrop even when the owning window is inactive.
         _defaultConfiguration = defaults;
         var controllerConfiguration = CreateControllerConfiguration(defaults);
         _configuration = controllerConfiguration;
-        var controller = _controller = new DesktopAcrylicController();
+        ISystemBackdropControllerWithTargets controller = Background == PanelBackground.Wallpaper
+            ? new MicaController()
+            : new DesktopAcrylicController { Kind = DesktopAcrylicKind.Thin };
+        _controller = controller;
         controller.SetSystemBackdropConfiguration(controllerConfiguration);
         if (!controller.AddSystemBackdropTarget(connectedTarget))
         {
-            Shell.LocalLog.Write("GlassBackdrop: AddSystemBackdropTarget failed; the window has no desktop acrylic.");
+            Shell.LocalLog.Write("GlassBackdrop: AddSystemBackdropTarget failed; the window has no backdrop.");
             DisposeController();
             return;
         }
 
         _targetAdded = true;
+        EffectsPolicy.TintChanged += OnTintChanged;
         ApplyAppearance(defaults.Theme);
     }
 
@@ -167,28 +166,47 @@ public sealed partial class GlassBackdrop : SystemBackdrop
             ? SystemBackdropTheme.Dark
             : SystemBackdropTheme.Light;
 
+    private void OnTintChanged(object? sender, EventArgs args)
+    {
+        if (_connected && _configuration is not null) ApplyTint(_configuration.Theme == SystemBackdropTheme.Dark);
+    }
+
     private void ApplyAppearance(SystemBackdropTheme theme)
     {
-        if (_controller is null) return;
-
-        // The Thin acrylic recipe and a light luminosity layer (0.28 Dark; it was 0.40 until 0.1.17). Light needs more body
-        // than Dark: at 0.20 with no tint (0.1.17 to 0.8.0), a Light window over dark apps behind it showed them through as
-        // murky grey, which washed out the light panels and made dark text look soft. Light now uses 0.82 luminosity and a
-        // faint white tint, so a Light window reads light whatever is behind it; the blur still shows colour through.
-        // The luminosity layer is what keeps text readable over very bright or very dark
-        // desktops (it pulls the brightness behind the glass toward the theme without hiding
-        // its colour); the XAML surfaces add only a thin veil on top. Earlier values (tint
-        // 0.10-0.15, luminosity 0.45-0.55, plus a ~75% XAML fill) read as milky Vista Aero.
         bool dark = theme == SystemBackdropTheme.Dark;
-        _controller.Kind = DesktopAcrylicKind.Thin;
-        _controller.TintColor = dark ? Color.FromArgb(0xFF, 0x10, 0x12, 0x17) : Color.FromArgb(0xFF, 0xF7, 0xF9, 0xFC);
-        _controller.TintOpacity = dark ? 0f : 0.22f;
-        _controller.LuminosityOpacity = dark ? 0.28f : 0.82f;
-        _controller.FallbackColor = dark ? Color.FromArgb(0xFF, 0x1E, 0x21, 0x26) : Color.FromArgb(0xFF, 0xF2, 0xF4, 0xF7);
+        var tint = dark ? Color.FromArgb(0xFF, 0x10, 0x12, 0x17) : Color.FromArgb(0xFF, 0xF7, 0xF9, 0xFC);
+        var fallback = dark ? Color.FromArgb(0xFF, 0x1E, 0x21, 0x26) : Color.FromArgb(0xFF, 0xF2, 0xF4, 0xF7);
+        if (_controller is MicaController mica)
+        {
+            mica.TintColor = tint;
+            mica.FallbackColor = fallback;
+        }
+        else if (_controller is DesktopAcrylicController acrylic)
+        {
+            acrylic.TintColor = tint;
+            acrylic.FallbackColor = fallback;
+        }
+        ApplyTint(dark);
+    }
+
+    private void ApplyTint(bool dark)
+    {
+        var tint = PanelTint.For(Background, dark, EffectsPolicy.TintPercent);
+        if (_controller is MicaController mica)
+        {
+            mica.TintOpacity = tint.Tint;
+            mica.LuminosityOpacity = tint.Luminosity;
+        }
+        else if (_controller is DesktopAcrylicController acrylic)
+        {
+            acrylic.TintOpacity = tint.Tint;
+            acrylic.LuminosityOpacity = tint.Luminosity;
+        }
     }
 
     private void DisposeController()
     {
+        EffectsPolicy.TintChanged -= OnTintChanged;
         var controller = _controller;
         var target = _connectedTarget;
         bool removeTarget = _targetAdded;
@@ -204,7 +222,7 @@ public sealed partial class GlassBackdrop : SystemBackdrop
         }
         catch (Exception ex) when (ex is ArgumentException or ObjectDisposedException or COMException)
         {
-            Shell.LocalLog.Write($"GlassBackdrop: removing the acrylic target failed during cleanup ({ex.GetType().Name}).");
+            Shell.LocalLog.Write($"GlassBackdrop: removing the backdrop target failed during cleanup ({ex.GetType().Name}).");
         }
         finally
         {
@@ -214,7 +232,7 @@ public sealed partial class GlassBackdrop : SystemBackdrop
             }
             catch (Exception ex) when (ex is ObjectDisposedException or COMException)
             {
-                Shell.LocalLog.Write($"GlassBackdrop: acrylic controller was already disposed during cleanup ({ex.GetType().Name}).");
+                Shell.LocalLog.Write($"GlassBackdrop: backdrop controller was already disposed during cleanup ({ex.GetType().Name}).");
             }
         }
     }

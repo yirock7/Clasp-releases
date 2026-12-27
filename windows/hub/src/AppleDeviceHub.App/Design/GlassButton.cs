@@ -75,7 +75,7 @@ public partial class GlassButton : Button
     public GlassButton()
     {
         // The press state machine also drives the light (handledEventsToo is inside AttachPressFeedback).
-        // liquid: true opts this button into the squash-and-wobble press of the Enhanced glass look (a no-op in Classic).
+        // liquid: true opts this button into the glass press animation.
         Motion.AttachPressFeedback(this, OnFeedbackChanged, liquid: true);
         IsEnabledChanged += (_, _) =>
         {
@@ -309,8 +309,8 @@ public partial class GlassButton : Button
         if (!double.IsNaN(_lightRadiusX))
         {
             double radius = IsFlat ? Math.Max(_lightRadiusX, FlatLightRadiusX) : _lightRadiusX;
-            // Enhanced look: a wider, more glossy highlight on capsule buttons (flat rows already cover the pill).
-            if (!IsFlat && EffectsPolicy.EnhancedGlass) radius *= MotionTokens.LiquidLightWiden;
+            // A wider, more glossy highlight on capsule buttons (flat rows already cover the pill).
+            if (!IsFlat && !EffectsPolicy.ReduceTransparency) radius *= MotionTokens.LiquidLightWiden;
             _lightBrush.RadiusX = radius;
         }
     }

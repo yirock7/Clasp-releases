@@ -610,6 +610,7 @@ public sealed partial class SettingsView : UserControl
 
     private void UpdateEffectsText()
     {
+        BackgroundPicker.IsEnabled = TintSlider.IsEnabled = !EffectsPolicy.ReduceTransparency;
         EffectsText.Text = string.Format(CultureInfo.CurrentCulture, Strings.Settings_Effects_Details, EffectsPolicy.Describe());
         EffectsText.Visibility = EffectsPolicy.ReduceMotion || EffectsPolicy.ReduceTransparency
             ? Visibility.Visible : Visibility.Collapsed;
@@ -864,6 +865,11 @@ public sealed partial class SettingsView : UserControl
             });
         }
         catch (Exception) { /* Windows Settings is optional; the paired device list remains usable. */ }
+    }
+
+    private void OnTintChanged(object sender, RangeBaseValueChangedEventArgs e)
+    {
+        if (_settings is not null) _settings.TintPercent = (int)Math.Round(e.NewValue);
     }
 
     private void OnCaseSecondsChanged(object sender, RangeBaseValueChangedEventArgs e)

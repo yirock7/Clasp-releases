@@ -153,11 +153,11 @@ public partial class GlassSurface : ContentControl
     private void OnEffectsChanged(object? sender, EventArgs e)
     {
         UpdateMaterial(false);
-        UpdateTrackingHandlers(); // the Enhanced look can turn the pointer rim on or off for every surface
+        UpdateTrackingHandlers();
     }
 
-    /// <summary>The rim follows the pointer when the surface asks for it, or on every surface in the Enhanced look.</summary>
-    private bool RimTracking => TracksPointerLight || EffectsPolicy.EnhancedGlass;
+    /// <summary>The rim follows the pointer when the surface asks for it, or when glass is active.</summary>
+    private bool RimTracking => TracksPointerLight || !EffectsPolicy.ReduceTransparency;
 
     private void UpdateMaterial(bool useTransitions)
     {

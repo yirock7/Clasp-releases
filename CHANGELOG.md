@@ -1,14 +1,11 @@
-# What's new in Clasp 0.10.3
+# What's new in Clasp 0.11.0
 
-## Disconnect works when you expect it to
+## Choose your panel background
 
-- **The Disconnect shortcut works.** It always said Clasp couldn't disconnect, even when the button in the panel could. A `clasp://disconnect` link works now too, and Clasp asks you before it disconnects.
-- **Clasp no longer ignores a Disconnect click.** If Clasp is checking your devices when you click, it waits a few seconds and then disconnects. If Windows stays busy, you'll see a message.
-- **No more mistaken notice.** Disconnecting in Clasp could tell you that your AirPods moved to another device.
+Clasp now uses colours from your desktop wallpaper with **46% tint**. In **Settings > General > Appearance**, switch to **Live** to blur whatever is behind the panel. Move **Tint strength** to the right for a more solid background. The text and battery rings stay at full strength.
 
-## Other fixes
+- **Window edge glow** starts off, including after an upgrade. Turn it on for a soft coloured outline that follows the window corners.
+- **Classic** and **Enhanced** have been replaced by one style with the familiar button bounce and pointer highlight. **Reduce motion** and **Reduce transparency** are still available.
+- The panel opens and closes faster. Reopening it during dismissal no longer restarts the fade from invisible.
 
-- **Sign-in messages stay on screen.** If Windows blocks Clasp from starting when you sign in, Settings and the welcome guide now keep showing you why.
-- **The case stays closed while you're disconnected.** The simpler drawing, used in High Contrast and for some models, could show an open lid.
-
-[Download the installer](https://github.com/yirock7/Clasp-releases/releases/tag/clasp-v0.10.3) or [see how to update](docs/INSTALLING-AND-UPDATING.md#updating).
+[Download the installer](https://github.com/yirock7/Clasp-releases/releases/tag/clasp-v0.11.0) or [see how to update](docs/INSTALLING-AND-UPDATING.md#updating).
