@@ -56,8 +56,10 @@ Automatic pause starts off. New profiles select the first option. Upgrading keep
 
 Playback buttons depend on the active media app. If they’re unavailable, start a track in your player first. To change noise cancellation or transparency, use the controls on your headphones.
 
-## Make the panel quieter
+## Adjust the panel background
 
-Under **Settings > General**, try **Reduce motion**, **Reduce transparency** or a different theme. You can also turn off the coloured window edge. These choices leave battery detection and audio routing alone.
+Open **Settings > General > Appearance**. Clasp starts with **Wallpaper** at **46%** tint, which draws colours from your desktop wallpaper. Choose **Live** to blur the windows behind Clasp. Move **Tint strength** to the right for a more solid background. **Live** at **50%** restores the original background. The slider leaves the text, battery rings and controls at full strength.
+
+**Reduce transparency** makes the panel solid and remembers your background choice. Windows contrast themes and turning off Windows transparency also override the glass. Turn on **Window edge glow** for a thin coloured outline. It starts off, including when you upgrade from an earlier version. Clasp remembers your choice after that.
 
 [Back to the guides](README.md) · [Report a problem](https://github.com/yirock7/Clasp-releases/issues/new/choose)

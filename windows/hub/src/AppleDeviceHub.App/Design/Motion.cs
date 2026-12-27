@@ -9,16 +9,15 @@ using Windows.System;
 namespace AppleDeviceHub.App.Design;
 
 /// <summary>
-/// Motion tokens from LIQUID-GLASS-DESIGN.md ("Initial design tokens" and "Motion
-/// requirements"). Durations sit inside the brief's ranges.
+/// Shared timing and geometry for compositor-driven motion.
 /// </summary>
 public static class MotionTokens
 {
     public static readonly TimeSpan Hover = TimeSpan.FromMilliseconds(130);    // brief: 100-160
     public static readonly TimeSpan Press = TimeSpan.FromMilliseconds(90);     // brief: 70-110
     public static readonly TimeSpan Release = TimeSpan.FromMilliseconds(190);  // brief: 160-220, spring
-    public static readonly TimeSpan Entrance = TimeSpan.FromMilliseconds(280); // brief: 240-320
-    public static readonly TimeSpan Dismiss = TimeSpan.FromMilliseconds(150);  // brief: 120-180
+    public static readonly TimeSpan Entrance = TimeSpan.FromMilliseconds(180);
+    public static readonly TimeSpan Dismiss = TimeSpan.FromMilliseconds(100);
     public static readonly TimeSpan Toggle = TimeSpan.FromMilliseconds(190);   // brief: 160-220
     public static readonly TimeSpan Navigate = TimeSpan.FromMilliseconds(230);
     public static readonly TimeSpan CaseLid = TimeSpan.FromMilliseconds(300);  // brief: 250-350
@@ -29,8 +28,8 @@ public static class MotionTokens
 
     public const float PressScale = 0.96f;
     public const float HoverScale = 1.015f;
-    public const float EntranceOffset = 10f;   // brief: 8-12 DIP
-    public const float EntranceScale = 0.97f;
+    public const float EntranceOffset = 6f;
+    public const float EntranceScale = 0.985f;
     public const float SpringDamping = 0.72f;  // ~4% overshoot: small, quick settle
 
     // ---- Liquid feel: every number for the springs and stretches lives here ----------------------------------------
@@ -47,14 +46,14 @@ public static class MotionTokens
     public const float ReleaseDamping = 0.55f;
 
     /// <summary>
-    /// Enhanced look only (Settings &gt; Glass look), buttons only: a pressed button squashes (wider and flatter, like a
+    /// A pressed glass button squashes (wider and flatter, like a
     /// drop of liquid under a finger) and on release wobbles a few times before it settles. Lower damping = more wobble.
     /// </summary>
     public static readonly Vector2 LiquidPressScale = new(1.05f, 0.92f);
     public static readonly TimeSpan LiquidReleasePeriod = TimeSpan.FromMilliseconds(100);
     public const float LiquidReleaseDamping = 0.34f;
 
-    /// <summary>Enhanced look: the button's pointer highlight is this many times wider than in the Classic look.</summary>
+    /// <summary>Multiplier for the width of a glass button's pointer highlight.</summary>
     public const double LiquidLightWiden = 1.35;
 
     /// <summary>Toggle knob travel spring: overshoots a little and settles.</summary>
@@ -89,7 +88,7 @@ public static class MotionTokens
 
     /// <summary>Flyout / notice entrance: scale spring from <see cref="EntranceScale"/> to 1.</summary>
     public static readonly TimeSpan EntranceSpringPeriod = TimeSpan.FromMilliseconds(80);
-    public const float EntranceSpringDamping = 0.7f;
+    public const float EntranceSpringDamping = 0.85f;
 }
 
 /// <summary>
@@ -346,12 +345,19 @@ public static class Motion
     }
 
     /// <summary>
-    /// Flyout/card entrance: fade, rise from the anchor edge, and scale from 0.96 with a tiny
-    /// settle. Reduced motion: a short fade only.
+    /// Fade and rise a few pixels from the anchor. A panel that is already visible
+    /// retargets its current animation instead of flashing back to zero opacity.
     /// </summary>
-    public static void PlayEntrance(UIElement root, TaskbarEdge fromEdge)
+    public static void PlayEntrance(UIElement root, TaskbarEdge fromEdge, bool alreadyVisible = false)
     {
         var visual = EnableTranslation(root);
+        if (alreadyVisible)
+        {
+            AnimateOpacity(root, 1f, MotionTokens.ReducedFade);
+            AnimateTranslation(root, Vector3.Zero, MotionTokens.ReducedFade);
+            AnimateScale(root, 1f, MotionTokens.ReducedFade, anchor: AnchorFor(fromEdge));
+            return;
+        }
         visual.StopAnimation("Opacity");
         visual.StopAnimation("Scale");
         visual.StopAnimation("Translation");
@@ -405,8 +411,8 @@ public static class Motion
             AnimateTranslation(root, OffsetToward(towardEdge, 6f), MotionTokens.Dismiss, easing: EaseIn(c));
             AnimateScale(root, 0.98f, MotionTokens.Dismiss, anchor: AnchorFor(towardEdge));
         }
-        batch.End();
         batch.Completed += (_, _) => done.TrySetResult();
+        batch.End();
         // Safety net: never leave a surface stuck if the batch does not report completion.
         await Task.WhenAny(done.Task, Task.Delay(MotionTokens.Dismiss + TimeSpan.FromMilliseconds(120)));
     }
@@ -441,7 +447,7 @@ public static class Motion
             if (changed)
             {
                 // Read at each press, so switching the look in Settings applies to the next press without a restart.
-                bool jelly = liquid && EffectsPolicy.EnhancedGlass;
+                bool jelly = liquid && !EffectsPolicy.ReduceTransparency;
                 switch (state.Target)
                 {
                     case PressTarget.Pressed when jelly:

@@ -1,4 +1,5 @@
-﻿using Microsoft.UI.Windowing;
+﻿using AppleDeviceHub.Core.Presentation;
+using Microsoft.UI.Windowing;
 using System.Runtime.InteropServices;
 using Microsoft.UI.Composition.SystemBackdrops;
 using Microsoft.UI.Xaml;
@@ -43,8 +44,14 @@ internal static class WindowChrome
         int corner = DWMWCP_ROUND;
         int hr = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
         if (hr < 0) LocalLog.Write($"DWM corner preference failed: 0x{hr:X8}");
-        int border = DWMWA_COLOR_NONE;
-        hr = DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref border, sizeof(int));
+        SetNativeBorder(hwnd, visible: false);
+    }
+
+    private static void SetNativeBorder(nint hwnd, bool visible)
+    {
+        const int DwmColorDefault = -1;
+        int border = visible ? DwmColorDefault : DWMWA_COLOR_NONE;
+        int hr = DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref border, sizeof(int));
         if (hr < 0) LocalLog.Write($"DWM border colour failed: 0x{hr:X8}");
     }
 
@@ -98,7 +105,7 @@ internal static class WindowChrome
     }
 
     /// <summary>
-    /// Desktop Acrylic (real blur of what is behind the window) unless transparency is reduced,
+    /// Live acrylic or wallpaper-based Mica unless transparency is reduced,
     /// in which case there is no backdrop and the view draws opaque surfaces.
     /// </summary>
     public static void ApplyFloatingBackdrop(Window window)
@@ -109,7 +116,12 @@ internal static class WindowChrome
             {
                 window.SystemBackdrop = null;
             }
-            else if (!DesktopAcrylicController.IsSupported())
+            else if (EffectsPolicy.Background == PanelBackground.Wallpaper && !MicaController.IsSupported())
+            {
+                // Never substitute live blur when the user chose to hide underlying windows.
+                if (window.SystemBackdrop is not MicaBackdrop) window.SystemBackdrop = new MicaBackdrop();
+            }
+            else if (EffectsPolicy.Background == PanelBackground.Live && !DesktopAcrylicController.IsSupported())
             {
                 // Remote sessions, some GPUs/policies: let the stock backdrop handle its own fallback.
                 if (window.SystemBackdrop is not DesktopAcrylicBackdrop)
@@ -118,15 +130,20 @@ internal static class WindowChrome
                     window.SystemBackdrop = new DesktopAcrylicBackdrop();
                 }
             }
-            else if (window.SystemBackdrop is not GlassBackdrop)
+            else if (window.SystemBackdrop is not GlassBackdrop glass || glass.Background != EffectsPolicy.Background)
             {
-                window.SystemBackdrop = new GlassBackdrop(); // desktop acrylic, lighter frosting, always "active"
+                window.SystemBackdrop = new GlassBackdrop();
             }
         }
         catch
         {
             window.SystemBackdrop = null; // unsupported: the opaque path still works
         }
+
+        // Settings and Welcome keep their native caption controls. Avoid a second
+        // outline around the glass, restoring the system edge when the glow is off.
+        if (window.ExtendsContentIntoTitleBar)
+            SetNativeBorder(WinRT.Interop.WindowNative.GetWindowHandle(window), visible: !AuroraEdge.IsShown);
     }
 
     /// <summary>

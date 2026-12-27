@@ -495,8 +495,16 @@ public sealed partial class FlyoutView : UserControl
         Bindings.Update();
         ClearHiddenBroadcastPick();
         ModeSelector.RefreshAvailability();
-        AudioOutput?.RefreshCurrentWindowsOutput();
-        _ = Connection?.RefreshAsync();
+        // A passive case preview can paint its cached readings before Windows enumerates
+        // every audio endpoint. Interactive opens still validate the volume target immediately.
+        void RefreshDevices()
+        {
+            if (!_isShown || _shownGeneration != generation || Motion.IsShuttingDown) return;
+            AudioOutput?.RefreshCurrentWindowsOutput();
+            _ = Connection?.RefreshAsync();
+        }
+        if (takeFocus || !DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, RefreshDevices))
+            RefreshDevices();
         ProjectOutputVolume();
         SyncHero(replay: true);
         if (IsLoaded) FillVisibleRings();

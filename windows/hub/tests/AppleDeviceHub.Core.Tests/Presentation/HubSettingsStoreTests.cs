@@ -33,49 +33,78 @@ public class HubSettingsStoreTests
     }
 
     [Fact]
-    public void The_glass_look_defaults_to_enhanced_and_survives_a_save_and_load()
+    public void New_profiles_and_upgrades_start_with_wallpaper_and_no_glow()
     {
         var folder = NewFolder();
         try
         {
             var path = Path.Combine(folder, "settings.json");
-            Assert.Equal(GlassLook.Enhanced, new HubSettings().GlassLook);
-
-            // A file with no choice, an unknown value, or 0.7.0's "GlassLook": "Classic" (saved for everyone, chosen or
-            // not) all load as the new Enhanced default.
-            const string Base = "{ \"Theme\": 1, \"ReduceMotion\": false, \"ReduceTransparency\": false, \"AutoShowCaseCard\": true, \"CaseCardSeconds\": 6";
-            File.WriteAllText(path, Base + " }");
-            Assert.Equal(GlassLook.Enhanced, HubSettingsStore.Load(path).GlassLook);
-            File.WriteAllText(path, Base + ", \"GlassLookChoice\": \"Sparkly\" }");
-            Assert.Equal(GlassLook.Enhanced, HubSettingsStore.Load(path).GlassLook);
-            File.WriteAllText(path, Base + ", \"GlassLook\": \"Classic\" }");
-            Assert.Equal(GlassLook.Enhanced, HubSettingsStore.Load(path).GlassLook);
-
-            // Picking Classic now sticks.
-            var settings = new HubSettings { GlassLook = GlassLook.Classic };
-            Assert.Equal(0, settings.GlassLookIndex);
-            Assert.True(HubSettingsStore.Save(settings, path));
-            Assert.Equal(GlassLook.Classic, HubSettingsStore.Load(path).GlassLook);
+            File.WriteAllText(path, """{"GlassLookChoice":"Classic","ColoredWindowEdge":true,"CaseCardSeconds":9}""");
+            var upgraded = HubSettingsStore.Load(path);
+            foreach (var settings in new[] { new HubSettings(), upgraded })
+            {
+                Assert.Equal(PanelBackground.Wallpaper, settings.Background);
+                Assert.Equal(1, settings.BackgroundIndex);
+                Assert.Equal(46, settings.TintPercent);
+                Assert.False(settings.ColoredWindowEdge);
+            }
+            Assert.Equal(9, upgraded.CaseCardSeconds);
+            upgraded.ColoredWindowEdge = true;
+            Assert.True(HubSettingsStore.Save(upgraded, path));
+            Assert.True(HubSettingsStore.Load(path).ColoredWindowEdge);
+            Assert.DoesNotContain("GlassLook", File.ReadAllText(path), StringComparison.Ordinal);
+            upgraded.ColoredWindowEdge = false;
+            Assert.True(HubSettingsStore.Save(upgraded, path));
+            Assert.False(HubSettingsStore.Load(path).ColoredWindowEdge);
         }
         finally { Directory.Delete(folder, recursive: true); }
     }
 
     [Fact]
-    public void The_window_edge_is_coloured_by_default_and_turning_it_off_survives_a_save_and_load()
+    public void Live_background_and_tint_survive_solid_mode_and_unknown_settings_are_safe()
     {
         var folder = NewFolder();
         try
         {
             var path = Path.Combine(folder, "settings.json");
-            Assert.True(new HubSettings().ColoredWindowEdge);
+            var settings = new HubSettings { BackgroundIndex = 0, TintPercent = 73, ReduceTransparency = true };
+            settings.BackgroundIndex = -1; // transient deselection while the radio buttons load
+            Assert.True(HubSettingsStore.Save(settings, path));
+            var loaded = HubSettingsStore.Load(path);
+            Assert.True(loaded.ReduceTransparency);
+            Assert.Equal(PanelBackground.Live, loaded.Background);
+            Assert.Equal(73, loaded.TintPercent);
 
-            File.WriteAllText(path, "{ \"Theme\": 1, \"ReduceMotion\": false, \"ReduceTransparency\": false, \"AutoShowCaseCard\": true, \"CaseCardSeconds\": 6 }");
-            Assert.True(HubSettingsStore.Load(path).ColoredWindowEdge);
-
-            Assert.True(HubSettingsStore.Save(new HubSettings { ColoredWindowEdge = false }, path));
-            Assert.False(HubSettingsStore.Load(path).ColoredWindowEdge);
+            File.WriteAllText(path, """{"PanelBackgroundChoice":"Future","TintPercent":123}""");
+            var unknown = HubSettingsStore.Load(path);
+            Assert.Equal(PanelBackground.Wallpaper, unknown.Background);
+            Assert.Equal(100, unknown.TintPercent);
+            unknown.TintPercent = -1;
+            Assert.Equal(0, unknown.TintPercent);
         }
         finally { Directory.Delete(folder, recursive: true); }
+    }
+
+    [Theory]
+    [InlineData(true, 0f, 0.28f)]
+    [InlineData(false, 0.22f, 0.82f)]
+    public void Midpoint_matches_original_live_glass_and_stronger_tint_never_clears_it(bool dark, float tint, float luminosity)
+    {
+        var original = PanelTint.For(PanelBackground.Live, dark, 50);
+        Assert.Equal(tint, original.Tint, 5);
+        Assert.Equal(luminosity, original.Luminosity, 5);
+        foreach (var background in Enum.GetValues<PanelBackground>())
+        {
+            var previous = PanelTint.For(background, dark, 0);
+            for (int percent = 1; percent <= 100; percent++)
+            {
+                var current = PanelTint.For(background, dark, percent);
+                Assert.InRange(current.Tint, previous.Tint, 1f);
+                Assert.InRange(current.Luminosity, previous.Luminosity, 1f);
+                Assert.NotEqual(previous, current);
+                previous = current;
+            }
+        }
     }
 
     [Fact]

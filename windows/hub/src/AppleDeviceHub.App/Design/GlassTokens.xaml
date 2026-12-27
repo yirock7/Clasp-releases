@@ -30,18 +30,18 @@
     <!-- Main floating card. -->
     <CornerRadius x:Key="GlassSurfaceRadius">24</CornerRadius>
     <!-- Nested surface inside a card. -->
-    <CornerRadius x:Key="GlassNestedRadius">16</CornerRadius>
+    <CornerRadius x:Key="GlassNestedRadius">14</CornerRadius>
     <!-- Surface that fills a whole window: matches the Windows 11 DWM window corner (~8). -->
     <CornerRadius x:Key="GlassWindowRadius">8</CornerRadius>
     <!-- Pills: half of the control height so the ends are true semicircles. -->
-    <CornerRadius x:Key="GlassControlRadius">18</CornerRadius>
+    <CornerRadius x:Key="GlassControlRadius">13</CornerRadius>
     <CornerRadius x:Key="GlassIconRadius">22</CornerRadius>
     <CornerRadius x:Key="GlassChipRadius">12</CornerRadius>
     <!-- Segmented control: track radius = capsule radius + 4 DIP inset (aligned nesting). -->
     <CornerRadius x:Key="GlassTrackRadius">20</CornerRadius>
     <CornerRadius x:Key="GlassCapsuleRadius">16</CornerRadius>
     <!-- Borderless content tile inside a window surface (hero, settings group). -->
-    <CornerRadius x:Key="GlassTileRadius">18</CornerRadius>
+    <CornerRadius x:Key="GlassTileRadius">14</CornerRadius>
 
     <!-- ===== Sizes ===== -->
     <Thickness x:Key="GlassEdgeThickness">1</Thickness>
@@ -53,8 +53,8 @@
 
     <!-- ===== Type (Windows system font via the default theme) ===== -->
     <x:Double x:Key="GlassTitleFontSize">20</x:Double>
-    <x:Double x:Key="GlassSectionFontSize">16</x:Double>
-    <x:Double x:Key="GlassBodyFontSize">14</x:Double>
+    <x:Double x:Key="GlassSectionFontSize">15</x:Double>
+    <x:Double x:Key="GlassBodyFontSize">13.5</x:Double>
     <!-- Smallest text in the app; the brief asks to avoid tiny status text. -->
     <x:Double x:Key="GlassCaptionFontSize">12</x:Double>
 
@@ -327,8 +327,8 @@
                 <GradientStop Offset="1" Color="#8C0A0C10" />
             </LinearGradientBrush>
             <LinearGradientBrush x:Key="GlassReadableFillBrush" StartPoint="0,0" EndPoint="0,1">
-                <GradientStop Offset="0" Color="#A6121418" />
-                <GradientStop Offset="1" Color="#AD0F1115" />
+                <GradientStop Offset="0" Color="#B7272932" />
+                <GradientStop Offset="1" Color="#BD23252D" />
             </LinearGradientBrush>
             <SolidColorBrush x:Key="GlassOpaqueFillBrush" Color="#FF1E2126" />
             <SolidColorBrush x:Key="GlassNestedOpaqueFillBrush" Color="#FF2A2E35" />
@@ -427,12 +427,12 @@
                 <GradientStop Offset="1" Color="#FF1E50BD" />
             </LinearGradientBrush>
             <SolidColorBrush x:Key="GlassAccentEdgeBrush" Color="#66FFFFFF" />
-            <SolidColorBrush x:Key="GlassAccentBrush" Color="#FF6AA6FF" />
+            <SolidColorBrush x:Key="GlassAccentBrush" Color="#FF7AA2F7" />
             <SolidColorBrush x:Key="GlassOnAccentBrush" Color="#FFFFFFFF" />
 
             <SolidColorBrush x:Key="GlassTrackBrush" Color="#40000000" />
-            <SolidColorBrush x:Key="GlassSelectedFillBrush" Color="#F2354C73" />
-            <SolidColorBrush x:Key="GlassSelectedEdgeBrush" Color="#B36AA6FF" />
+            <SolidColorBrush x:Key="GlassSelectedFillBrush" Color="#397AA2F7" />
+            <SolidColorBrush x:Key="GlassSelectedEdgeBrush" Color="#FF7AA2F7" />
             <SolidColorBrush x:Key="GlassSelectedTextBrush" Color="#FFFFFFFF" />
             <SolidColorBrush x:Key="GlassRequestedFillBrush" Color="#1FFFFFFF" />
             <SolidColorBrush x:Key="GlassRequestedEdgeBrush" Color="#FF6AA6FF" />
